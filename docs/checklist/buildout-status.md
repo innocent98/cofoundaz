@@ -3,6 +3,21 @@
 Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofoundaz-api. Evidence: `*-prd-gaps.md` and
 `*-rewalk.md` in this folder. "Re-walk" = every control clicked and checked against the raw API.
 
+## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
+
+From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
+clear before the next stage). Design `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`; decisions and plan
+`idea-clarity-plan.md`. Status: **planned, no code; D-IDEA-1..8 waiting for Adebayo.** A quick chat prompt fix is a
+separate stream.
+
+- [ ] D-IDEA-1..8 answered (entry points, who sees the brief, clarity levels, coach writes live, explicit pushes, stage suggestion, credit allowance, six areas)
+- [ ] API A: Idea Brief data + manual edit + versions + floors + `brief` context for the 4 chat agents (recommended first; no new model spend)
+- [ ] API B: `idea_coach` pinned-only agent, `<brief>` block, re-check job, coach credit allowance (Opus review)
+- [ ] API C: push to canvas / Validation assumptions, stage suggestion, mission nudge
+- [ ] FE 1: Business Builder "Idea Brief" tab, dashboard card, Validation banner
+- [ ] FE 2: coach split view, post-onboarding offer, pushes, stage prompt
+- [ ] Re-walk on merged develop, 7 roles, 1440 + 375, real model
+
 ## Snapshot 2026-11-19 (lead 27 handover): newest first
 
 - [x] **Analytics & Reports wave 1 DONE and shown** (API A-C 0105/0108/0109; FE #268; re-walk 420/420 FE #271; shown in the sidebar 2026-11-18). Waves 2-3 deferred, investor updates hidden. Low follow-ups D5/D6 in `analytics-rewalk.md`
