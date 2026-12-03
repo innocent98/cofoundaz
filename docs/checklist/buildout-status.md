@@ -7,10 +7,10 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 
 From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
 clear before the next stage). Design `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`; decisions and plan
-`idea-clarity-plan.md`. Status: **planned, no code; D-IDEA-1..8 waiting for Adebayo.** A quick chat prompt fix is a
+`idea-clarity-plan.md`. Status: **planned, no code; D-IDEA-1..8 accepted 2026-12-03.** A quick chat prompt fix is a
 separate stream.
 
-- [ ] D-IDEA-1..8 answered (entry points, who sees the brief, clarity levels, coach writes live, explicit pushes, stage suggestion, credit allowance, six areas)
+- [x] D-IDEA-1..8 answered 2026-12-03, all as recommended (entry points, who sees the brief, clarity levels, coach writes live, explicit pushes, stage suggestion, credit allowance, six areas)
 - [ ] API A: Idea Brief data + manual edit + versions + floors + `brief` context for the 4 chat agents (recommended first; no new model spend)
 - [ ] API B: `idea_coach` pinned-only agent, `<brief>` block, re-check job, coach credit allowance (Opus review)
 - [ ] API C: push to canvas / Validation assumptions, stage suggestion, mission nudge

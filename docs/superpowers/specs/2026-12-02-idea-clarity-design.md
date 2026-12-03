@@ -1,7 +1,7 @@
 # Idea Clarity (Idea Coach + Idea Brief): design
 
-Date: 2026-12-02. Status: **DESIGN, D-IDEA-1..8 PROPOSED, waiting for Adebayo.** Every recommendation below is the
-proposed default; the questions, options and costs are in `docs/checklist/idea-clarity-plan.md`. Docs only: no app code
+Date: 2026-12-02. Status: **DESIGN, D-IDEA-1..8 ACCEPTED by Adebayo 2026-12-03.** Every recommendation below is the
+accepted decision; the questions, options and costs are in `docs/checklist/idea-clarity-plan.md`. Docs only: no app code
 has been written for this. Read against API `origin/develop` `46da1b7d` and FE `origin/develop` `d1e8164`.
 
 Not a PRD module: the PRD has no idea-clarity surface. This answers the first real-user feedback (2026-12-02, two early

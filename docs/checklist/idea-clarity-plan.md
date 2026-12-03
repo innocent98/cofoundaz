@@ -1,7 +1,7 @@
 # Idea Clarity (Idea Coach + Idea Brief): decisions and plan (design pass, 2026-12-02)
 
-Design: `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`. Status: **planned; D-IDEA-1..8 proposed, waiting for
-Adebayo.** No code yet. Source: first real-user feedback 2026-12-02 (the AI "just goes to the next thing"; "what helps a
+Design: `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`. Status: **planned; D-IDEA-1..8 ACCEPTED as recommended by
+Adebayo 2026-12-03.** No code yet. Source: first real-user feedback 2026-12-02 (the AI "just goes to the next thing"; "what helps a
 founder who isn't clear about their idea get clarity before the next stage?"). Read against API `origin/develop`
 `46da1b7d`, FE `origin/develop` `d1e8164`.
 
@@ -39,7 +39,7 @@ feeds the canvas, Validation assumptions and every chat agent's context.
 - **L7** No emails: `idea_brief.all_clear` is an in-app notification to founders + team members only.
 
 ## Plan (mirrors the spec's slices; check off only when merged and verified)
-- [ ] D-IDEA-1..8 answered by Adebayo
+- [x] D-IDEA-1..8 answered by Adebayo (2026-12-03: all accepted as recommended)
 - [ ] **API A (first):** `idea_briefs` + `idea_brief_versions` migration; area registry + floors; seed from onboarding on first read; `GET/PATCH /idea-brief`, versions, restore; role sets `IDEA_BRIEF_READ_ROLES` / `IDEA_BRIEF_WRITE_ROLES`; `idea_brief.updated`; `brief` context section for the 4 agents; `idea_clarity` on dashboard summary + Validation overview; role-matrix tests (7 roles); SOP; live-captured FE guide
 - [ ] **API B:** `idea_coach` agent + prompt `agent.idea_coach@v1`; router exclusion; `POST /idea-brief/coach` + opener; `<brief>` parser (allow-list, caps, never raises) + apply/suggestion rules in the orchestrator's final write; `focus` param; 8-turn history; `POST /idea-brief/recheck` (`idea.brief.assess`); suggestion accept/dismiss; credit allowance per D-IDEA-7; Opus review; SOP; FE guide
 - [ ] **API C:** push to canvas; push to assumptions; stage suggestion accept/dismiss + `idea_brief.all_clear` notification; mission nudge; SOP; FE guide
