@@ -4,10 +4,10 @@
 > *"Read `cofoundaz/docs/HANDOFF-master.md` and continue as the lead. Start with §0a. No half-built pages; ask me only for
 > genuine product calls."*
 >
-> If the lead-27 final handoff PR hasn't merged yet, read this file from its branch:
-> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead27-final-handoff:docs/HANDOFF-master.md`
+> If the lead-28 handoff PR hasn't merged yet, read this file from its branch:
+> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead28-handoff:docs/HANDOFF-master.md`
 
-Last updated: **2026-11-19 ~13:30 WAT (lead session 27, handing over to lead 28, which lead 27 starts itself)**. Lead 27 is session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0` (stays open, capped: relays its sessions' notes only). Lead 25 was session `local_43428156-c269-4cd1-84a6-3318432c8bce` (archived). Lead 24 was session `local_0f813530-39f3-4407-92bc-d9eb5272b9a1`. Lead 23 was session `local_2a64fa6e-08f3-4ad4-ad3a-8b5832e1e323`. Lead 22 was session `local_d8bf2dc1-5968-4569-aefb-a51e78700310`. Lead 21 was session `local_db966c75-9250-4f68-80da-e3878c9e0bba`. Lead 20 was session `local_1bac7c03-f04b-4f82-99fd-3df089317419`. Lead 19 left no handoff of its own (it merged FE #216 and #218 on 2026-11-03). Lead 18 was session `local_90e78be7-a5e6-47e2-baf6-cf427912e03f` (started by lead 17). Lead 17 was session `local_e292715c-83ae-4894-8547-a9b8cc162c0a`; lead 16 was before it. Lead 15 was session `local_39a65db8-604e-4b86-9823-829f77313ca3`; lead 14 was session `local_720c2389-f281-4841-b8e1-c0a528cce121`; lead 13 was session `local_016c7571-74ef-4f0d-8038-42fbaae26d62`; lead 12 was session `local_834938e8-7994-46f3-b253-9f454e329879`; lead 11 was session `local_fafcc475-7de3-4c37-ba3f-fe728ace6b39`; lead 10 was `local_07d6ffed-3092-46d5-afa6-5e42c3f68d6d`. This file is a map; the detail lives in the gap lists
+Last updated: **2026-12-03 ~21:00 WAT (lead session 28, handing over to lead 29, which lead 28 starts itself)**. Lead 28 is session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
 (`docs/checklist/*-prd-gaps.md`, `*-rewalk.md`), SOPs (`docs/sop/` in both repos), FE guides
 (`cofoundaz-api/docs/fe-integration-guide-*.md`), design specs (`docs/superpowers/specs/`), the master checklists
 (`cofoundaz-api/docs/checklist/PROJECT_CHECKLIST.md`, `docs/checklist/buildout-status.md`), and memory.
@@ -17,6 +17,56 @@ Last updated: **2026-11-19 ~13:30 WAT (lead session 27, handing over to lead 28,
 ## 0. FOR ADEBAYO
 
 ### 0a. Open PRs and in-flight sessions
+
+**Lead 28 handover to lead 29 (2026-12-03 ~21:00 WAT).** Lead 28 (`local_67dcb274-16a9-4981-b5e2-011210a2326f`) grew too large. It starts lead 29, then caps (it relays only).
+
+**Heads:** API develop `46da1b7d` (single alembic head `0109_analytics_exports`); API main is unchanged since September (0027). FE develop `d1e8164`; FE main `14cd667`.
+
+**Adebayo lifted the hold on 2026-12-02** ("proceed") on both the www release and the production API launch prep. **Tester data (2026-12-03): "Testers re-register".** Prod starts with an empty DB. The testers' staging accounts stay on stage.
+
+**First real-user feedback (2026-12-02, Ifeoma + Wunmi; memory `user-feedback-2026-12-02`):**
+- "The AI jumps to the next thing instead of helping me clarify my idea." Fix: quick chat fix in API #257, plus the Idea Clarity design in FE #280.
+- Wunmi asked about a platform onboarding African funders. Answer: not yet. It's on the roadmap with the hidden Funding module, and no work has started.
+
+**Open PRs (verify each yourself: whole CI, attribution, branch name, one alembic head; then ask "Merge #N"):**
+
+| PR | State | Next |
+|---|---|---|
+| FE #279 Release develop → main | All checks green at handover; Admin FE is net zero (reverted in #267); no AI attribution | Ask "Merge #279" (**merge commit**, like #258). CD (production) deploys www |
+| API #257 `fix/ai-chat-clarify-first` (session ai-chat-clarify) | Prompt rewrite ("think with the founder first", agents `@v2`) plus the full one-liner and onboarding notes in context. Red only on unit shard 2: a develop **date bomb** in `tests/api/test_calendar.py` (`due_on` 2026-12-01), not its change | That session is opening `fix/test-date-bombs` (also `test_ai_slice3.py:128`, `test_legal.py:171`). Merge that first, then update #257 from develop, then a lead review of the prompt diff, then ask to merge. Not yet tried against a real model on staging |
+| FE #280 `docs/idea-clarity-design` (session idea-clarity-design) | Spec `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`, plan `docs/checklist/idea-clarity-plan.md`, **D-IDEA-1..8** awaiting Adebayo (recommended defaults in the PR body) | Put D-IDEA-1..8 to Adebayo, record them in memory, merge #280, then build slice API-A in that session |
+| API #256 `chore/prod-api-launch-prep` (session prod-api-prep) | Release report + `docs/deployment/PROD_API_LAUNCH.md` runbook; being updated for "testers re-register" | Review, merge. Then run the runbook **with Adebayo** (he runs the server/DB commands; the classifier blocks the lead) |
+| API #258 `chore/sync-main-into-develop` (prod-api-prep) | Merges main into develop so main can fast-forward | Verify CI, merge before the API release PR |
+| API #254 Legal slice 2 (Victoria) | Changes requested 2026-11-27; no push since | Re-review on push (`victoria-legal-process`, Opus) |
+| FE #275-#278 Admin (Samuel) | Changes requested 2026-11-27; no push since | Re-review in order #275 → #276 → #277 → #278 |
+
+**In-flight sessions (max 3 building):**
+- ai-chat-clarify `local_325e64dc-3214-4ead-a715-d31ac07df7b3`: date-bomb PR, then #257.
+- prod-api-prep `local_8544bbb1-4a8d-4d2c-9ee3-7837447b575a`: #256 and #258. **Env names Adebayo must set are in #256's report.**
+- google-redirect-origin `local_348a4cd3-c152-4b5e-a977-baf57d8599c8`: **bug** (Adebayo, 2026-12-03). Google sign-in on stage.cofoundaz.com lands on www, because `app/api/v1/endpoints/auth/google.py` `_fe_url()` always uses `APP_BASE_URL` and both FEs share the staging API. The fix records an allow-listed `Origin` at `/start` in the state and redirects back to it; the session also checks the calendar and other OAuth callbacks. Branch `fix/google-signin-return-origin`. **Opus review before merge** (auth + redirect).
+- idea-clarity-design `local_0798a771-0370-43ec-aed0-c8ffb2abd022`: idle, waiting for the D-IDEA answers.
+
+**Cleanup done by lead 28 (2026-12-03):**
+- Removed: stale local branches `feature/legal-prd-gaps` (FE) and `feat/legal-compliance` (API); worktrees pruned. FE shared checkout fast-forwarded to `d1e8164`.
+- **Kept:**
+  - Every worktree with an open PR (`cofoundaz/wt/idea-clarity-design`, `wt/lead28-handoff`, `cofoundaz-api/wt/ai-chat-clarify`, `wt/prod-launch-prep`, plus the new ones).
+  - API local branch `ci/live-e2e-collection`: 1 unpushed commit and no remote. Ask Adebayo before deleting it.
+  - Remote branches of Samuel, Victoria and the FE dev: theirs.
+- The **API shared checkout `cofoundaz-api/` is 14 commits behind** origin/develop (at `3386fc06`). Fast-forwarding it can touch the running dev stack, so Adebayo runs `git -C cofoundaz-api pull --ff-only` himself.
+- No sessions archived: every family session owns an open PR or is waiting on a decision.
+
+**Next for lead 29 (in order):**
+1. Ask "Merge #279" (green).
+2. Put D-IDEA-1..8 to Adebayo.
+3. The date-bomb PR, then #257 (update, review, merge). Watch for the staging deploy so testers get the chat fix.
+4. Google redirect PR: Opus review, then merge.
+5. #258, then #256, then the API release PR and the launch with Adebayo, following the runbook (prod DB backup first; env names; FE `NEXT_PUBLIC_API_BASE_URL` switch; provider callbacks).
+6. Samuel and Victoria re-reviews when they push.
+7. Follow-ups: real-model re-runs (AI Co-Founder, Readiness, the #257 prompts); stage onboarding live test; Analytics D5/D6; reconcile the API `PROJECT_CHECKLIST.md`; about 170 CodeQL test alerts.
+
+**Adebayo's to-dos:** set the prod env vars (names in #256); top up OpenAI if not done; mark the GitGuardian false positives (#243, #245); delete the Vercel project; `git -C cofoundaz-api pull --ff-only`; answer D-IDEA-1..8.
+
+**Lead 27 handover to lead 28 (2026-11-19, kept for history):**
 
 **Lead 27 handover to lead 28 (2026-11-19 ~13:30 WAT). Lead 27 (`local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`) grew too large; it starts lead 28 itself, then caps (relays only). Nothing is building; no sub-sessions are open.**
 
