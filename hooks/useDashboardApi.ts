@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ApiError } from "@/lib/api/client";
+import { parseIdeaClarity } from "@/lib/api/idea-brief";
 import {
   getDashboardSummary,
   getDashboardActivity,
@@ -385,6 +386,7 @@ export function mapSummary(payload: any): DashboardSummaryResponse {
     briefing: briefingState,
     kpis: mapKpis(payload.kpis),
     calibration: calibrationState,
+    ideaClarity: parseIdeaClarity(payload.idea_clarity),
     risks: risks.items,
     opportunities: opportunities.items,
     risksStatus: risks.status,

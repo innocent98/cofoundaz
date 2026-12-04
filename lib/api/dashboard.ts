@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { IdeaClaritySummary } from './idea-brief';
 
 export type AIContentStatus = 'empty' | 'generating' | 'ready' | 'restricted' | 'off';
 
@@ -204,6 +205,8 @@ export interface DashboardSummaryData {
   upcoming?: DashboardUpcomingSection | null;
   kpis?: DashboardKpisSection | null;
   calibration?: DashboardCalibrationSection | null;
+  /** Idea Brief clarity (guide idea-brief §2.4); null when the section failed. */
+  idea_clarity?: IdeaClaritySummary | DashboardSectionError | null;
   briefing?: DashboardBriefingSection | null;
   risks?: DashboardRisksSection | null;
   opportunities?: DashboardOpportunitiesSection | null;
