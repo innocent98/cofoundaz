@@ -67,7 +67,7 @@ export function AreaCard({ area, canEdit, blocked, onSave }: Props) {
             type="button"
             onClick={start}
             aria-label={`Edit ${area.label}`}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-input border border-line-soft px-3 py-1.5 text-xs font-bold text-ink-body hover:bg-surface-ghost"
+            className="min-h-11 md:min-h-0 shrink-0 inline-flex items-center gap-1.5 rounded-input border border-line-soft px-3 py-1.5 text-xs font-bold text-ink-body hover:bg-surface-ghost"
           >
             <Pencil className="w-3.5 h-3.5" /> Edit
           </button>
@@ -96,7 +96,7 @@ export function AreaCard({ area, canEdit, blocked, onSave }: Props) {
                 type="button"
                 onClick={() => { setEditing(false); setError(null); }}
                 disabled={saving}
-                className="rounded-card border border-neutral-xdcdcd6 bg-white px-4 py-1.5 text-xs font-bold hover:bg-surface-muted"
+                className="min-h-11 md:min-h-0 rounded-card border border-neutral-xdcdcd6 bg-white px-4 py-1.5 text-xs font-bold hover:bg-surface-muted"
               >
                 Cancel
               </button>
@@ -104,7 +104,7 @@ export function AreaCard({ area, canEdit, blocked, onSave }: Props) {
                 type="button"
                 onClick={save}
                 disabled={saving || tooLong || blocked}
-                className="inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink disabled:opacity-60"
+                className="min-h-11 md:min-h-0 inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink disabled:opacity-60"
               >
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save
               </button>
@@ -116,7 +116,8 @@ export function AreaCard({ area, canEdit, blocked, onSave }: Props) {
       ) : area.text ? (
         <p className="text-sm text-ink-body whitespace-pre-wrap break-words">{area.text}</p>
       ) : (
-        <p className="text-sm italic text-ink-subtle">{area.question}</p>
+        // The hint already carries the question for an empty area; do not repeat it.
+        <p className="text-sm italic text-ink-subtle">{area.hint === area.question ? 'Not written yet.' : area.question}</p>
       )}
 
       {author && !editing && <p className="text-[11px] text-ink-subtle">{author}</p>}

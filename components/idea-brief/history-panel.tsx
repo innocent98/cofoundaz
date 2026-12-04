@@ -133,7 +133,7 @@ export function IdeaHistoryPanel({ open, canRestore, currentVersion, onRestored,
       <aside role="dialog" aria-modal="true" aria-label="Idea brief history" className="bg-white w-full md:max-w-md h-full shadow-raised flex flex-col">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-faint shrink-0">
           <h3 className="font-bold text-ink">Idea brief history</h3>
-          <button type="button" onClick={onClose} className="text-ink-subtle hover:text-ink p-1 rounded-input hover:bg-line" aria-label="Close history">
+          <button type="button" onClick={onClose} className="min-h-11 md:min-h-0 text-ink-subtle hover:text-ink p-1 rounded-input hover:bg-line" aria-label="Close history">
             <X size={16} />
           </button>
         </div>
@@ -206,7 +206,7 @@ export function IdeaHistoryPanel({ open, canRestore, currentVersion, onRestored,
           {error && (
             <div role="alert" className="flex flex-col gap-2 text-xs font-semibold text-danger-600 bg-danger-wash border border-danger-xf0d5d5 rounded-input px-3 py-2">
               <span className="flex items-start gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {error}</span>
-              {stale && <button type="button" onClick={reloadAndRetry} className="self-start underline">Reload the latest version</button>}
+              {stale && <button type="button" onClick={reloadAndRetry} className="min-h-11 md:min-h-0 self-start underline">Reload the latest version</button>}
             </div>
           )}
         </div>
@@ -219,14 +219,14 @@ export function IdeaHistoryPanel({ open, canRestore, currentVersion, onRestored,
                   This replaces the current brief with version {selected}. You can restore the current one from the history afterwards.
                 </p>
                 <div className="flex gap-3">
-                  <button type="button" onClick={() => setConfirming(false)} className="flex-1 px-4 py-2 bg-white border border-neutral-xdcdcd6 hover:bg-surface-muted rounded-card text-sm font-bold">Cancel</button>
-                  <button type="button" onClick={restore} disabled={restoring} className="flex-1 px-4 py-2 bg-brand-strong hover:bg-brand-rail-ink disabled:opacity-60 text-white rounded-card text-sm font-bold">
+                  <button type="button" onClick={() => setConfirming(false)} className="min-h-11 md:min-h-0 flex-1 px-4 py-2 bg-white border border-neutral-xdcdcd6 hover:bg-surface-muted rounded-card text-sm font-bold">Cancel</button>
+                  <button type="button" onClick={restore} disabled={restoring} className="min-h-11 md:min-h-0 flex-1 px-4 py-2 bg-brand-strong hover:bg-brand-rail-ink disabled:opacity-60 text-white rounded-card text-sm font-bold">
                     {restoring ? 'Restoring' : 'Restore'}
                   </button>
                 </div>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirming(true)} className="flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-strong hover:bg-brand-rail-ink text-white rounded-card text-sm font-bold">
+              <button type="button" onClick={() => setConfirming(true)} className="min-h-11 md:min-h-0 flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-strong hover:bg-brand-rail-ink text-white rounded-card text-sm font-bold">
                 <RotateCcw className="w-3.5 h-3.5" /> Restore this version
               </button>
             )}

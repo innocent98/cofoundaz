@@ -45,14 +45,14 @@ export function IdeaClarityBanner({ clarity }: { clarity: IdeaClaritySummary | n
       <div className="flex gap-2 shrink-0 flex-wrap">
         <Link
           href={IDEA_BRIEF_HREF}
-          className="rounded-input bg-accent-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-700"
+          className="min-h-11 md:min-h-0 inline-flex items-center rounded-input bg-accent-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-700"
         >
           Clarify your idea
         </Link>
         <button
           type="button"
           onClick={onContinue}
-          className="rounded-input border border-accent-xeadbca bg-white px-4 py-2 text-sm font-semibold text-ink-body hover:bg-surface-ghost"
+          className="min-h-11 md:min-h-0 rounded-input border border-accent-xeadbca bg-white px-4 py-2 text-sm font-semibold text-ink-body hover:bg-surface-ghost"
         >
           Continue to Validation
         </button>

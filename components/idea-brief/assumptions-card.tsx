@@ -61,7 +61,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
             type="button"
             onClick={start}
             aria-label="Edit assumptions"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-input border border-line-soft px-3 py-1.5 text-xs font-bold text-ink-body hover:bg-surface-ghost"
+            className="min-h-11 md:min-h-0 shrink-0 inline-flex items-center gap-1.5 rounded-input border border-line-soft px-3 py-1.5 text-xs font-bold text-ink-body hover:bg-surface-ghost"
           >
             <Pencil className="w-3.5 h-3.5" /> Edit
           </button>
@@ -79,7 +79,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
                 maxLength={IDEA_ASSUMPTION_MAX_CHARS}
                 onChange={(e) => update(i, { statement: e.target.value })}
                 placeholder="e.g. Traders will pay a monthly fee"
-                className="flex-1 min-w-0 rounded-input border border-line-soft px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-mid"
+                className="min-h-11 md:min-h-0 flex-1 min-w-0 rounded-input border border-line-soft px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-mid"
               />
               <div className="flex gap-2 items-center">
                 <label className="sr-only" htmlFor={`assumption-risk-${i}`}>Risk for assumption {i + 1}</label>
@@ -87,7 +87,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
                   id={`assumption-risk-${i}`}
                   value={r.risk}
                   onChange={(e) => update(i, { risk: e.target.value as AssumptionRisk })}
-                  className="rounded-input border border-line-soft bg-white px-2 py-2 text-sm text-ink"
+                  className="min-h-11 md:min-h-0 rounded-input border border-line-soft bg-white px-2 py-2 text-sm text-ink"
                 >
                   <option value="high">High risk</option>
                   <option value="medium">Medium risk</option>
@@ -97,7 +97,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
                   type="button"
                   onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                   aria-label={`Remove assumption ${i + 1}`}
-                  className="p-2 rounded-input text-ink-subtle hover:text-ink hover:bg-line"
+                  className="min-h-11 md:min-h-0 p-2 rounded-input text-ink-subtle hover:text-ink hover:bg-line"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -108,7 +108,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
             <button
               type="button"
               onClick={() => setRows((rs) => [...rs, { statement: '', risk: 'medium' }])}
-              className="self-start inline-flex items-center gap-1.5 text-xs font-bold text-brand-strong"
+              className="min-h-11 md:min-h-0 self-start inline-flex items-center gap-1.5 text-xs font-bold text-brand-strong"
             >
               <Plus className="w-3.5 h-3.5" /> Add assumption
             </button>
@@ -118,7 +118,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
               type="button"
               onClick={() => { setEditing(false); setError(null); }}
               disabled={saving}
-              className="rounded-card border border-neutral-xdcdcd6 bg-white px-4 py-1.5 text-xs font-bold hover:bg-surface-muted"
+              className="min-h-11 md:min-h-0 rounded-card border border-neutral-xdcdcd6 bg-white px-4 py-1.5 text-xs font-bold hover:bg-surface-muted"
             >
               Cancel
             </button>
@@ -126,7 +126,7 @@ export function AssumptionsCard({ assumptions, canEdit, blocked, onSave }: Props
               type="button"
               onClick={save}
               disabled={saving || blocked}
-              className="inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink disabled:opacity-60"
+              className="min-h-11 md:min-h-0 inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink disabled:opacity-60"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save
             </button>

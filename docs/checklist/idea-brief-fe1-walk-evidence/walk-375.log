@@ -1,0 +1,43 @@
+PASS [375] dashboard: card shows "Idea clarity: N of 6 clear" + areas to clarify
+PASS [375] dashboard: CTA is "Start your idea brief" before the brief exists, "Open your Idea Brief" after — Start your idea brief
+PASS [375] layout: dashboard: no horizontal page scroll
+PASS [375] touch: dashboard card: controls at least 44px
+PASS [375] dashboard: CTA opens the Idea Brief tab
+PASS [375] tab: "Idea Brief" is the first Business Builder tab and is current
+PASS [375] brief: six areas in order with level badges
+PASS [375] brief: Problem seeded from onboarding: Rough, "Not checked yet.", "From onboarding"
+PASS [375] brief: empty area: Missing, the question once as hint, "Not written yet."
+PASS [375] layout: brief: no horizontal page scroll
+PASS [375] touch: brief: controls at least 44px
+PASS [375] edit: Edit Alternatives -> "Phone calls" -> Save: Rough + floor hint + author
+PASS [375] edit: Cancel discards the draft
+PASS [375] edit: counter shows 1001 / 1000 and Save is disabled
+PASS [375] edit: saving a 12+ word Customer: Rough "Not checked yet." (no green in slice A)
+PASS [375] edit: whitespace-only text clears the area back to Missing
+PASS [375] assumptions: add two, remove one, set High risk, Save: list shows it
+PASS [375] touch: assumptions editor: controls at least 44px
+PASS [375] conflict: 409: text kept, Save blocked, Reload latest, then Save succeeds
+PASS [375] history: History lists versions newest first with Current badge
+PASS [375] touch: history drawer: controls at least 44px
+PASS [375] history: Version 1 preview: onboarding text + level badges
+PASS [375] history: Restore asks to confirm with the replace warning; Cancel backs out
+PASS [375] history: Restore writes version 1 back as a NEW version
+PASS [375] history: Escape and the X both close the drawer
+PASS [375] validation: banner names the unclear areas, never blocks the hub
+PASS [375] touch: validation banner: controls at least 44px
+PASS [375] layout: validation: no horizontal page scroll
+PASS [375] validation: "Clarify your idea" opens the Idea Brief
+PASS [375] validation: "Continue to Validation" hides it, and it stays hidden after reload
+PASS [375] validation: snooze is stored per user + workspace for 7 days — cf_idea_banner_dismissed:<id>:<id>
+PASS [375] tm: dashboard card with "Open your Idea Brief"
+PASS [375] tm: edits an area; author shows the member name, never an e-mail — Edited by A team member, just now
+PASS [375] tm: Restore is offered in history
+PASS [375] tm: Validation banner shows for the team member too
+PASS [375] mentor: dashboard card shows, with a link (mentor can open Business Builder)
+PASS [375] mentor: brief reads, "View only" note, no Edit controls
+PASS [375] mentor: no suggest-mode banner on the Idea Brief tab
+PASS [375] mentor: history preview works; no Restore button
+PASS [375] mentor: no author e-mail anywhere on the page
+PASS [375] investor: dashboard card shows the status without a link
+
+41 of 41 pass at 375

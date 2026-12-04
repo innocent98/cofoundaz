@@ -95,7 +95,7 @@ export function IdeaBriefView() {
     return (
       <div role="alert" className="flex items-center justify-between gap-3 bg-danger-wash border border-danger-xf0d5d5 rounded-card px-4 py-3">
         <span className="flex items-center gap-2 text-sm text-danger-600"><AlertTriangle className="w-4 h-4 shrink-0" /> {loadError}</span>
-        <button type="button" onClick={() => { setLoading(true); void load(); }} className="text-xs font-semibold text-danger-600 underline">Retry</button>
+        <button type="button" onClick={() => { setLoading(true); void load(); }} className="min-h-11 md:min-h-0 text-xs font-semibold text-danger-600 underline">Retry</button>
       </div>
     );
   }
@@ -112,7 +112,7 @@ export function IdeaBriefView() {
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
-          className="self-start md:self-auto inline-flex items-center gap-1.5 rounded-input border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ink-body hover:bg-surface-ghost"
+          className="min-h-11 md:min-h-0 self-start md:self-auto inline-flex items-center gap-1.5 rounded-input border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ink-body hover:bg-surface-ghost"
         >
           <History className="w-3.5 h-3.5" /> History
         </button>
@@ -140,7 +140,7 @@ export function IdeaBriefView() {
           <button
             type="button"
             onClick={reloadAfterConflict}
-            className="self-start md:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink"
+            className="min-h-11 md:min-h-0 self-start md:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-card bg-brand-strong px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-rail-ink"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Reload latest
           </button>

@@ -39,7 +39,7 @@ export function IdeaClarityCard({ clarity, canOpen }: { clarity: IdeaClaritySumm
       {canOpen && (
         <Link
           href={IDEA_BRIEF_HREF}
-          className="self-start md:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-input bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:bg-brand-rail-ink"
+          className="min-h-11 md:min-h-0 self-start md:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-input bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:bg-brand-rail-ink"
         >
           {cta} <ArrowRight className="w-4 h-4" />
         </Link>
