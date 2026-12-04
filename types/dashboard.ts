@@ -1,3 +1,5 @@
+import type { IdeaClaritySummary } from '@/lib/api/idea-brief';
+
 export interface MissionTask {
   id: string;
   title: string;
@@ -133,6 +135,8 @@ export interface DashboardSummaryResponse {
     errorMessage?: string;
     [key: string]: unknown;
   } | null;
+  /** `idea_clarity` (Idea Brief, every role). null when absent or the section failed. */
+  ideaClarity?: IdeaClaritySummary | null;
   briefing: AIBriefing;
   kpis: KPISnapshot[];
   risks: RiskItem[];

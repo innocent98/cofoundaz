@@ -1,7 +1,7 @@
 # Idea Clarity (Idea Coach + Idea Brief): decisions and plan (design pass, 2026-12-02)
 
-Design: `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`. Status: **planned; D-IDEA-1..8 ACCEPTED as recommended by
-Adebayo 2026-12-03.** No code yet. Source: first real-user feedback 2026-12-02 (the AI "just goes to the next thing"; "what helps a
+Design: `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`. Status: **in build; D-IDEA-1..8 ACCEPTED as recommended by
+Adebayo 2026-12-03.** API A merged 2026-12-04; FE 1 PR open. Source: first real-user feedback 2026-12-02 (the AI "just goes to the next thing"; "what helps a
 founder who isn't clear about their idea get clarity before the next stage?"). Read against API `origin/develop`
 `46da1b7d`, FE `origin/develop` `d1e8164`.
 
@@ -40,10 +40,18 @@ feeds the canvas, Validation assumptions and every chat agent's context.
 
 ## Plan (mirrors the spec's slices; check off only when merged and verified)
 - [x] D-IDEA-1..8 answered by Adebayo (2026-12-03: all accepted as recommended)
-- [ ] **API A (first):** `idea_briefs` + `idea_brief_versions` migration; area registry + floors; seed from onboarding on first read; `GET/PATCH /idea-brief`, versions, restore; role sets `IDEA_BRIEF_READ_ROLES` / `IDEA_BRIEF_WRITE_ROLES`; `idea_brief.updated`; `brief` context section for the 4 agents; `idea_clarity` on dashboard summary + Validation overview; role-matrix tests (7 roles); SOP; live-captured FE guide
+- [x] **API A (first)** (merged API #261, develop `c9283246`, 2026-12-04): `idea_briefs` + `idea_brief_versions` migration; area registry + floors; seed from onboarding on first read; `GET/PATCH /idea-brief`, versions, restore; role sets `IDEA_BRIEF_READ_ROLES` / `IDEA_BRIEF_WRITE_ROLES`; `idea_brief.updated`; `brief` context section for the 4 agents; `idea_clarity` on dashboard summary + Validation overview; role-matrix tests (7 roles); SOP; live-captured FE guide
 - [ ] **API B:** `idea_coach` agent + prompt `agent.idea_coach@v1`; router exclusion; `POST /idea-brief/coach` + opener; `<brief>` parser (allow-list, caps, never raises) + apply/suggestion rules in the orchestrator's final write; `focus` param; 8-turn history; `POST /idea-brief/recheck` (`idea.brief.assess`); suggestion accept/dismiss; credit allowance per D-IDEA-7; Opus review; SOP; FE guide
 - [ ] **API C:** push to canvas; push to assumptions; stage suggestion accept/dismiss + `idea_brief.all_clear` notification; mission nudge; SOP; FE guide
 - [ ] **FE 1** (after API A): Business Builder "Idea Brief" tab; dashboard card; Validation banner; walk at 1440 + 375
+  (built 2026-12-04 on `feature/idea-brief-fe1`, PR open; walk 41/41 at 1440 + 375, `idea-brief-fe1-walk.md`; SOP `docs/sop/2026-12-04-idea-brief-fe1.md`)
+  - [x] Idea Brief tab (first BB tab): six areas, Missing/Rough/Clear + hint, "N of 6 clear", per-area inline edit (F + TM), read-only for other roles
+  - [x] Assumptions list edit (max 5, risk), versions drawer + preview + confirm-first restore
+  - [x] 409 `BRIEF_VERSION_CONFLICT`: keep typed text, block saves, Reload latest
+  - [x] Dashboard card from `idea_clarity` (Start vs Open; no link for roles without Business Builder)
+  - [x] Validation banner (L6, names unclear areas, 7-day per-user snooze, never blocks)
+  - [ ] Merged to develop + walked on stage
+  - Deferred to FE 2: Re-check button, "Edited since last check", coach suggestions, card "see once", chat source chip link
 - [ ] **FE 2** (after API B + C): coach split view (375: Chat / Brief toggle), area chips, suggestions, post-onboarding offer, push buttons, stage prompt; walk
 - [ ] Click-every-control re-walk on merged develop, 7 roles, 1440 + 375, real model
 
