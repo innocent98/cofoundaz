@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { apiClient, ApiError } from '@/lib/api/client';
 import { announceMissionChanged } from '@/hooks/useMissionOpenCount';
+import { missionActionHref } from '@/lib/api/idea-brief';
 
 /** The roadmap milestone a task belongs to (null on custom tasks). */
 export interface MissionMilestone {
@@ -21,6 +22,8 @@ export interface MissionTask {
   order: number;
   status: 'pending' | 'completed' | 'snoozed' | 'rejected';
   completedAt?: string;
+  /** Deep link from the task's `action` (the Idea Coach nudge); undefined for ordinary tasks. */
+  actionHref?: string;
 }
 
 /** An open roadmap task assigned to the viewer ("Assigned to you"). */
@@ -106,6 +109,7 @@ interface RawTask {
   completed_at: string | null;
   reject_reason: string | null;
   milestone?: RawMilestone | null;
+  action?: unknown;
 }
 
 function mapTask(t: RawTask): MissionTask {
@@ -121,6 +125,7 @@ function mapTask(t: RawTask): MissionTask {
     order: t.order,
     status: mapStatus(t.status),
     completedAt: t.completed_at ?? undefined,
+    actionHref: missionActionHref(t.action) ?? undefined,
   };
 }
 

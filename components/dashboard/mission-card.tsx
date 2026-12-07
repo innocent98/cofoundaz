@@ -158,6 +158,11 @@ export function MissionCard({
                 {task.reason ? (
                   <p className={`text-xs mt-1 leading-normal ${'text-neutral-500'}`}>{task.reason}</p>
                 ) : null}
+                {task.actionHref && !done && !readOnly ? (
+                  <Link href={task.actionHref} className="inline-flex items-center min-h-11 md:min-h-0 mt-1 text-xs font-bold text-brand-strong hover:underline">
+                    Open the Idea Coach
+                  </Link>
+                ) : null}
               </div>
             </li>
           );
