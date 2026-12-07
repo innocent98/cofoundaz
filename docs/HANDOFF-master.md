@@ -4,10 +4,10 @@
 > *"Read `cofoundaz/docs/HANDOFF-master.md` and continue as the lead. Start with §0a. No half-built pages; ask me only for
 > genuine product calls."*
 >
-> If the lead-28 handoff PR hasn't merged yet, read this file from its branch:
-> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead28-handoff:docs/HANDOFF-master.md`
+> If the lead-29 handoff PR hasn't merged yet, read this file from its branch:
+> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead29-handoff:docs/HANDOFF-master.md`
 
-Last updated: **2026-12-03 ~21:00 WAT (lead session 28, handing over to lead 29, which lead 28 starts itself)**. Lead 28 is session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
+Last updated: **2026-12-07 ~21:00 WAT (lead session 29, handing over to lead 30, which lead 29 starts itself)**. Lead 29 is session `local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`. Lead 28 was session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
 (`docs/checklist/*-prd-gaps.md`, `*-rewalk.md`), SOPs (`docs/sop/` in both repos), FE guides
 (`cofoundaz-api/docs/fe-integration-guide-*.md`), design specs (`docs/superpowers/specs/`), the master checklists
 (`cofoundaz-api/docs/checklist/PROJECT_CHECKLIST.md`, `docs/checklist/buildout-status.md`), and memory.
@@ -17,6 +17,69 @@ Last updated: **2026-12-03 ~21:00 WAT (lead session 28, handing over to lead 29,
 ## 0. FOR ADEBAYO
 
 ### 0a. Open PRs and in-flight sessions
+
+**Lead 29 handover to lead 30 (2026-12-07 ~21:00 WAT).** Lead 29 (`local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`) grew too large. It starts lead 30, then caps (it relays only).
+
+**Heads:**
+- API develop `1a3cd0eb`, single alembic head `0112_idea_coach_allowance`. **Develop CI has been RED since `1a3cd0eb`:** `e2e/test_billing.py::test_billing_journey:145` expects `active` and gets `canceled`. Production API is unchanged (main, 0027).
+- FE develop `fbc65c67`; FE main `d6231cf` (release #279, deployed to www 2026-12-03).
+
+**Merged in lead 29 (each verified: whole CI, attribution, branch; Opus where security-relevant):**
+
+| PR | What | Commit |
+|---|---|---|
+| FE #279 | Release develop → main (merge commit). www deployed, returns 200 | `d6231cf` |
+| FE #280, #281 | Idea Clarity design (D-IDEA-1..8 accepted as recommended); lead-28 handoff | `3ba274e`, `539eda0` |
+| API #258, #256 | main → develop sync (merge commit); prod launch runbook + release report | `ac54ef37`, `b82956e8` |
+| API #259, #262 | Date-bomb tests; narrative test row-order flake | `3a7c1dd2`, `7e52768d` |
+| API #257 | **Tester fix:** the AI chat clarifies the idea first (agents @v2, full one-liner + onboarding notes in context). Live on staging | `2c4b2712` |
+| API #260 | **Bug fix:** Google sign-in and Calendar connect return to the FE that started them (allow-listed Origin, re-checked at callback). Opus-reviewed. Live on staging | `ecd39512` |
+| API #261 | Idea Brief API slice A (0111). Opus: M1 version race → row lock + 409, fixed | `c9283246` |
+| FE #282 | Idea Clarity FE 1: Idea Brief tab, dashboard card, Validation banner. Walk 41/41; ESLint now ignores `docs/**` | `fbc65c6` |
+| API #263 | Idea Coach API slice B (0112, credit allowance). Opus: no High or Medium; L1-L4 fixed | `1a3cd0eb` |
+
+**Tester feedback (2026-12-02), status:**
+- "The AI jumps ahead": **fixed and live** (#257). Not yet re-run against the real model on staging; do that.
+- "Help founders get clear on the idea": **in progress.** API A, API B and FE 1 are merged. API C is in PR #264. FE 2 (coach chat screen, post-onboarding offer, push buttons, stage prompt) is not started. Testers on www see none of it until an FE release.
+- African funders: **not built, by Adebayo's choice** (2026-12-04, "nothing sooner"). Funding stays hidden; the fund directory and investor accounts stay deferred.
+
+**Open PRs:**
+
+| PR | State | Next |
+|---|---|---|
+| **Develop red** (session fix-develop-red-billing `local_a5a82860-0d65-400c-8249-13fd0ecf2457`, branch `fix/develop-red-billing-e2e`) | Working | Root cause of the billing e2e (`canceled`); also check whether the marketplace slot/listings tests are date bombs. Verify, ask to merge. **Do this first: it blocks #264 and #265** |
+| API #264 Idea Brief slice C (`feature/idea-brief-api-c`, 0114 on 0112, CHAIN NOTE for Legal 0113) | Built; red only on the billing e2e | After develop is green: update from develop, **Opus review** (stage change, canvas and assumption writes, notification roles), then ask. Then FE 2 |
+| API #265 Victoria Legal slice 2 (same branch and head as #254) | 0113 on 0112_idea_coach_allowance; D-LEG-12 as refined 2026-12-04; red on billing e2e + 2 marketplace tests; captures and docs "follow in a second push" | Full review per `victoria-legal-process`: diff against the captured guide, Opus on the read route and uploads (D-LEG-16 conditions), every-control walk. Ask her to close the duplicate #254 |
+| FE #275-#278 Samuel Admin | No push since 2026-11-27 | Re-review in order when he pushes |
+
+**Sessions:** fix-develop-red-billing (working). idea-clarity-design `local_0798a771-0370-43ec-aed0-c8ffb2abd022` owns #264 and reports to lead 28 (`local_67dcb274-…`, capped). Message it by id; archive both after #264 merges. Archived in lead 29: google-redirect-origin, ai-chat-clarify, prod-api-prep, idea-brief FE 1.
+
+**Cleanup:**
+- Removed every merged worktree and branch. Deleted the local `ci/live-e2e-collection` (superseded by #244; commit `8b1ac79a`).
+- Kept: Samuel's and Victoria's remote branches (theirs). Victoria's merged FE legal gap branches are theirs too.
+
+**Next for lead 30 (in order):**
+1. Develop red: verify the fix PR, ask to merge.
+2. #264: update, Opus, ask to merge. Then start FE 2 in a session.
+3. #265: Victoria review.
+4. Real-model check of the #257 chat and the Idea Coach on staging.
+5. FE release develop → main once FE 2 lands (testers see Idea Clarity).
+6. Production API launch with Adebayo (runbook `cofoundaz-api/docs/deployment/PROD_API_LAUNCH.md`).
+7. Follow-ups: stage onboarding live test; Analytics D5/D6; reconcile the API `PROJECT_CHECKLIST.md`; CodeQL test alerts.
+
+**Adebayo's to-dos:**
+- Set the prod env vars (names in `PROD_API_RELEASE_REPORT.md` §2); top up OpenAI.
+- One real Google sign-in on stage.cofoundaz.com, to confirm #260.
+- Mark the GitGuardian false positives (#243, #245); delete the Vercel project.
+- `git -C cofoundaz-api pull --ff-only` (the shared API checkout lags develop).
+
+**Gotchas learned in lead 29:**
+- `gh pr checks --watch` can return before e2e finishes; re-check `statusCheckRollup`.
+- GitHub's 5k/hr API limit is shared by every session; avoid tight polling.
+- `archive_session` gets rewritten by a hook; re-issue it with the exact `session` label the error quotes.
+- Sub-sessions started by a capped lead still report to that lead; message them by id.
+
+**Lead 28 handover to lead 29 (2026-12-03, kept for history):**
 
 **Lead 28 handover to lead 29 (2026-12-03 ~21:00 WAT).** Lead 28 (`local_67dcb274-16a9-4981-b5e2-011210a2326f`) grew too large. It starts lead 29, then caps (it relays only).
 
