@@ -72,3 +72,10 @@ after onboarding, so a revert simply sends those founders to the dashboard again
 - The chat header reads "Idea Coach via Co-Founder" (the shared `agentLabel`); a coach-specific label would read better.
 - Mission nudge exists only once a brief exists for the day's mission (API rule); a founder whose mission was built before
   their first brief read sees it the next day.
+
+## Follow-up: push preview warns about Rough areas (2026-12-08)
+
+- **Why:** the real-model check on stage (2026-12-08) showed the Lean Canvas preview would send a Rough Customer area ("Everyone who needs money.") with no warning. Adebayo: "Yes, add it".
+- **How:** `components/idea-brief/push-dialogs.tsx` maps each previewed canvas block back to its brief area (`BLOCK_AREA`, mirroring the API's `CANVAS_MAP` in `app/services/idea_brief/push.py`) and reads the level from the brief's `clarity` (refreshed on a `BRIEF_VERSION_CONFLICT`). Any Rough area gets a warning naming it, plus a "Still rough" tag on its block. The founder can still add it: this is a nudge, not a block (D-IDEA-5 keeps pushes the founder's call).
+- **Verification:** `idea-brief-fe2.test.tsx` — no warning on the captured all-Clear brief; warning + one tag + push still works when `customer` is Rough (fixture derived from the capture, only `clarity` changed); copy joins several areas; Solution feeding two Lean blocks is named once. Typecheck and lint clean.
+- **Not covered:** the Validation (assumptions) push has no area-level warning; its riskiest-assumption source already shows its own level on the brief.
