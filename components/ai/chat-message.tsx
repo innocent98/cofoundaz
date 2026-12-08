@@ -178,7 +178,7 @@ export function ChatMessage({
                 type="button"
                 onClick={copy}
                 aria-label="Copy reply"
-                className="p-1.5 rounded-card hover:bg-surface-faint hover:text-ink cursor-pointer"
+                className="min-h-11 min-w-11 md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-1.5 rounded-card hover:bg-surface-faint hover:text-ink cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
@@ -187,7 +187,7 @@ export function ChatMessage({
                 onClick={() => handlers.onFeedback(message.id, 'up')}
                 aria-label="Good reply"
                 aria-pressed={message.feedback === 'up'}
-                className={`p-1.5 rounded-card hover:bg-surface-faint cursor-pointer ${message.feedback === 'up' ? 'text-accent-600' : 'hover:text-ink'}`}
+                className={`min-h-11 min-w-11 md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-1.5 rounded-card hover:bg-surface-faint cursor-pointer ${message.feedback === 'up' ? 'text-accent-600' : 'hover:text-ink'}`}
               >
                 <ThumbsUp className="w-3.5 h-3.5" />
               </button>
@@ -196,7 +196,7 @@ export function ChatMessage({
                 onClick={() => handlers.onFeedback(message.id, 'down')}
                 aria-label="Bad reply"
                 aria-pressed={message.feedback === 'down'}
-                className={`p-1.5 rounded-card hover:bg-surface-faint cursor-pointer ${message.feedback === 'down' ? 'text-danger-700' : 'hover:text-ink'}`}
+                className={`min-h-11 min-w-11 md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-1.5 rounded-card hover:bg-surface-faint cursor-pointer ${message.feedback === 'down' ? 'text-danger-700' : 'hover:text-ink'}`}
               >
                 <ThumbsDown className="w-3.5 h-3.5" />
               </button>
@@ -206,7 +206,7 @@ export function ChatMessage({
             <button
               type="button"
               onClick={() => handlers.onRegenerate(message.id)}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-card text-xs font-medium hover:bg-surface-faint hover:text-ink cursor-pointer"
+              className="min-h-11 md:min-h-0 flex items-center gap-1 px-2 py-1.5 rounded-card text-xs font-medium hover:bg-surface-faint hover:text-ink cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Regenerate
@@ -216,7 +216,7 @@ export function ChatMessage({
             <button
               type="button"
               onClick={() => handlers.onRegenerate(message.id)}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-card text-xs font-semibold text-brand-700 hover:bg-surface-faint cursor-pointer"
+              className="min-h-11 md:min-h-0 flex items-center gap-1 px-2 py-1.5 rounded-card text-xs font-semibold text-brand-700 hover:bg-surface-faint cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Retry

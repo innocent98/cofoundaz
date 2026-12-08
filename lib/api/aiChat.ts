@@ -131,9 +131,12 @@ export async function getConversation(id: string): Promise<ChatConversation> {
   return res.data;
 }
 
-/** POST /ai/conversations/{id}/messages (202): returns the `generating` assistant turn. */
-export async function postMessage(id: string, content: string): Promise<ChatMessage> {
-  return post<ChatMessage>(`/ai/conversations/${enc(id)}/messages`, { content });
+/**
+ * POST /ai/conversations/{id}/messages (202): returns the `generating` assistant turn.
+ * `focus` (an idea-brief area key) is only for Idea Coach conversations; it is sent only when set.
+ */
+export async function postMessage(id: string, content: string, focus?: string | null): Promise<ChatMessage> {
+  return post<ChatMessage>(`/ai/conversations/${enc(id)}/messages`, focus ? { content, focus } : { content });
 }
 
 /** POST .../messages/{messageId}/cancel: messageId is the assistant turn. */
