@@ -1,0 +1,275 @@
+[
+ {
+  "area": "brief",
+  "check": "\"Start with the coach\" link, Re-check and the three push buttons are shown to the founder",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "brief: no horizontal page scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "brief: controls at least 44px",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "area": "re-check",
+  "check": "Re-check: shows the job outcome (stub grades)",
+  "w": 1440,
+  "ok": true,
+  "note": "Checked. Levels and hints are up to date."
+ },
+ {
+  "area": "mission",
+  "check": "Today's Mission shows the Idea Coach nudge with a focus link",
+  "w": 1440,
+  "ok": true,
+  "note": "/business-builder/idea-brief/coach?focus=customer"
+ },
+ {
+  "area": "mission",
+  "check": "the nudge opens the coach with that area chip preselected",
+  "w": 1440,
+  "ok": true,
+  "note": "customer"
+ },
+ {
+  "area": "coach",
+  "check": "opens with the fixed opener (no AI wait) and the free-allowance note",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "coach",
+  "check": "1440: chat and brief side by side",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "coach: no horizontal page scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "coach: controls at least 44px",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "area": "coach",
+  "check": "chip \"Customer\" + Send: reply arrives, the chip clears, the brief re-reads and marks the written area Updated",
+  "w": 1440,
+  "ok": true,
+  "note": "Customer"
+ },
+ {
+  "area": "coach",
+  "check": "Cancel while the coach replies (or the stub finished first)",
+  "w": 1440,
+  "ok": true,
+  "note": "clicked Cancel"
+ },
+ {
+  "area": "coach",
+  "check": "thumbs up on the latest reply",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "suggestion",
+  "check": "founder edits Customer, next coach turn arrives as \"Coach suggests\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "suggestion",
+  "check": "Dismiss keeps the founder's text",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "suggestion",
+  "check": "Accept asks first (\"Keep mine\" backs out), then \"Replace my text\" takes the coach's wording",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "History opens from the coach view and closes",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "coach",
+  "check": "\"Idea Brief\" back link returns to the tab; the button now reads \"Continue with the coach\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "push",
+  "check": "Send to Lean Canvas: dry-run preview lists the items, Add sends, success links to the canvas",
+  "w": 1440,
+  "ok": true,
+  "note": "Add 2 items"
+ },
+ {
+  "area": "push",
+  "check": "Send to Lean Canvas again: \"Everything ... already on your Lean Canvas\", no Add button; Close",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "push",
+  "check": "Send to Business Model Canvas: Cancel closes without writing, then Add works",
+  "w": 1440,
+  "ok": true,
+  "note": "versions before Add: 0"
+ },
+ {
+  "area": "push",
+  "check": "brief changed under an open dialog: Add gets 409, the dialog says so and shows the updated list",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "validation",
+  "check": "Add to Validation: tick list → Preview → Add; \"Open assumptions\" shows it",
+  "w": 1440,
+  "ok": true,
+  "note": "1 tick boxes"
+ },
+ {
+  "area": "validation",
+  "check": "Add to Validation again: \"These are already in Validation.\"; Cancel",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "stage",
+  "check": "the founder's save that clears the brief raises \"Move to the Validation stage?\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "team member",
+  "check": "sees the stage question with \"Your founder can move the stage.\" and no buttons",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "team member",
+  "check": "push buttons, Re-check and \"Start with the coach\" are shown (team members write)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "team member",
+  "check": "gets their own coach conversation and can send a message",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "notification",
+  "check": "\"Your idea brief is clear. Ready to test it?\" reaches the team member and opens the Idea Brief",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "stage",
+  "check": "founder: Yes moves the stage and offers the template; \"Add to roadmap\" applies it; Done closes",
+  "w": 1440,
+  "ok": true,
+  "note": "stage now validation, template applied"
+ },
+ {
+  "area": "mentor",
+  "check": "brief: no coach link, Re-check or push buttons; \"View only\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "coach URL: \"for founders and team members\", the brief only, no chat",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "mentor coach URL: no horizontal page scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "offer",
+  "check": "finishing onboarding with \"Do it later\" lands on the coach offer (stage idea)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "offer: controls at least 44px",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "area": "offer",
+  "check": "\"Skip to my dashboard\" goes to the dashboard",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "offer",
+  "check": "\"Start with the coach\" opens the coach with the opener",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "stage",
+  "check": "409 STAGE_ALREADY_CHANGED (stage changed in Settings first): \"nothing to move\"; Close",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "stage",
+  "check": "\"Not now\" closes the question for good",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ }
+]
