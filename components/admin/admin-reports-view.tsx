@@ -24,6 +24,7 @@ import {
   escalateAdminReport,
   removeAdminReportContent,
   restoreAdminReportContent,
+  ADMIN_REPORT_REASONS,
   type AdminReportTab,
   type AdminReportType,
   type AdminReportsCounts,
@@ -34,7 +35,6 @@ import {
 import { type AdminMeResponse } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { relativeTime } from '@/lib/relative-time';
-import { REPORT_REASONS } from '@/lib/api/reports';
 import { StaffActionDialog } from './staff-action-dialog';
 
 export interface AdminReportsViewProps {
@@ -157,7 +157,7 @@ function ReasonActionModalInner({
               ref={inputRef}
               rows={4}
               maxLength={500}
-              placeholder="State the internal reason for this decision (10–500 characters)"
+              placeholder="State the internal reason for this decision (10-500 characters)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full rounded-input border border-line-soft px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600 transition-all"
@@ -324,34 +324,54 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
   const handleDismiss = async (reason: string) => {
     if (!selectedReport) return;
     await dismissAdminReport(selectedReport.id, { reason });
-    await refreshAll();
+    try {
+      await refreshAll();
+    } catch {
+      // Isolate post-action reload error from succeeded mutation
+    }
   };
 
   const handleEscalate = async (reason: string) => {
     if (!selectedReport) return;
     try {
       await escalateAdminReport(selectedReport.id, { reason });
-      await refreshAll();
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 409) {
         // 409 ALREADY_ESCALATED: refetch
-        await refreshAll();
+        try {
+          await refreshAll();
+        } catch {
+          // ignore reload error
+        }
         return;
       }
       throw err;
+    }
+    try {
+      await refreshAll();
+    } catch {
+      // Isolate post-action reload error from succeeded mutation
     }
   };
 
   const handleRemove = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
     if (!selectedReport) return;
     await removeAdminReportContent(selectedReport.id, { reason, totp_code });
-    await refreshAll();
+    try {
+      await refreshAll();
+    } catch {
+      // Isolate post-action reload error from succeeded TOTP mutation
+    }
   };
 
   const handleRestore = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
     if (!selectedReport) return;
     await restoreAdminReportContent(selectedReport.id, { reason, totp_code });
-    await refreshAll();
+    try {
+      await refreshAll();
+    } catch {
+      // Isolate post-action reload error from succeeded TOTP mutation
+    }
   };
 
   // Status Chip helper
@@ -391,9 +411,11 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
     }
   };
 
-  // Escalated report rule (R7): only super admin can decide
-  const isEscalatedReport = activeTab === 'escalated' || selectedReport?.status === 'escalated';
-  const canDecideEscalated = isSuperAdmin || !isEscalatedReport;
+  // Report status & escalation rules (D14 + R7): gate actions strictly on selectedReport.status
+  const isReportOpen = selectedReport?.status === 'open';
+  const isReportEscalated = selectedReport?.status === 'escalated';
+  const isReportDecidable = isReportOpen || isReportEscalated;
+  const canDecideEscalated = isSuperAdmin || !isReportEscalated;
 
   return (
     <div className="flex flex-col gap-6">
@@ -499,7 +521,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
               className="rounded-input border border-line-soft bg-white px-2 py-1 text-xs text-ink focus:outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
             >
               <option value="all">All reasons</option>
-              {Object.entries(REPORT_REASONS).map(([k, label]) => (
+              {Object.entries(ADMIN_REPORT_REASONS).map(([k, label]) => (
                 <option key={k} value={k}>
                   {label}
                 </option>
@@ -555,7 +577,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
             <div className="flex flex-col gap-2.5">
               {reports.map((r) => {
                 const isSelected = selectedReportId === r.id;
-                const reasonLabel = (REPORT_REASONS as Record<string, string>)[r.reason] || r.reason;
+                const reasonLabel = ADMIN_REPORT_REASONS[r.reason] || r.reason;
                 const isAI = r.item_type === 'ai_message';
 
                 return (
@@ -662,7 +684,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                     )}
 
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-pill text-xs font-semibold bg-neutral-100 text-ink">
-                      {(REPORT_REASONS as Record<string, string>)[selectedReport.reason] || selectedReport.reason}
+                      {ADMIN_REPORT_REASONS[selectedReport.reason] || selectedReport.reason}
                     </span>
 
                     {renderStatusChip(selectedReport.status)}
@@ -776,14 +798,14 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
               <div className="pt-4 border-t border-line-soft flex flex-wrap items-center justify-between gap-3">
                 {/* R7: Escalated reports rule check */}
                 {!canDecideEscalated ? (
-                  <div className="w-full flex items-center gap-2 p-3 rounded-card bg-accent-50 border border-accent-200 text-accent-900 text-xs font-semibold">
-                    <ShieldAlert className="w-4 h-4 text-accent-700" />
+                  <div className="w-full flex items-center gap-2 p-3 rounded-card bg-warning-50 border border-warning-100 text-warning-800 text-xs font-semibold">
+                    <ShieldAlert className="w-4 h-4 text-warning-700" />
                     <span>Waiting for a Super Admin</span>
                   </div>
                 ) : (
                   <>
-                    {/* Open or Escalated tab actions */}
-                    {activeTab !== 'closed' && (
+                    {/* Open or Escalated report actions (D14: gated on selectedReport.status) */}
+                    {isReportDecidable && (
                       <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
                         <button
                           type="button"
@@ -793,7 +815,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                           Dismiss Report
                         </button>
 
-                        {activeTab === 'open' && (
+                        {isReportOpen && (
                           <button
                             type="button"
                             onClick={() => setEscalateDialogOpen(true)}
@@ -807,7 +829,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                     )}
 
                     {/* Dangerous Action: Remove Content */}
-                    {activeTab !== 'closed' && (
+                    {isReportDecidable && (
                       <button
                         type="button"
                         onClick={() => setRemoveDialogOpen(true)}
@@ -818,8 +840,8 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                       </button>
                     )}
 
-                    {/* Closed Tab: Restore Content (only on removed reports) */}
-                    {activeTab === 'closed' && selectedReport.status === 'removed' && (
+                    {/* Restore Content (only on removed reports) */}
+                    {selectedReport.status === 'removed' && (
                       <button
                         type="button"
                         onClick={() => setRestoreDialogOpen(true)}

@@ -32,19 +32,6 @@ vi.mock('@/lib/api/admin-users', async (orig) => {
   };
 });
 
-vi.mock('@/lib/api/admin-tickets', async (orig) => {
-  const actual = await orig<typeof import('@/lib/api/admin-tickets')>();
-  return {
-    ...actual,
-    getAdminSupportAttention: vi.fn().mockResolvedValue({
-      open_tickets: 5,
-      tickets_assigned_to_me: 2,
-      critical_tickets: 1,
-      awaiting_staff_tickets: 3,
-    }),
-  };
-});
-
 vi.mock('@/lib/api/admin-reports', async (orig) => {
   const actual = await orig<typeof import('@/lib/api/admin-reports')>();
   return {
@@ -66,28 +53,31 @@ describe('AdminPortalPage', () => {
     vi.clearAllMocks();
   });
 
-  it('hidden access: non-staff user receiving 404 gets plain 404 and redirects to /dashboard without access denied copy', async () => {
+  it('hidden access: non-staff user receiving 404 renders null and redirects to /dashboard without access denied copy', async () => {
     vi.mocked(adminApi.getAdminMe).mockRejectedValue(new ApiError(404, 'Not Found', { detail: 'Not Found' }));
 
-    render(<AdminPortalPage />);
+    const { container } = render(<AdminPortalPage />);
 
-    expect(await screen.findByText('404')).toBeInTheDocument();
-    expect(screen.getByText('This page could not be found.')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/dashboard');
+    });
+    expect(container.firstChild).toBeNull();
     expect(screen.queryByText(/access denied/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/forbidden/i)).not.toBeInTheDocument();
-    expect(mockReplace).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('staff access: renders console, real role, and scope chips for Super Admin', async () => {
+  it('staff access: renders console, real role, KPIs including percent: null, and scope chips for Super Admin', async () => {
     vi.mocked(adminApi.getAdminMe).mockResolvedValue({
       user_id: 'sa-1',
       role: 'super_admin',
       scopes: [],
+      email: 'sa@cofoundaz.com',
+      full_name: 'Super Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
       total_workspaces: { value: 1420, new_in_window: 85 },
       activation_rate: { percent: 64, previous_percent: 61 },
-      paid_conversion: { percent: 18, previous_percent: null },
+      paid_conversion: { percent: null, previous_percent: null },
       mrr: { minor: 18200000, currency: 'NGN' },
       signups_series: [{ date: '2026-10-15', signups: 12, activations: 8 }],
     });
@@ -117,17 +107,19 @@ describe('AdminPortalPage', () => {
     expect(screen.getByText('₦182,000')).toBeInTheDocument();
   }, 15000);
 
-  it('scope gating: hides Workspaces and Users tabs for staff without support scope', async () => {
+  it('scope gating: hides Workspaces, Users, and Reports tabs for staff without support/moderation scopes', async () => {
     vi.mocked(adminApi.getAdminMe).mockResolvedValue({
       user_id: 'adm-content',
       role: 'admin',
       scopes: ['content'],
+      email: 'content@cofoundaz.com',
+      full_name: 'Content Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
       total_workspaces: { value: 50, new_in_window: 5 },
       activation_rate: { percent: 50, previous_percent: null },
       paid_conversion: { percent: 10, previous_percent: null },
-      mrr: { minor: 1000000 },
+      mrr: { minor: 1000000, currency: 'NGN' },
       signups_series: [],
     });
 
@@ -144,35 +136,36 @@ describe('AdminPortalPage', () => {
     expect(screen.queryByRole('tab', { name: 'Reports' })).not.toBeInTheDocument();
   });
 
-  it('workspaces tab: lists workspaces and opens detail modal on row click', async () => {
+  it('workspaces tab: lists workspaces, renders explicit usage meters, and opens detail modal on row click', async () => {
     vi.mocked(adminApi.getAdminMe).mockResolvedValue({
       user_id: 'sa-1',
       role: 'super_admin',
       scopes: [],
+      email: 'sa@cofoundaz.com',
+      full_name: 'Super Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
       total_workspaces: { value: 1, new_in_window: 1 },
       activation_rate: { percent: 50, previous_percent: null },
       paid_conversion: { percent: 10, previous_percent: null },
-      mrr: { minor: 100000 },
+      mrr: { minor: 100000, currency: 'NGN' },
       signups_series: [],
     });
 
     const mockWorkspace: adminApi.AdminWorkspaceRow = {
       id: 'ws-test-1',
       name: 'Paystack Clone',
-      workspace_name: 'Paystack Clone',
       owner_name: 'Shola Akinlade',
       owner_email: 'shola@example.com',
-      owner: { id: 'u-owner', name: 'Shola Akinlade', email: 'shola@example.com' },
       stage: 'growth',
       seats: 12,
       members: 20,
       plan_key: 'scale',
-      plan: 'scale',
+      billing_status: 'active',
       health_score: 95,
       country: 'NG',
-      last_active_at: new Date().toISOString(),
+      last_active_at: '2026-11-18T10:00:00Z',
+      created_at: '2026-01-01T00:00:00Z',
     };
 
     vi.mocked(adminApi.getAdminWorkspaces).mockResolvedValue({
@@ -182,15 +175,26 @@ describe('AdminPortalPage', () => {
 
     const mockWorkspaceDetail: adminApi.AdminWorkspaceDetail = {
       ...mockWorkspace,
-      seats_limit: 15,
-      members_count: 2,
       members: [
-        { id: 'm-1', user_id: 'u-owner', full_name: 'Shola Akinlade', email: 'shola@example.com', role: 'team_member' },
+        { user_id: 'u-owner', full_name: 'Shola Akinlade', email: 'shola@example.com', role: 'team_member', joined_at: '2026-01-01T00:00:00Z' },
       ],
-      usage: { seats_used: 12, seats_limit: 15 },
-      subscription: { plan_key: 'scale', plan_name: 'Scale', status: 'active', billing_status: 'active', renews_at: '2026-12-01T00:00:00Z' },
-      usage_meters: { api_calls: { used: 4500, limit: 10000 } },
-      integrations: [{ id: 'int-1', provider: 'slack', status: 'connected' }],
+      usage: {
+        ai_credits_30d: 450,
+        ai_credits_limit: 1000,
+        seats_used: 12,
+        seats_limit: 15,
+        storage_mb: 512,
+        storage_limit_mb: null,
+      },
+      subscription: {
+        plan_key: 'scale',
+        plan_name: 'Scale',
+        status: 'active',
+        billing_interval: 'annual',
+        current_period_end: '2026-12-01T00:00:00Z',
+        trial_ends_at: null,
+      },
+      integrations: [{ provider: 'slack', status: 'connected' }],
       created_at: '2026-01-01T00:00:00Z',
     };
 
@@ -208,11 +212,62 @@ describe('AdminPortalPage', () => {
     // Click row to open detail modal
     fireEvent.click(screen.getByText('Paystack Clone'));
 
-    expect(await screen.findByText('Workspace Detail')).toBeInTheDocument();
+    expect(await screen.findByText('Read-only view of workspace configuration and metrics.')).toBeInTheDocument();
     expect(screen.getAllByText(/12\s*\/\s*15/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('450 / 1000')).toBeInTheDocument();
+    expect(screen.getByText('512 MB / Unlimited')).toBeInTheDocument();
     expect(screen.getByText('Team member')).toBeInTheDocument();
     expect(screen.getByText('slack (connected)')).toBeInTheDocument();
-    expect(screen.getByText('4500 / 10000')).toBeInTheDocument();
+  });
+
+  it('enveloped 404 (WORKSPACE_NOT_FOUND) stays on portal and displays message instead of redirecting', async () => {
+    vi.mocked(adminApi.getAdminMe).mockResolvedValue({
+      user_id: 'sa-1',
+      role: 'super_admin',
+      scopes: [],
+      email: 'sa@cofoundaz.com',
+      full_name: 'Super Admin',
+    });
+    vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
+      total_workspaces: { value: 1, new_in_window: 1 },
+      activation_rate: { percent: 50, previous_percent: null },
+      paid_conversion: { percent: 10, previous_percent: null },
+      mrr: { minor: 100000, currency: 'NGN' },
+      signups_series: [],
+    });
+    vi.mocked(adminApi.getAdminWorkspaces).mockResolvedValue({
+      workspaces: [
+        {
+          id: 'ws-missing',
+          name: 'Deleted Co',
+          owner_name: 'Owner',
+          owner_email: 'owner@example.com',
+          stage: 'idea',
+          seats: 1,
+          members: 1,
+          plan_key: 'free',
+          billing_status: 'active',
+          health_score: 50,
+          country: 'NG',
+          last_active_at: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      next_cursor: null,
+    });
+    vi.mocked(adminApi.getAdminWorkspace).mockRejectedValue(
+      new ApiError(404, 'No such workspace.', {
+        error: { code: 'WORKSPACE_NOT_FOUND', message: 'No such workspace.' },
+      })
+    );
+
+    render(<AdminPortalPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Workspaces' }));
+    fireEvent.click(await screen.findByText('Deleted Co'));
+
+    expect(await screen.findByText('No such workspace.')).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('users tab: renders users, status Suspended for disabled, opens profile with action dialog', async () => {
@@ -220,12 +275,14 @@ describe('AdminPortalPage', () => {
       user_id: 'sa-1',
       role: 'super_admin',
       scopes: [],
+      email: 'sa@cofoundaz.com',
+      full_name: 'Super Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
       total_workspaces: { value: 1, new_in_window: 1 },
       activation_rate: { percent: 50, previous_percent: null },
       paid_conversion: { percent: 10, previous_percent: null },
-      mrr: { minor: 100000 },
+      mrr: { minor: 100000, currency: 'NGN' },
       signups_series: [],
     });
 
@@ -236,8 +293,9 @@ describe('AdminPortalPage', () => {
       status: 'disabled',
       activity: 'active',
       workspace_count: 2,
-      primary_workspace: { id: 'ws-1', workspace_name: 'Paystack', billing_status: 'active', plan_key: 'pro' },
-      created_at: new Date().toISOString(),
+      primary_workspace: { workspace_id: 'ws-1', workspace_name: 'Paystack', billing_status: 'active', plan_key: 'pro' },
+      created_at: '2026-01-01T00:00:00Z',
+      last_login_at: '2026-11-18T09:30:00Z',
     };
 
     vi.mocked(adminApi.getAdminUsers).mockResolvedValue({
@@ -252,10 +310,12 @@ describe('AdminPortalPage', () => {
       phone: '+2348099887766',
       status: 'disabled',
       activity: 'active',
-      workspaces: [{ id: 'ws-1', workspace_name: 'Paystack', role: 'founder', plan_key: 'pro', billing_status: 'active' }],
-      sessions: [{ id: 's-1', ip: '102.89.34.1', user_agent: 'Chrome/120', last_login_at: new Date().toISOString() }],
+      is_staff: false,
+      workspaces: [{ workspace_id: 'ws-1', workspace_name: 'Paystack', role: 'founder', plan_key: 'pro', billing_status: 'active' }],
+      sessions: [{ id: 's-1', ip: '102.89.34.1', user_agent: 'Chrome/120', signed_in_at: '2026-11-18T09:30:00Z', revoked_at: null }],
       can: { suspend: true, unsuspend: true, reset_password: true, resend_verification: true },
       created_at: '2026-01-01T00:00:00Z',
+      last_login_at: '2026-11-18T09:30:00Z',
     };
 
     vi.mocked(adminApi.getAdminUser).mockResolvedValue(mockUserDetail);
@@ -310,11 +370,13 @@ describe('AdminPortalPage', () => {
     });
   });
 
-  it('mid-session revoke: redirects to /dashboard when an API call returns 404', async () => {
+  it('mid-session revoke: redirects to /dashboard when an API call returns hidden 404', async () => {
     vi.mocked(adminApi.getAdminMe).mockResolvedValue({
       user_id: 'sa-1',
       role: 'super_admin',
       scopes: [],
+      email: 'sa@cofoundaz.com',
+      full_name: 'Super Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockRejectedValue(
       new ApiError(404, 'Not Found', { detail: 'Not Found' })
@@ -332,12 +394,14 @@ describe('AdminPortalPage', () => {
       user_id: 'adm-mod',
       role: 'admin',
       scopes: ['moderation'],
+      email: 'mod@cofoundaz.com',
+      full_name: 'Mod Admin',
     });
     vi.mocked(adminApi.getAdminKpis).mockResolvedValue({
       total_workspaces: { value: 10, new_in_window: 1 },
       activation_rate: { percent: 40, previous_percent: null },
       paid_conversion: { percent: 10, previous_percent: null },
-      mrr: { minor: 500000 },
+      mrr: { minor: 500000, currency: 'NGN' },
       signups_series: [],
     });
 

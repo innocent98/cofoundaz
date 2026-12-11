@@ -9,6 +9,7 @@ import {
   restoreAdminReportContent,
 } from './admin-reports';
 import * as clientModule from './client';
+import { ApiError } from './client';
 
 describe('admin-reports API', () => {
   beforeEach(() => {
@@ -28,19 +29,23 @@ describe('admin-reports API', () => {
   });
 
   describe('getAdminReports', () => {
-    it('builds query params and returns list and cursor', async () => {
+    it('builds query params and unwraps { data: { reports }, meta } capture shape', async () => {
       const getSpy = vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({
-        reports: [
-          {
-            id: 'rep-1',
-            item_type: 'ai_message',
-            reason: 'harmful',
-            snippet: 'Dangerous advice snippet',
-            workspace: { id: 'w1', name: 'Acme', plan_key: 'scale' },
-            reporter: { id: 'u1', name: 'Alice', email: 'alice@example.com' },
-            created_at: '2026-11-14T10:00:00Z',
-          },
-        ],
+        data: {
+          reports: [
+            {
+              id: 'rep-1',
+              item_type: 'ai_message',
+              reason: 'harmful',
+              snippet: 'Dangerous advice snippet',
+              snippet_truncated: false,
+              workspace: { id: 'w1', name: 'Acme', plan_key: 'scale' },
+              reporter: { id: 'u1', name: 'Alice', email: 'alice@example.com' },
+              status: 'open',
+              created_at: '2026-11-14T10:00:00Z',
+            },
+          ],
+        },
         meta: { next_cursor: 'cur-2' },
       } as never);
 
@@ -48,14 +53,15 @@ describe('admin-reports API', () => {
         tab: 'open',
         type: 'ai_message',
         reason: 'harmful',
-        query: 'Dangerous',
+        query: 'Acme',
         cursor: 'cur-1',
       });
 
       expect(getSpy).toHaveBeenCalledWith(
-        '/admin/reports?tab=open&type=ai_message&reason=harmful&query=Dangerous&cursor=cur-1'
+        '/admin/reports?tab=open&type=ai_message&reason=harmful&query=Acme&cursor=cur-1'
       );
       expect(res.reports).toHaveLength(1);
+      expect(res.reports[0].workspace.name).toBe('Acme');
       expect(res.next_cursor).toBe('cur-2');
     });
   });
@@ -95,6 +101,21 @@ describe('admin-reports API', () => {
       expect(postSpy).toHaveBeenCalledWith('/admin/reports/rep-1/dismiss', {
         method: 'POST',
         body: JSON.stringify({ reason: 'No policy violation found here.' }),
+      });
+    });
+
+    it('propagates 409 REPORT_CLOSED ApiError when report is already decided', async () => {
+      vi.spyOn(clientModule, 'apiClient').mockRejectedValueOnce(
+        new ApiError(409, 'This report is already closed.', {
+          error: { code: 'REPORT_CLOSED', message: 'This report is already closed.' },
+        })
+      );
+
+      await expect(
+        dismissAdminReport('rep-1', { reason: 'Already closed duplicate decision.' })
+      ).rejects.toMatchObject({
+        status: 409,
+        data: { error: { code: 'REPORT_CLOSED', message: 'This report is already closed.' } },
       });
     });
   });

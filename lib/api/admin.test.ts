@@ -31,6 +31,8 @@ describe('admin api', () => {
         user_id: 'sa-1',
         role: 'super_admin',
         scopes: [],
+        email: 'sa@cofoundaz.com',
+        full_name: 'Super Admin',
       };
       expect(hasAdminScope(superAdmin, 'support')).toBe(true);
       expect(hasAdminScope(superAdmin, 'content')).toBe(true);
@@ -42,6 +44,8 @@ describe('admin api', () => {
         user_id: 'adm-1',
         role: 'admin',
         scopes: ['support', 'moderation'],
+        email: 'staff@cofoundaz.com',
+        full_name: 'Support Admin',
       };
       expect(hasAdminScope(supportAdmin, 'support')).toBe(true);
       expect(hasAdminScope(supportAdmin, 'moderation')).toBe(true);
@@ -83,18 +87,15 @@ describe('admin api', () => {
         {
           id: 'ws-1',
           name: 'Acme',
-          workspace_name: 'Acme',
           owner_name: 'John Doe',
           owner_email: 'john@example.com',
-          owner: { id: 'u-1', name: 'John Doe', email: 'john@example.com' },
           stage: 'mvp',
           seats: 5,
-          members: 8,
           plan_key: 'starter',
-          plan: 'starter',
+          billing_status: 'active',
           health_score: 92,
           country: 'NG',
-          last_active_at: new Date().toISOString(),
+          last_active_at: '2026-11-18T10:00:00Z',
         },
       ];
       vi.mocked(client.apiClient).mockResolvedValueOnce({
@@ -123,24 +124,36 @@ describe('admin api', () => {
       const mockDetail = {
         id: 'ws-1',
         name: 'Acme',
-        workspace_name: 'Acme',
         owner_name: 'John Doe',
         owner_email: 'john@example.com',
-        owner: { id: 'u-1', name: 'John Doe', email: 'john@example.com' },
         stage: 'growth',
         seats: 10,
-        seats_limit: null,
-        members_count: 5,
+        plan_key: 'growth',
+        billing_status: 'active',
         members: [
-          { id: 'm-1', user_id: 'u-1', full_name: 'Femi Founder', email: 'john@example.com', role: 'team_member' },
+          { user_id: 'u-1', full_name: 'Femi Founder', email: 'john@example.com', role: 'team_member' },
         ],
-        usage: { seats_used: 2, seats_limit: 1 },
-        subscription: { plan_key: 'growth', plan_name: 'Growth', status: 'active', billing_status: 'active' },
-        usage_meters: null,
+        usage: {
+          ai_credits_30d: 120,
+          ai_credits_limit: 500,
+          seats_used: 2,
+          seats_limit: 10,
+          storage_mb: 256,
+          storage_limit_mb: null,
+        },
+        subscription: {
+          plan_key: 'growth',
+          plan_name: 'Growth',
+          status: 'active',
+          billing_interval: 'monthly',
+          current_period_end: '2026-12-01T00:00:00Z',
+          trial_ends_at: null,
+        },
         integrations: [],
         health_score: 85,
-        created_at: new Date().toISOString(),
-        last_active_at: new Date().toISOString(),
+        country: 'NG',
+        created_at: '2026-01-01T00:00:00Z',
+        last_active_at: '2026-11-18T10:00:00Z',
       };
       vi.mocked(client.apiClient).mockResolvedValueOnce({ data: mockDetail });
 
@@ -158,8 +171,14 @@ describe('admin api', () => {
           status: 'pending_verification',
           activity: 'active',
           workspace_count: 2,
-          primary_workspace: { id: 'ws-1', workspace_name: 'Alpha', billing_status: 'active', plan_key: 'starter' },
-          created_at: new Date().toISOString(),
+          primary_workspace: {
+            workspace_id: 'ws-1',
+            workspace_name: 'Alpha',
+            billing_status: 'active',
+            plan_key: 'starter',
+          },
+          created_at: '2026-01-01T00:00:00Z',
+          last_login_at: '2026-11-18T09:00:00Z',
         },
       ];
       vi.mocked(client.apiClient).mockResolvedValueOnce({
@@ -192,14 +211,16 @@ describe('admin api', () => {
         phone: '+2348012345678',
         status: 'active',
         activity: 'active',
+        is_staff: false,
         workspaces: [
-          { id: 'w-1', workspace_name: 'Acme', role: 'owner', plan_key: 'starter', billing_status: 'active' },
+          { workspace_id: 'w-1', workspace_name: 'Acme', role: 'founder', plan_key: 'starter', billing_status: 'active' },
         ],
         sessions: [
-          { id: 's-1', ip: '127.0.0.1', user_agent: 'Mozilla', last_login_at: '2026-11-01T00:00:00Z', revoked_at: '2026-11-02T00:00:00Z' },
+          { id: 's-1', ip: '127.0.0.1', user_agent: 'Mozilla', signed_in_at: '2026-11-01T00:00:00Z', revoked_at: '2026-11-02T00:00:00Z' },
         ],
         can: { suspend: true, unsuspend: false, reset_password: true, resend_verification: true },
-        created_at: new Date().toISOString(),
+        created_at: '2026-01-01T00:00:00Z',
+        last_login_at: '2026-11-01T00:00:00Z',
       };
       vi.mocked(client.apiClient).mockResolvedValueOnce({ data: mockDetail });
 
@@ -253,4 +274,3 @@ describe('admin api', () => {
     });
   });
 });
-

@@ -78,7 +78,7 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
     vi.spyOn(adminReportsApi, 'getAdminReport').mockResolvedValue(mockDetailReport1);
   });
 
-  it('renders top stats, counts, list items, and detail pane', async () => {
+  it('renders top stats, counts, list items, and detail pane (SO1: AI Co-Founder for null author)', async () => {
     render(<AdminReportsView adminMe={superAdminMe} />);
 
     await waitFor(() => {
@@ -95,8 +95,17 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
     }, { timeout: 5000 });
   });
 
-  it('allows dismissing a report with reason', async () => {
+  it('D14: hides stale Dismiss/Escalate/Remove buttons immediately after dismissing a report while on Open tab', async () => {
     const dismissSpy = vi.spyOn(adminReportsApi, 'dismissAdminReport').mockResolvedValue(undefined);
+    const getReportSpy = vi
+      .spyOn(adminReportsApi, 'getAdminReport')
+      .mockResolvedValueOnce(mockDetailReport1)
+      .mockResolvedValue({
+        ...mockDetailReport1,
+        status: 'dismissed',
+        decision_reason: 'Valid explanation that this did not violate policy.',
+        decided_at: '2026-11-14T09:00:00Z',
+      });
 
     render(<AdminReportsView adminMe={superAdminMe} />);
 
@@ -117,6 +126,14 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
       expect(dismissSpy).toHaveBeenCalledWith('rep-1', {
         reason: 'Valid explanation that this did not violate policy.',
       });
+      expect(getReportSpy).toHaveBeenCalledTimes(2);
+    }, { timeout: 5000 });
+
+    // Stale action buttons must be hidden because selectedReport.status is now 'dismissed'
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Dismiss Report' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Escalate to Super Admin/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Remove Content/i })).not.toBeInTheDocument();
     }, { timeout: 5000 });
   });
 
@@ -144,8 +161,11 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
     }, { timeout: 5000 });
   });
 
-  it('allows removing content using StaffActionDialog (reason + TOTP)', async () => {
+  it('allows removing content using StaffActionDialog (reason + TOTP) and isolates post-action reload errors', async () => {
     const removeSpy = vi.spyOn(adminReportsApi, 'removeAdminReportContent').mockResolvedValue(undefined);
+    vi.spyOn(adminReportsApi, 'getAdminReport')
+      .mockResolvedValueOnce(mockDetailReport1)
+      .mockRejectedValueOnce(new Error('Transient reload failure'));
 
     render(<AdminReportsView adminMe={superAdminMe} />);
 
@@ -172,6 +192,8 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
         reason: 'Contains severe policy violations and misleading advice.',
         totp_code: '123456',
       });
+      // Dialog closes cleanly rather than surfacing the post-action reload failure as a submission error
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     }, { timeout: 5000 });
   });
 
@@ -190,6 +212,19 @@ describe('AdminReportsView', { timeout: 15000 }, () => {
       expect(screen.queryByRole('button', { name: 'Dismiss Report' })).toBeNull();
       expect(screen.queryByRole('button', { name: /Remove Content/i })).toBeNull();
     }, { timeout: 5000 });
+  });
+
+  it('SO1: renders author.name for authored content without exposing author email', async () => {
+    vi.spyOn(adminReportsApi, 'getAdminReport').mockResolvedValue({
+      ...mockDetailReport1,
+      id: 'rep-2',
+      item_type: 'comment',
+      author: { id: 'auth-1', name: 'Chidi Okeke' },
+    });
+
+    render(<AdminReportsView adminMe={superAdminMe} />);
+
+    expect(await screen.findByText('Chidi Okeke', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('allows restoring content on Closed tab for removed report', async () => {
