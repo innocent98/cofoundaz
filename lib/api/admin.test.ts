@@ -12,7 +12,14 @@ import {
   sendUserPasswordReset,
   resendUserVerification,
   hasAdminScope,
+  isHidden404,
+  ApiError,
   type AdminMeResponse,
+  type DashboardKpisResponse,
+  type AdminWorkspaceRow,
+  type AdminWorkspaceDetail,
+  type AdminUserRow,
+  type AdminUserDetail,
 } from './admin';
 
 vi.mock('./client', async (orig) => ({
@@ -29,6 +36,8 @@ describe('admin api', () => {
     it('returns true for Super Admin regardless of scopes array', () => {
       const superAdmin: AdminMeResponse = {
         user_id: 'sa-1',
+        email: 'super@cofoundaz.com',
+        full_name: 'Super Admin',
         role: 'super_admin',
         scopes: [],
       };
@@ -40,6 +49,8 @@ describe('admin api', () => {
     it('returns true only if required scope is present for regular admin', () => {
       const supportAdmin: AdminMeResponse = {
         user_id: 'adm-1',
+        email: 'support@cofoundaz.com',
+        full_name: 'Support Admin',
         role: 'admin',
         scopes: ['support', 'moderation'],
       };
@@ -53,9 +64,50 @@ describe('admin api', () => {
     });
   });
 
+  describe('isHidden404', () => {
+    it('returns true for hidden staff-guard 404 without an error envelope code', () => {
+      expect(isHidden404(new ApiError(404, 'Not Found', { detail: 'Not Found' }))).toBe(true);
+      expect(isHidden404(new ApiError(404, 'Not Found', null))).toBe(true);
+    });
+
+    it('returns false for enveloped 404s like USER_NOT_FOUND and WORKSPACE_NOT_FOUND', () => {
+      expect(
+        isHidden404(
+          new ApiError(404, 'Not Found', {
+            error: { code: 'USER_NOT_FOUND', message: 'No such user.' },
+          })
+        )
+      ).toBe(false);
+      expect(
+        isHidden404(
+          new ApiError(404, 'Not Found', {
+            error: { code: 'WORKSPACE_NOT_FOUND', message: 'No such workspace.' },
+          })
+        )
+      ).toBe(false);
+    });
+
+    it('returns false for non-404 ApiErrors and non-ApiError values', () => {
+      expect(
+        isHidden404(
+          new ApiError(403, 'Forbidden', {
+            error: { code: 'FORBIDDEN', message: 'Forbidden' },
+          })
+        )
+      ).toBe(false);
+      expect(isHidden404(new Error('Network failure'))).toBe(false);
+    });
+  });
+
   describe('api calls', () => {
-    it('getAdminMe calls /admin/me', async () => {
-      const mockMe = { user_id: 'u-1', role: 'admin', scopes: ['support'] };
+    it('getAdminMe unwraps captured /admin/me response', async () => {
+      const mockMe: AdminMeResponse = {
+        user_id: 'usr-admin-1',
+        email: 'support@cofoundaz.com',
+        full_name: 'Ada Support',
+        role: 'admin',
+        scopes: ['support'],
+      };
       vi.mocked(client.apiClient).mockResolvedValueOnce({ data: mockMe });
 
       const res = await getAdminMe();
@@ -63,11 +115,11 @@ describe('admin api', () => {
       expect(res).toEqual(mockMe);
     });
 
-    it('getAdminKpis calls /admin/dashboard/kpis', async () => {
-      const mockKpis = {
+    it('getAdminKpis unwraps captured /admin/dashboard/kpis response including null percents', async () => {
+      const mockKpis: DashboardKpisResponse = {
         total_workspaces: { value: 120, new_in_window: 15 },
-        activation_rate: { percent: 75, previous_percent: 70 },
-        paid_conversion: { percent: 12, previous_percent: null },
+        activation_rate: { percent: null, previous_percent: null },
+        paid_conversion: { percent: 12.5, previous_percent: null },
         mrr: { minor: 5000000, currency: 'NGN' },
         signups_series: [{ date: '2026-10-01', signups: 10, activations: 8 }],
       };
@@ -78,20 +130,22 @@ describe('admin api', () => {
       expect(res).toEqual(mockKpis);
     });
 
-    it('getAdminWorkspaces handles query parameters and cursor pagination', async () => {
-      const mockWorkspaces = [
+    it('getAdminWorkspaces handles query parameters, cursor pagination, and AbortSignal', async () => {
+      const mockWorkspaces: AdminWorkspaceRow[] = [
         {
           id: 'ws-1',
-          name: 'Acme',
-          owner_name: 'John',
-          owner_email: 'john@example.com',
-          stage: 'build',
-          seats: 5,
-          members: 8,
+          name: 'Rewalk Co',
+          owner_name: 'Femi Founder',
+          owner_email: 'femi@example.com',
+          stage: 'idea',
+          seats: 2,
+          members: 3,
           plan_key: 'starter',
-          health_score: 92,
+          billing_status: 'free',
+          health_score: 74,
           country: 'NG',
-          last_active_at: new Date().toISOString(),
+          last_active_at: '2026-11-18T10:00:00Z',
+          created_at: '2026-11-01T09:00:00Z',
         },
       ];
       vi.mocked(client.apiClient).mockResolvedValueOnce({
@@ -99,16 +153,21 @@ describe('admin api', () => {
         meta: { next_cursor: 'cursor-123' },
       });
 
-      const res = await getAdminWorkspaces({
-        query: 'Acme',
-        stage: 'build',
-        billing_status: 'active',
-        cursor: 'prev-cursor',
-        limit: 10,
-      });
+      const controller = new AbortController();
+      const res = await getAdminWorkspaces(
+        {
+          query: 'Rewalk',
+          stage: 'idea',
+          billing_status: 'free',
+          cursor: 'prev-cursor',
+          limit: 20,
+        },
+        { signal: controller.signal }
+      );
 
       expect(client.apiClient).toHaveBeenCalledWith(
-        '/admin/workspaces?query=Acme&stage=build&billing_status=active&cursor=prev-cursor&limit=10'
+        '/admin/workspaces?query=Rewalk&stage=idea&billing_status=free&cursor=prev-cursor&limit=20',
+        { signal: controller.signal }
       );
       expect(res).toEqual({
         workspaces: mockWorkspaces,
@@ -116,24 +175,52 @@ describe('admin api', () => {
       });
     });
 
-    it('getAdminWorkspace calls /admin/workspaces/{id}', async () => {
-      const mockDetail = {
+    it('getAdminWorkspace unwraps captured /admin/workspaces/{id} detail payload', async () => {
+      const mockDetail: AdminWorkspaceDetail = {
         id: 'ws-1',
-        name: 'Acme',
-        owner_name: 'John',
-        owner_email: 'john@example.com',
+        name: 'Rewalk Co',
+        owner_name: 'Femi Founder',
+        owner_email: 'femi@example.com',
         stage: 'growth',
-        seats: 10,
-        seats_limit: null,
-        members_count: 5,
-        members: [{ id: 'm-1', user_id: 'u-1', full_name: 'John Doe', email: 'john@example.com', role: 'founder' }],
-        subscription: { plan_name: 'Growth', plan_key: 'growth', status: 'active', billing_status: 'active' },
-        usage: { seats_used: 10, seats_limit: 15 },
-        usage_meters: null,
-        integrations: [],
+        country: 'NG',
         health_score: 85,
-        created_at: new Date().toISOString(),
-        last_active_at: new Date().toISOString(),
+        members: [
+          {
+            user_id: 'u-1',
+            full_name: 'Femi Founder',
+            email: 'femi@example.com',
+            role: 'founder',
+            joined_at: '2026-11-01T09:00:00Z',
+          },
+          {
+            user_id: 'u-2',
+            full_name: 'Tola Teammate',
+            email: 'tola@example.com',
+            role: 'team_member',
+            joined_at: '2026-11-02T09:00:00Z',
+          },
+        ],
+        subscription: {
+          plan_key: 'growth',
+          plan_name: 'Growth',
+          status: 'active',
+          billing_interval: 'monthly',
+          current_period_end: '2026-12-01T00:00:00Z',
+          trial_ends_at: null,
+        },
+        usage: {
+          ai_credits_30d: 450,
+          ai_credits_limit: 1000,
+          seats_used: 2,
+          seats_limit: 5,
+          storage_mb: 120,
+          storage_limit_mb: null,
+        },
+        integrations: [
+          { provider: 'google_calendar', status: 'connected', connected_at: '2026-11-05T12:00:00Z' },
+        ],
+        created_at: '2026-11-01T09:00:00Z',
+        last_active_at: '2026-11-18T10:00:00Z',
       };
       vi.mocked(client.apiClient).mockResolvedValueOnce({ data: mockDetail });
 
@@ -142,19 +229,34 @@ describe('admin api', () => {
       expect(res).toEqual(mockDetail);
     });
 
-    it('getAdminUsers handles query parameters and cursor pagination', async () => {
-      const mockUsers = [
+    it('getAdminUsers unwraps captured /admin/users response including users with no workspace', async () => {
+      const mockUsers: AdminUserRow[] = [
         {
           id: 'u-1',
-          full_name: 'Alice',
-          email: 'alice@example.com',
+          full_name: 'Femi Founder',
+          email: 'femi@example.com',
           status: 'active',
           activity: 'active',
           workspace_count: 2,
-          primary_workspace: { workspace_id: 'ws-1', workspace_name: 'Alpha', billing_status: 'active', plan_key: 'starter' },
-          plan_key: 'starter',
-          created_at: new Date().toISOString(),
-          last_login_at: new Date().toISOString(),
+          primary_workspace: {
+            workspace_id: 'ws-1',
+            workspace_name: 'Rewalk Co',
+            plan_key: 'starter',
+            billing_status: 'free',
+          },
+          created_at: '2026-11-01T09:00:00Z',
+          last_login_at: '2026-11-18T08:30:00Z',
+        },
+        {
+          id: 'u-2',
+          full_name: null,
+          email: 'pending@example.com',
+          status: 'pending_verification',
+          activity: 'dormant',
+          workspace_count: 0,
+          primary_workspace: null,
+          created_at: '2026-11-10T09:00:00Z',
+          last_login_at: null,
         },
       ];
       vi.mocked(client.apiClient).mockResolvedValueOnce({
@@ -163,7 +265,7 @@ describe('admin api', () => {
       });
 
       const res = await getAdminUsers({
-        query: 'Alice',
+        query: 'femi',
         billing_status: 'active',
         activity: 'active',
         cursor: 'cur-1',
@@ -171,7 +273,7 @@ describe('admin api', () => {
       });
 
       expect(client.apiClient).toHaveBeenCalledWith(
-        '/admin/users?query=Alice&billing_status=active&activity=active&cursor=cur-1&limit=20'
+        '/admin/users?query=femi&billing_status=active&activity=active&cursor=cur-1&limit=20'
       );
       expect(res).toEqual({
         users: mockUsers,
@@ -179,19 +281,41 @@ describe('admin api', () => {
       });
     });
 
-    it('getAdminUser calls /admin/users/{id}', async () => {
-      const mockDetail = {
+    it('getAdminUser unwraps captured /admin/users/{id} profile payload', async () => {
+      const mockDetail: AdminUserDetail = {
         id: 'u-1',
-        full_name: 'Bob',
-        email: 'bob@example.com',
+        full_name: 'Femi Founder',
+        email: 'femi@example.com',
         phone: '+2348012345678',
         status: 'active',
         activity: 'active',
-        workspaces: [{ workspace_id: 'ws-1', workspace_name: 'Alpha', role: 'founder', plan_key: 'starter', billing_status: 'active' }],
-        sessions: [{ id: 's-1', ip: '127.0.0.1', user_agent: 'Mozilla/5.0', signed_in_at: new Date().toISOString() }],
-        can: { suspend: true, unsuspend: false, reset_password: true, resend_verification: true },
-        created_at: new Date().toISOString(),
-        last_login_at: new Date().toISOString(),
+        is_staff: false,
+        workspaces: [
+          {
+            workspace_id: 'ws-1',
+            workspace_name: 'Rewalk Co',
+            role: 'founder',
+            plan_key: 'starter',
+            billing_status: 'free',
+          },
+        ],
+        sessions: [
+          {
+            id: 's-1',
+            ip: '127.0.0.1',
+            user_agent: 'Mozilla/5.0',
+            signed_in_at: '2026-11-18T08:00:00Z',
+            revoked_at: null,
+          },
+        ],
+        can: {
+          suspend: true,
+          unsuspend: false,
+          reset_password: true,
+          resend_verification: false,
+        },
+        created_at: '2026-11-01T09:00:00Z',
+        last_login_at: '2026-11-18T08:00:00Z',
       };
       vi.mocked(client.apiClient).mockResolvedValueOnce({ data: mockDetail });
 
@@ -245,4 +369,3 @@ describe('admin api', () => {
     });
   });
 });
-

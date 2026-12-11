@@ -23,7 +23,9 @@ describe('StaffActionDialog', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Suspend User' })).toBeInTheDocument();
-    expect(screen.getByText("Suspend test@example.com? They're signed out everywhere immediately.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Suspend test@example.com? They're signed out everywhere immediately.")
+    ).toBeInTheDocument();
     expect(screen.getByText('This action is permanently logged.')).toBeInTheDocument();
     expect(screen.getByLabelText(/Reason/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Authenticator code/i)).toBeInTheDocument();
@@ -94,9 +96,12 @@ describe('StaffActionDialog', () => {
     });
   });
 
-  it('handles 403 STEP_UP_INVALID inline, never signs out, and clears the code field', async () => {
+  it('handles captured 403 STEP_UP_INVALID inline, never signs out, and clears the code field', async () => {
     const error = new ApiError(403, 'Forbidden', {
-      error: { code: 'STEP_UP_INVALID', message: 'Invalid code' },
+      error: {
+        code: 'STEP_UP_INVALID',
+        message: 'Authenticator code is invalid or has already been used.',
+      },
     });
     const onConfirm = vi.fn().mockRejectedValue(error);
 
@@ -120,7 +125,9 @@ describe('StaffActionDialog', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("That code was already used or isn't right. Wait for the next code and try again.")
+        screen.getByText(
+          "That code was already used or isn't right. Wait for the next code and try again."
+        )
       ).toBeInTheDocument();
     });
 
@@ -128,9 +135,12 @@ describe('StaffActionDialog', () => {
     expect((totpInput as HTMLInputElement).value).toBe('');
   });
 
-  it('handles 429 TOO_MANY_ATTEMPTS and disables submit', async () => {
+  it('handles captured 429 TOO_MANY_ATTEMPTS with exact lockout copy and disables submit', async () => {
     const error = new ApiError(429, 'Too Many Requests', {
-      error: { code: 'TOO_MANY_ATTEMPTS', message: 'Too many step-up attempts. Locked for 15 minutes.' },
+      error: {
+        code: 'TOO_MANY_ATTEMPTS',
+        message: 'Too many attempts. Try again in 15 minutes.',
+      },
     });
     const onConfirm = vi.fn().mockRejectedValue(error);
 
@@ -150,13 +160,52 @@ describe('StaffActionDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Too many step-up attempts. Locked for 15 minutes.')).toBeInTheDocument();
+      expect(screen.getByText('Too many attempts. Try again in 15 minutes.')).toBeInTheDocument();
     });
 
     // Form inputs and button should now be disabled
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
     expect(screen.getByLabelText(/Reason/i)).toBeDisabled();
     expect(screen.getByLabelText(/Authenticator code/i)).toBeDisabled();
+  });
+
+  it('handles captured 429 TOO_SOON (reset_password_too_soon) inline without locking out inputs', async () => {
+    const error = new ApiError(429, 'Too Many Requests', {
+      error: {
+        code: 'TOO_SOON',
+        message: 'A password reset email was sent recently. Please wait a minute before trying again.',
+      },
+    });
+    const onConfirm = vi.fn().mockRejectedValue(error);
+
+    render(
+      <StaffActionDialog
+        isOpen={true}
+        title="Send Password Reset"
+        confirmCopy="Email user@example.com a password reset link?"
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />
+    );
+
+    const totpInput = screen.getByLabelText(/Authenticator code/i);
+    fireEvent.change(screen.getByLabelText(/Reason/i), { target: { value: 'User lost password again' } });
+    fireEvent.change(totpInput, { target: { value: '223344' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'A password reset email was sent recently. Please wait a minute before trying again.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    // Code is cleared, inputs remain enabled for a fresh code later
+    expect((totpInput as HTMLInputElement).value).toBe('');
+    expect(screen.getByLabelText(/Reason/i)).not.toBeDisabled();
+    expect(totpInput).not.toBeDisabled();
   });
 
   it('closes on Escape key press or Cancel click', () => {
@@ -178,4 +227,3 @@ describe('StaffActionDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
-
