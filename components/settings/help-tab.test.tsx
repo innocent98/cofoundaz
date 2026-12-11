@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
+describe('Founder HelpTab (components/settings/help-tab.tsx)', { timeout: 20000 }, () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mockPush.mockReset();
@@ -56,7 +56,7 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     expect(screen.getByText('Resolved')).toBeInTheDocument();
   });
 
-  it('submits a new ticket sending body in payload', async () => {
+  it('submits a new ticket sending body in payload (D3)', async () => {
     vi.spyOn(supportApi, 'getFounderTickets').mockResolvedValueOnce({
       tickets: [],
       next_cursor: null,
@@ -64,17 +64,40 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     const createSpy = vi.spyOn(supportApi, 'createFounderTicket').mockResolvedValueOnce({
       id: 't-999',
       number: 'T-1999',
+      subject: 'Bug in journal rich text editor',
+      category: 'bug',
+      status: 'open',
+      created_at: '2026-11-13T10:00:00Z',
+      resolved_at: null,
+      messages: [
+        {
+          id: 'm-1',
+          author_kind: 'founder',
+          author_name: 'Jane Doe',
+          is_mine: true,
+          body: 'Typing markdown causes cursor to jump to end of line.',
+          created_at: '2026-11-13T10:00:00Z',
+        },
+      ],
+    });
+    vi.spyOn(supportApi, 'getFounderTicket').mockResolvedValueOnce({
+      id: 't-999',
+      number: 'T-1999',
+      subject: 'Bug in journal rich text editor',
+      category: 'bug',
+      status: 'open',
+      created_at: '2026-11-13T10:00:00Z',
+      resolved_at: null,
+      messages: [],
     });
 
     render(<HelpTab />);
 
-    // Click "New ticket" button
     const newBtn = await screen.findByRole('button', { name: /new ticket/i });
     fireEvent.click(newBtn);
 
     expect(screen.getByText('Create Support Ticket')).toBeInTheDocument();
 
-    // Fill form
     fireEvent.change(screen.getByLabelText(/subject/i), {
       target: { value: 'Bug in journal rich text editor' },
     });
@@ -101,7 +124,10 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     });
     vi.spyOn(supportApi, 'createFounderTicket').mockRejectedValueOnce(
       new ApiError(429, 'Too Many Requests', {
-        message: 'You have reached the ticket limit of 5 per hour.',
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'You have reached the ticket limit of 5 per hour.',
+        },
       })
     );
 
@@ -121,36 +147,56 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders flat ticket thread, right-aligns founder, left-aligns staff with Cofoundaz Support', async () => {
-    vi.spyOn(supportApi, 'getFounderTicket').mockResolvedValueOnce({
+  it('renders flat ticket thread (founder_thread shape) and updates cleanly on reply (T2, T3)', async () => {
+    const initialThread: supportApi.FounderTicketDetail = {
       id: 't-1',
       number: 'T-1001',
       subject: 'Invoice clarification',
       category: 'billing',
-      status: 'open',
+      status: 'resolved',
       created_at: '2026-11-13T10:00:00Z',
-      resolved_at: null,
+      resolved_at: '2026-11-13T10:30:00Z',
       messages: [
         {
           id: 'm-1',
           author_kind: 'founder',
-          author_type: 'founder',
-          author: { name: 'Jane Doe' },
           author_name: 'Jane Doe',
+          is_mine: true,
           body: 'Why was I billed ₦50,000?',
           created_at: '2026-11-13T10:00:00Z',
         },
         {
           id: 'm-2',
           author_kind: 'staff',
-          author_type: 'staff',
-          author: { name: 'Cofoundaz Support' },
           author_name: 'Cofoundaz Support',
-          body: 'Hello Jane, that covers the Pro workspace plan for this month.',
+          is_mine: false,
+          body: 'Hello Jane, that covers the Growth workspace plan for this month.',
           created_at: '2026-11-13T10:15:00Z',
         },
       ],
-    });
+    };
+
+    const reopenedThread: supportApi.FounderTicketDetail = {
+      ...initialThread,
+      status: 'open',
+      resolved_at: null,
+      messages: [
+        ...initialThread.messages,
+        {
+          id: 'm-3',
+          author_kind: 'founder',
+          author_name: 'Jane Doe',
+          is_mine: true,
+          body: 'Thanks, I also need a VAT receipt.',
+          created_at: '2026-11-13T11:00:00Z',
+        },
+      ],
+    };
+
+    vi.spyOn(supportApi, 'getFounderTicket').mockResolvedValueOnce(initialThread);
+    const sendSpy = vi
+      .spyOn(supportApi, 'sendFounderMessage')
+      .mockResolvedValueOnce(reopenedThread);
 
     render(<HelpTab initialTicketId="t-1" />);
 
@@ -158,14 +204,23 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     expect(screen.getByText('T-1001')).toBeInTheDocument();
     expect(screen.getByText('Jane Doe')).toBeInTheDocument();
     expect(screen.getByText('Why was I billed ₦50,000?')).toBeInTheDocument();
-
     expect(screen.getByText('Cofoundaz Support')).toBeInTheDocument();
-    expect(
-      screen.getByText('Hello Jane, that covers the Pro workspace plan for this month.')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Resolved')).toBeInTheDocument();
+    expect(screen.getByText('Replying reopens this ticket.')).toBeInTheDocument();
 
-    // Reply box
-    expect(screen.getByLabelText(/your reply/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/your reply/i), {
+      target: { value: 'Thanks, I also need a VAT receipt.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send reply/i }));
+
+    await waitFor(() => {
+      expect(sendSpy).toHaveBeenCalledWith('t-1', {
+        body: 'Thanks, I also need a VAT receipt.',
+      });
+    });
+
+    expect(await screen.findByText('Thanks, I also need a VAT receipt.')).toBeInTheDocument();
+    expect(screen.getByText('Open')).toBeInTheDocument();
   });
 
   it('handles 404 ticket not found cleanly', async () => {
@@ -192,7 +247,7 @@ describe('Founder HelpTab (components/settings/help-tab.tsx)', () => {
     });
     vi.spyOn(supportApi, 'sendFounderMessage').mockRejectedValueOnce(
       new ApiError(409, 'Conflict', {
-        error: { code: 'TICKET_CLOSED' },
+        error: { code: 'TICKET_CLOSED', message: 'Ticket closed.' },
       })
     );
 

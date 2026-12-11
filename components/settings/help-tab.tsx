@@ -83,34 +83,37 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
   const [replyError, setReplyError] = useState<string | null>(null);
 
   // Fetch tickets list
-  const fetchTickets = useCallback(async (reset = true, cursor?: string) => {
-    if (reset) {
-      setLoadingList(true);
-      setListError(null);
-    } else {
-      setLoadingMore(true);
-    }
-
-    try {
-      const statusParam = filterStatus === 'all' ? undefined : filterStatus;
-      const res = await getFounderTickets({
-        status: statusParam,
-        cursor,
-      });
-
+  const fetchTickets = useCallback(
+    async (reset = true, cursor?: string) => {
       if (reset) {
-        setTickets(res.tickets);
+        setLoadingList(true);
+        setListError(null);
       } else {
-        setTickets((prev) => [...prev, ...res.tickets]);
+        setLoadingMore(true);
       }
-      setNextCursor(res.next_cursor);
-    } catch (err: unknown) {
-      setListError(formatApiErrorMessage(err, 'Failed to load tickets.'));
-    } finally {
-      setLoadingList(false);
-      setLoadingMore(false);
-    }
-  }, [filterStatus]);
+
+      try {
+        const statusParam = filterStatus === 'all' ? undefined : filterStatus;
+        const res = await getFounderTickets({
+          status: statusParam,
+          cursor,
+        });
+
+        if (reset) {
+          setTickets(res.tickets);
+        } else {
+          setTickets((prev) => [...prev, ...res.tickets]);
+        }
+        setNextCursor(res.next_cursor);
+      } catch (err: unknown) {
+        setListError(formatApiErrorMessage(err, 'Failed to load tickets.'));
+      } finally {
+        setLoadingList(false);
+        setLoadingMore(false);
+      }
+    },
+    [filterStatus]
+  );
 
   useEffect(() => {
     if (!activeTicketId) {
@@ -177,7 +180,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       localErrors.subject = 'Subject must be between 3 and 200 characters.';
     }
     if (trimmedMessage.length < 1 || trimmedMessage.length > 5000) {
-      localErrors.message = 'Message must be between 1 and 5000 characters.';
+      localErrors.body = 'Message must be between 1 and 5000 characters.';
     }
 
     if (Object.keys(localErrors).length > 0) {
@@ -188,7 +191,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
     setSubmittingTicket(true);
 
     try {
-      const res = await createFounderTicket({
+      const created = await createFounderTicket({
         category: newCategory,
         subject: trimmedSubject,
         body: trimmedMessage,
@@ -200,8 +203,8 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       setNewCategory('bug');
 
       // Navigate to created ticket
-      if (res.id) {
-        handleSelectTicket(res.id);
+      if (created.id) {
+        handleSelectTicket(created.id);
       } else {
         try {
           void fetchTickets(true);
@@ -211,12 +214,13 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        const data = err.data as { field_errors?: Record<string, string>; message?: string; error?: { message?: string } } | null;
-        if (err.status === 422 && data?.field_errors) {
-          const fe = data.field_errors;
-          if (fe.body && !fe.message) {
-            fe.message = fe.body;
-          }
+        const data = err.data as {
+          field_errors?: Record<string, string>;
+          error?: { field_errors?: Record<string, string>; message?: string };
+          message?: string;
+        } | null;
+        const fe = data?.error?.field_errors ?? data?.field_errors;
+        if (err.status === 422 && fe) {
           setFieldErrors(fe);
         } else if (err.status === 429) {
           setNewTicketError(formatApiErrorMessage(err, 'Rate limit reached. Please try again later.'));
@@ -231,7 +235,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
     }
   };
 
-  // Submit Reply
+  // Submit Reply — replace thread cleanly from returned ticket payload (T3)
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTicketId) return;
@@ -243,23 +247,9 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
     setReplyError(null);
 
     try {
-      const replyRes = await sendFounderMessage(activeTicketId, { body: trimmed });
+      const updatedThread = await sendFounderMessage(activeTicketId, { body: trimmed });
       setReplyText('');
-
-      // Replace or update messages in state and update status to open
-      setThreadDetail((prev) => {
-        if (!prev) return null;
-        const newMessages = replyRes.messages && Array.isArray(replyRes.messages)
-          ? replyRes.messages
-          : [...prev.messages, replyRes];
-
-        return {
-          ...prev,
-          status: 'open',
-          ticket: prev.ticket ? { ...prev.ticket, status: 'open' } : undefined,
-          messages: newMessages,
-        };
-      });
+      setThreadDetail(updatedThread);
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 409) {
         const data = err.data as { error?: { code?: string } } | null;
@@ -274,7 +264,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
     }
   };
 
-  // Format relative timestamp
+  // Format timestamp
   const formatTime = (isoString?: string) => {
     if (!isoString) return '';
     try {
@@ -296,21 +286,21 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
   if (activeTicketId) {
     if (loadingThread) {
       return (
-        <div className="bg-surface border border-neutral-subtle rounded-card p-8 text-center space-y-4">
+        <div className="bg-surface border border-line rounded-card p-8 text-center space-y-4">
           <div className="w-8 h-8 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-subtle font-body">Loading ticket thread...</p>
+          <p className="text-sm text-ink-muted font-body">Loading ticket thread...</p>
         </div>
       );
     }
 
     if (threadError || !threadDetail) {
       return (
-        <div className="bg-surface border border-neutral-subtle rounded-card p-8 text-center space-y-4 font-body">
-          <AlertCircle className="w-10 h-10 text-danger-strong mx-auto" />
-          <h3 className="text-base font-semibold text-main">
+        <div className="bg-surface border border-line rounded-card p-8 text-center space-y-4 font-body">
+          <AlertCircle className="w-10 h-10 text-danger-700 mx-auto" />
+          <h3 className="text-base font-semibold text-ink">
             {threadError || 'Ticket not found.'}
           </h3>
-          <p className="text-sm text-subtle">
+          <p className="text-sm text-ink-muted">
             This ticket may have been moved or you may not have permission to view it.
           </p>
           <button
@@ -325,40 +315,34 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       );
     }
 
-    const ticketNumber = threadDetail.number || threadDetail.ticket?.number || '';
-    const ticketSubject = threadDetail.subject || threadDetail.ticket?.subject || '';
-    const ticketCategory = (threadDetail.category || threadDetail.ticket?.category || 'other') as SupportCategory;
-    const ticketStatus = threadDetail.status || threadDetail.ticket?.status || 'open';
-    const ticketCreatedAt = threadDetail.created_at || threadDetail.ticket?.created_at || '';
-    const isResolved = ticketStatus === 'resolved';
-    const messages = threadDetail.messages || [];
+    const isResolved = threadDetail.status === 'resolved';
 
     return (
       <div className="space-y-6 font-body">
         {/* Header / Nav */}
-        <div className="bg-surface border border-neutral-subtle rounded-card p-6 shadow-card">
+        <div className="bg-surface border border-line rounded-card p-6 shadow-card">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex items-center gap-1.5 text-xs text-subtle hover:text-main font-medium mb-1 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink font-medium mb-1 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to all tickets
               </button>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="tabular-nums font-semibold text-sm text-subtle bg-surface-raised px-2.5 py-0.5 rounded-[6px] border border-neutral-subtle">
-                  {ticketNumber}
+                <span className="tabular-nums font-semibold text-sm text-ink-muted bg-surface-subtle px-2.5 py-0.5 rounded-[6px] border border-line">
+                  {threadDetail.number}
                 </span>
-                <h2 className="text-lg font-bold text-main">{ticketSubject}</h2>
+                <h2 className="text-lg font-bold text-ink">{threadDetail.subject}</h2>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-subtle">
-                <span className="font-medium text-main">
-                  {FOUNDER_CATEGORY_LABELS[ticketCategory] || ticketCategory}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-ink-muted">
+                <span className="font-medium text-ink">
+                  {FOUNDER_CATEGORY_LABELS[threadDetail.category] || threadDetail.category}
                 </span>
                 <span>•</span>
-                <span>Created {formatTime(ticketCreatedAt)}</span>
+                <span>Created {formatTime(threadDetail.created_at)}</span>
               </div>
             </div>
 
@@ -367,8 +351,8 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
               <span
                 className={`px-3 py-1 text-xs font-semibold rounded-pill border ${
                   isResolved
-                    ? 'bg-neutral-subtle text-subtle border-neutral-subtle'
-                    : 'bg-brand-subtle text-brand-strong border-brand-subtle'
+                    ? 'bg-neutral-100 text-ink-muted border-line'
+                    : 'bg-brand-50 text-brand-700 border-brand-200'
                 }`}
               >
                 {isResolved ? 'Resolved' : 'Open'}
@@ -378,16 +362,13 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
         </div>
 
         {/* Message Thread */}
-        <div className="bg-surface border border-neutral-subtle rounded-card p-6 shadow-card space-y-6">
+        <div className="bg-surface border border-line rounded-card p-6 shadow-card space-y-6">
           <div className="space-y-4">
-            {messages.length === 0 ? (
-              <p className="text-sm text-subtle text-center py-6">No messages in this ticket yet.</p>
+            {threadDetail.messages.length === 0 ? (
+              <p className="text-sm text-ink-muted text-center py-6">No messages in this ticket yet.</p>
             ) : (
-              messages.map((msg) => {
-                const isFounderMsg = msg.author_kind === 'founder' || msg.author_type === 'founder';
-                const authorDisplay = isFounderMsg
-                  ? msg.author?.name || msg.author_name || 'You'
-                  : 'Cofoundaz Support';
+              threadDetail.messages.map((msg) => {
+                const isFounderMsg = msg.author_kind === 'founder';
 
                 return (
                   <div
@@ -395,16 +376,14 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                     className={`flex flex-col ${isFounderMsg ? 'items-end' : 'items-start'}`}
                   >
                     <div className="flex items-center gap-2 mb-1 px-1">
-                      <span className="text-xs font-semibold text-main">
-                        {authorDisplay}
-                      </span>
-                      <span className="text-[11px] text-muted">{formatTime(msg.created_at)}</span>
+                      <span className="text-xs font-semibold text-ink">{msg.author_name}</span>
+                      <span className="text-[11px] text-ink-subtle">{formatTime(msg.created_at)}</span>
                     </div>
                     <div
                       className={`max-w-xl p-4 rounded-card text-sm leading-relaxed whitespace-pre-wrap ${
                         isFounderMsg
-                          ? 'bg-brand-subtle text-main border border-brand-subtle shadow-card'
-                          : 'bg-surface-raised text-main border border-neutral-subtle shadow-card'
+                          ? 'bg-brand-50 text-ink border border-brand-200 shadow-card'
+                          : 'bg-surface-subtle text-ink border border-line shadow-card'
                       }`}
                     >
                       {msg.body}
@@ -416,10 +395,10 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
           </div>
 
           {/* Reply Area */}
-          <div className="pt-6 border-t border-neutral-subtle">
+          <div className="pt-6 border-t border-line">
             {isTicketClosedMoreThan14Days ? (
-              <div className="p-4 bg-surface-raised border border-neutral-subtle rounded-input text-center space-y-3">
-                <p className="text-sm text-subtle font-medium">
+              <div className="p-4 bg-surface-subtle border border-line rounded-input text-center space-y-3">
+                <p className="text-sm text-ink-muted font-medium">
                   This ticket was resolved more than 14 days ago.
                 </p>
                 <button
@@ -436,18 +415,18 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                 {replyError && (
                   <div
                     role="alert"
-                    className="p-3 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2"
+                    className="p-3 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{replyError}</span>
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-subtle">
-                    <label htmlFor="founder-reply-input" className="font-medium text-main">
+                  <div className="flex items-center justify-between text-xs text-ink-muted">
+                    <label htmlFor="founder-reply-input" className="font-medium text-ink">
                       Your reply
                     </label>
-                    <span className="tabular-nums text-muted">{replyText.length} / 5000</span>
+                    <span className="tabular-nums text-ink-subtle">{replyText.length} / 5000</span>
                   </div>
                   <textarea
                     id="founder-reply-input"
@@ -457,7 +436,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                     disabled={sendingReply}
                     maxLength={5000}
                     placeholder="Type your reply here..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none disabled:opacity-60"
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle resize-none disabled:opacity-60"
                   />
                   {isResolved && (
                     <p className="text-xs text-brand-600 font-medium">
@@ -498,14 +477,14 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
   return (
     <div className="space-y-6 font-body">
       {/* Top Banner & Action */}
-      <div className="bg-surface border border-neutral-subtle rounded-card p-6 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-surface border border-line rounded-card p-6 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-modal bg-brand-subtle flex items-center justify-center text-brand-strong shrink-0">
+          <div className="w-10 h-10 rounded-modal bg-brand-50 flex items-center justify-center text-brand-700 shrink-0">
             <LifeBuoy className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-main">Help & Support</h2>
-            <p className="text-xs text-subtle">
+            <h2 className="text-base font-bold text-ink">Help & Support</h2>
+            <p className="text-xs text-ink-muted">
               Have questions or run into an issue? Create a support ticket and our team will assist you.
             </p>
           </div>
@@ -522,7 +501,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 border-b border-neutral-subtle pb-2">
+      <div className="flex items-center gap-2 border-b border-line pb-2">
         {(['all', 'open', 'resolved'] as const).map((st) => (
           <button
             key={st}
@@ -530,8 +509,8 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
             onClick={() => setFilterStatus(st)}
             className={`px-3.5 py-1.5 rounded-pill text-xs font-semibold transition-colors cursor-pointer capitalize border ${
               filterStatus === st
-                ? 'bg-neutral-x1c211f text-white border-neutral-x1c211f shadow-card'
-                : 'text-subtle hover:text-main hover:bg-surface-raised border-transparent'
+                ? 'bg-neutral-900 text-white border-neutral-900 shadow-card'
+                : 'text-ink-muted hover:text-ink hover:bg-surface-subtle border-transparent'
             }`}
           >
             {st}
@@ -540,20 +519,20 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       </div>
 
       {/* Tickets List Card */}
-      <div className="bg-surface border border-neutral-subtle rounded-card shadow-card overflow-hidden">
+      <div className="bg-surface border border-line rounded-card shadow-card overflow-hidden">
         {loadingList ? (
           <div className="p-8 text-center space-y-3">
             <div className="w-7 h-7 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-subtle">Loading your support tickets...</p>
+            <p className="text-xs text-ink-muted">Loading your support tickets...</p>
           </div>
         ) : listError ? (
           <div className="p-8 text-center space-y-3">
-            <AlertCircle className="w-8 h-8 text-danger-strong mx-auto" />
-            <p className="text-sm font-medium text-main">{listError}</p>
+            <AlertCircle className="w-8 h-8 text-danger-700 mx-auto" />
+            <p className="text-sm font-medium text-ink">{listError}</p>
             <button
               type="button"
               onClick={() => void fetchTickets(true)}
-              className="px-3.5 py-1.5 bg-surface-raised border border-neutral-subtle rounded-input text-xs font-medium hover:bg-neutral-subtle text-main transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 bg-surface-subtle border border-line rounded-input text-xs font-medium hover:bg-neutral-100 text-ink transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Retry
@@ -561,12 +540,12 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
           </div>
         ) : tickets.length === 0 ? (
           <div className="p-12 text-center space-y-4">
-            <div className="w-12 h-12 rounded-modal bg-surface-raised border border-neutral-subtle flex items-center justify-center mx-auto text-muted">
+            <div className="w-12 h-12 rounded-modal bg-surface-subtle border border-line flex items-center justify-center mx-auto text-ink-subtle">
               <MessageSquare className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-main">No tickets yet</h3>
-              <p className="text-xs text-subtle max-w-sm mx-auto">
+              <h3 className="text-sm font-bold text-ink">No tickets yet</h3>
+              <p className="text-xs text-ink-muted max-w-sm mx-auto">
                 {filterStatus === 'all'
                   ? 'You have not submitted any support tickets yet. Need help with anything?'
                   : `No ${filterStatus} tickets found.`}
@@ -584,7 +563,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-neutral-subtle">
+          <div className="divide-y divide-line">
             {tickets.map((t) => {
               const isOpen = t.status === 'open';
               const isWaitingForYou = t.last_author === 'staff' && isOpen;
@@ -593,23 +572,23 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                 <div
                   key={t.id}
                   onClick={() => handleSelectTicket(t.id)}
-                  className="p-4 md:px-6 hover:bg-surface-raised transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  className="p-4 md:px-6 hover:bg-surface-subtle transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular-nums font-semibold text-xs text-subtle bg-surface-raised px-2 py-0.5 rounded-[6px] border border-neutral-subtle">
+                      <span className="tabular-nums font-semibold text-xs text-ink-muted bg-surface-subtle px-2 py-0.5 rounded-[6px] border border-line">
                         {t.number}
                       </span>
-                      <h4 className="text-sm font-semibold text-main truncate hover:text-brand-600 transition-colors">
+                      <h4 className="text-sm font-semibold text-ink truncate hover:text-brand-600 transition-colors">
                         {t.subject}
                       </h4>
                       {isWaitingForYou && (
-                        <span className="bg-warning-subtle text-warning-strong border border-warning-subtle text-[11px] font-semibold px-2 py-0.5 rounded-pill">
+                        <span className="bg-warning-50 text-warning-700 border border-warning-100 text-[11px] font-semibold px-2 py-0.5 rounded-pill">
                           Waiting for you
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                       <span>{FOUNDER_CATEGORY_LABELS[t.category] || t.category}</span>
                       <span>•</span>
                       <span>Last reply {formatRelativeTime(t.last_message_at)}</span>
@@ -620,8 +599,8 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                     <span
                       className={`px-2.5 py-0.5 text-xs font-semibold rounded-pill border ${
                         isOpen
-                          ? 'bg-brand-subtle text-brand-strong border-brand-subtle'
-                          : 'bg-neutral-subtle text-subtle border-neutral-subtle'
+                          ? 'bg-brand-50 text-brand-700 border-brand-200'
+                          : 'bg-neutral-100 text-ink-muted border-line'
                       }`}
                     >
                       {isOpen ? 'Open' : 'Resolved'}
@@ -635,12 +614,12 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
 
         {/* Pagination */}
         {nextCursor && !loadingList && (
-          <div className="p-4 border-t border-neutral-subtle text-center bg-surface-raised">
+          <div className="p-4 border-t border-line text-center bg-surface-subtle">
             <button
               type="button"
               disabled={loadingMore}
               onClick={() => void fetchTickets(false, nextCursor)}
-              className="px-4 py-2 bg-surface border border-neutral-subtle rounded-input text-xs font-semibold text-main hover:bg-neutral-subtle shadow-card transition-colors disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 bg-surface border border-line rounded-input text-xs font-semibold text-ink hover:bg-neutral-100 shadow-card transition-colors disabled:opacity-50 cursor-pointer"
             >
               {loadingMore ? 'Loading...' : 'Load more tickets'}
             </button>
@@ -657,14 +636,14 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
         >
           <div
-            className="relative w-full max-w-lg bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden"
+            className="relative w-full max-w-lg bg-surface border border-line rounded-modal shadow-raised overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle">
               <div className="flex items-center gap-2 text-brand-600">
                 <LifeBuoy className="w-5 h-5" />
-                <h3 id="new-ticket-modal-title" className="text-base font-bold text-main">
+                <h3 id="new-ticket-modal-title" className="text-base font-bold text-ink">
                   Create Support Ticket
                 </h3>
               </div>
@@ -672,7 +651,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                 type="button"
                 onClick={() => setIsNewTicketOpen(false)}
                 disabled={submittingTicket}
-                className="text-subtle hover:text-main p-1 rounded-[6px] transition-colors cursor-pointer"
+                className="text-ink-muted hover:text-ink p-1 rounded-[6px] transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
@@ -684,7 +663,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
               {newTicketError && (
                 <div
                   role="alert"
-                  className="p-3 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2"
+                  className="p-3 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{newTicketError}</span>
@@ -693,15 +672,15 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
 
               {/* Category */}
               <div className="space-y-1.5">
-                <label htmlFor="ticket-category-select" className="text-xs font-medium text-subtle">
-                  Category <span className="text-danger-strong">*</span>
+                <label htmlFor="ticket-category-select" className="text-xs font-medium text-ink-muted">
+                  Category <span className="text-danger-700">*</span>
                 </label>
                 <select
                   id="ticket-category-select"
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as SupportCategory)}
                   disabled={submittingTicket}
-                  className="w-full px-3.5 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main"
+                  className="w-full px-3.5 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink"
                 >
                   <option value="billing">Billing</option>
                   <option value="account">Account</option>
@@ -711,17 +690,17 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                   <option value="other">Other</option>
                 </select>
                 {fieldErrors.category && (
-                  <p className="text-xs text-danger-strong">{fieldErrors.category}</p>
+                  <p className="text-xs text-danger-700">{fieldErrors.category}</p>
                 )}
               </div>
 
               {/* Subject */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-subtle">
-                  <label htmlFor="ticket-subject-input" className="font-medium text-main">
-                    Subject <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="ticket-subject-input" className="font-medium text-ink">
+                    Subject <span className="text-danger-700">*</span>
                   </label>
-                  <span className="tabular-nums text-muted">{newSubject.length} / 200</span>
+                  <span className="tabular-nums text-ink-subtle">{newSubject.length} / 200</span>
                 </div>
                 <input
                   id="ticket-subject-input"
@@ -731,20 +710,20 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                   disabled={submittingTicket}
                   placeholder="Summary of the issue..."
                   maxLength={200}
-                  className="w-full px-3.5 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted"
+                  className="w-full px-3.5 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle"
                 />
                 {fieldErrors.subject && (
-                  <p className="text-xs text-danger-strong">{fieldErrors.subject}</p>
+                  <p className="text-xs text-danger-700">{fieldErrors.subject}</p>
                 )}
               </div>
 
               {/* Message */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-subtle">
-                  <label htmlFor="ticket-message-input" className="font-medium text-main">
-                    Message <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="ticket-message-input" className="font-medium text-ink">
+                    Message <span className="text-danger-700">*</span>
                   </label>
-                  <span className="tabular-nums text-muted">{newMessage.length} / 5000</span>
+                  <span className="tabular-nums text-ink-subtle">{newMessage.length} / 5000</span>
                 </div>
                 <textarea
                   id="ticket-message-input"
@@ -754,20 +733,20 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
                   disabled={submittingTicket}
                   placeholder="Provide as much detail as possible..."
                   maxLength={5000}
-                  className="w-full px-3.5 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                  className="w-full px-3.5 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle resize-none"
                 />
-                {(fieldErrors.message || fieldErrors.body) && (
-                  <p className="text-xs text-danger-strong">{fieldErrors.message || fieldErrors.body}</p>
+                {fieldErrors.body && (
+                  <p className="text-xs text-danger-700">{fieldErrors.body}</p>
                 )}
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-subtle">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsNewTicketOpen(false)}
                   disabled={submittingTicket}
-                  className="px-4 py-2 text-xs md:text-sm font-medium text-subtle hover:text-main rounded-input transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs md:text-sm font-medium text-ink-muted hover:text-ink rounded-input transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>

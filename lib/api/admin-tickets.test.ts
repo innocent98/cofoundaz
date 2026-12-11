@@ -21,6 +21,41 @@ import {
 } from './admin-tickets';
 import * as client from './client';
 
+const CAPTURED_STAFF_DETAIL_NEW: AdminTicketDetail = {
+  id: 't-10',
+  number: 'T-1010',
+  subject: 'Critical production bug',
+  category: 'bug',
+  priority: 'P1',
+  status: 'open',
+  escalated: true,
+  escalation_reason: 'Major outage reported',
+  resolved_at: null,
+  founder: { id: 'u-1', name: 'Alice', email: 'alice@startup.co' },
+  workspace: { id: 'ws-1', name: 'Startup Alpha', plan_key: 'scale' },
+  assignee: null,
+  created_at: '2026-11-13T09:00:00Z',
+  sla: { state: 'breached', due_at: null },
+  messages: [
+    {
+      id: 'm-1',
+      author_kind: 'founder',
+      author: { id: 'u-1', name: 'Alice', email: 'alice@startup.co' },
+      body: 'We cannot login!',
+      created_at: '2026-11-13T09:00:00Z',
+    },
+  ],
+  notes: [
+    {
+      id: 'n-1',
+      author_kind: 'staff',
+      author: { id: 'staff-1', name: 'Support Agent', email: 'agent@cofoundaz.com' },
+      body: 'Checking auth service logs now.',
+      created_at: '2026-11-13T09:05:00Z',
+    },
+  ],
+};
+
 describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -40,8 +75,7 @@ describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
 
     const res = await getAdminSupportCounts();
     expect(spy).toHaveBeenCalledWith('/admin/support/counts');
-    expect(res.open).toBe(14);
-    expect(res.breached).toBe(2);
+    expect(res).toEqual(mockCounts);
   });
 
   it('fetches attention counts for dashboard', async () => {
@@ -57,7 +91,7 @@ describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
     expect(res.tickets.breached).toBe(1);
   });
 
-  it('fetches tickets with complex query parameters and normalizes escalated flag', async () => {
+  it('fetches tickets with query parameters and cursor pagination', async () => {
     const mockItem: AdminTicketItem = {
       id: 't-10',
       number: 'T-1010',
@@ -90,58 +124,23 @@ describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
     });
 
     expect(spy).toHaveBeenCalledWith(
-      expect.stringContaining('/admin/support/tickets?tab=open&priority=P1&category=bug&sla=breached&escalated=true&unassigned=true&query=Alpha&cursor=cur_page1')
+      '/admin/support/tickets?tab=open&priority=P1&category=bug&sla=breached&escalated=true&unassigned=true&query=Alpha&cursor=cur_page1'
     );
-    expect(res.tickets).toHaveLength(1);
-    expect(res.tickets[0].number).toBe('T-1010');
-    expect(res.tickets[0].escalated).toBe(true);
+    expect(res.tickets).toEqual([mockItem]);
     expect(res.next_cursor).toBe('cur_page2');
   });
 
-  it('fetches flat ticket detail with conversation and internal notes', async () => {
-    const mockDetail: AdminTicketDetail = {
-      id: 't-10',
-      number: 'T-1010',
-      subject: 'Critical production bug',
-      category: 'bug',
-      priority: 'P1',
-      status: 'open',
-      escalated: true,
-      escalation_reason: 'Major outage reported',
-      resolved_at: null,
-      founder: { id: 'u-1', name: 'Alice', email: 'alice@startup.co' },
-      workspace: { id: 'ws-1', name: 'Startup Alpha', plan_key: 'scale' },
-      assignee: null,
-      created_at: '2026-11-13T09:00:00Z',
-      sla: { state: 'breached', due_at: null },
-      messages: [
-        {
-          id: 'm-1',
-          author_kind: 'founder',
-          author: { name: 'Alice' },
-          body: 'We cannot login!',
-          created_at: '2026-11-13T09:00:00Z',
-        },
-      ],
-      notes: [
-        {
-          id: 'n-1',
-          author_name: 'Support Agent',
-          body: 'Checking auth service logs now.',
-          created_at: '2026-11-13T09:05:00Z',
-        },
-      ],
-    };
-
+  it('fetches flat ticket detail (staff_detail_new shape) with author_kind and author object', async () => {
     const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: mockDetail,
+      data: CAPTURED_STAFF_DETAIL_NEW,
     });
 
     const res = await getAdminSupportTicket('t-10');
     expect(spy).toHaveBeenCalledWith('/admin/support/tickets/t-10');
-    expect(res.subject).toBe('Critical production bug');
-    expect(res.messages).toHaveLength(1);
-    expect(res.notes).toHaveLength(1);
+    expect(res).toEqual(CAPTURED_STAFF_DETAIL_NEW);
+    expect(res.messages[0].author_kind).toBe('founder');
+    expect(res.messages[0].author.email).toBe('alice@startup.co');
+    expect(res.notes[0].author.name).toBe('Support Agent');
   });
 
   it('fetches support assignees from data.staff', async () => {
@@ -154,7 +153,7 @@ describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
     expect(assignees[0].name).toBe('Agent Smith');
   });
 
-  it('manages canned responses (get from data.canned, create, PATCH update, delete)', async () => {
+  it('manages canned responses (data.canned, POST create, PATCH update, DELETE)', async () => {
     const getSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
       data: { canned: [{ id: 'c-1', title: 'Greeting', body: 'Hello!' }] },
     });
@@ -187,60 +186,87 @@ describe('Admin Support Tickets API (lib/api/admin-tickets.ts)', () => {
     expect(delSpy).toHaveBeenCalledWith('/admin/support/canned/c-2', { method: 'DELETE' });
   });
 
-  it('executes ticket actions (reply, note, priority, assign, escalate, resolve without TOTP, reopen)', async () => {
+  it('executes ticket actions (reply/notes return updated ticket; no TOTP on actions)', async () => {
+    const updatedAfterReply: AdminTicketDetail = {
+      ...CAPTURED_STAFF_DETAIL_NEW,
+      assignee: { id: 'staff-1', name: 'Support Agent', email: 'agent@cofoundaz.com' },
+      messages: [
+        ...CAPTURED_STAFF_DETAIL_NEW.messages,
+        {
+          id: 'm-reply',
+          author_kind: 'staff',
+          author: { id: 'staff-1', name: 'Support Agent', email: 'agent@cofoundaz.com' },
+          body: 'We fixed it.',
+          created_at: '2026-11-13T10:00:00Z',
+        },
+      ],
+    };
+
     const replySpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: { messages: [{ id: 'm-reply', author_kind: 'staff', author: { name: 'Cofoundaz Support' }, body: 'We fixed it.', created_at: '2026-11-13T10:00:00Z' }] },
+      data: updatedAfterReply,
     });
-    const msg = await replyAdminSupportTicket('t-1', { body: 'We fixed it.' });
-    expect(replySpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/reply', {
+    const replyRes = await replyAdminSupportTicket('t-10', { body: 'We fixed it.' });
+    expect(replySpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/reply', {
       method: 'POST',
       body: JSON.stringify({ body: 'We fixed it.' }),
     });
-    expect(msg.body).toBe('We fixed it.');
+    expect(replyRes).toEqual(updatedAfterReply);
+
+    const updatedAfterNote: AdminTicketDetail = {
+      ...updatedAfterReply,
+      notes: [
+        ...updatedAfterReply.notes,
+        {
+          id: 'n-new',
+          author_kind: 'staff',
+          author: { id: 'staff-1', name: 'Support Agent', email: 'agent@cofoundaz.com' },
+          body: 'Customer confirmed fix.',
+          created_at: '2026-11-13T10:01:00Z',
+        },
+      ],
+    };
 
     const noteSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: { notes: [{ id: 'n-new', author_name: 'Staff', body: 'Customer confirmed fix.', created_at: '2026-11-13T10:01:00Z' }] },
+      data: updatedAfterNote,
     });
-    const note = await addAdminSupportNote('t-1', { body: 'Customer confirmed fix.' });
-    expect(noteSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/notes', {
+    const noteRes = await addAdminSupportNote('t-10', { body: 'Customer confirmed fix.' });
+    expect(noteSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/notes', {
       method: 'POST',
       body: JSON.stringify({ body: 'Customer confirmed fix.' }),
     });
-    expect(note.id).toBe('n-new');
+    expect(noteRes).toEqual(updatedAfterNote);
 
     const prioSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({});
-    await updateAdminSupportPriority('t-1', 'P2');
-    expect(prioSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/priority', {
+    await updateAdminSupportPriority('t-10', 'P2');
+    expect(prioSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/priority', {
       method: 'PATCH',
       body: JSON.stringify({ priority: 'P2' }),
     });
 
     const assignSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({});
-    await assignAdminSupportTicket('t-1', 'staff-99');
-    expect(assignSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/assign', {
+    await assignAdminSupportTicket('t-10', 'staff-99');
+    expect(assignSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/assign', {
       method: 'POST',
       body: JSON.stringify({ assignee_user_id: 'staff-99' }),
     });
 
     const escSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({});
-    await escalateAdminSupportTicket('t-1', { reason: 'Severe customer dissatisfaction' });
-    expect(escSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/escalate', {
+    await escalateAdminSupportTicket('t-10', { reason: 'Severe customer dissatisfaction' });
+    expect(escSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/escalate', {
       method: 'POST',
       body: JSON.stringify({ reason: 'Severe customer dissatisfaction' }),
     });
 
     const resSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({});
-    await resolveAdminSupportTicket('t-1', {
-      message: 'Issue resolved cleanly',
-    });
-    expect(resSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/resolve', {
+    await resolveAdminSupportTicket('t-10', { message: 'Issue resolved cleanly' });
+    expect(resSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/resolve', {
       method: 'POST',
       body: JSON.stringify({ message: 'Issue resolved cleanly' }),
     });
 
     const reopenSpy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({});
-    await reopenAdminSupportTicket('t-1', { reason: 'Customer followed up with new logs' });
-    expect(reopenSpy).toHaveBeenCalledWith('/admin/support/tickets/t-1/reopen', {
+    await reopenAdminSupportTicket('t-10', { reason: 'Customer followed up with new logs' });
+    expect(reopenSpy).toHaveBeenCalledWith('/admin/support/tickets/t-10/reopen', {
       method: 'POST',
       body: JSON.stringify({ reason: 'Customer followed up with new logs' }),
     });

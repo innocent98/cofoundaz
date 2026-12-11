@@ -145,21 +145,21 @@ export function CannedResponsesDialog({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150 font-body"
     >
       <div
-        className="relative w-full max-w-2xl bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden flex flex-col max-h-[85vh]"
+        className="relative w-full max-w-2xl bg-surface border border-line rounded-modal shadow-raised overflow-hidden flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle shrink-0">
           <div className="flex items-center gap-2 text-brand-600">
             <MessageSquare className="w-5 h-5" />
-            <h3 id="canned-responses-dialog-title" className="text-base font-bold text-main">
+            <h3 id="canned-responses-dialog-title" className="text-base font-bold text-ink">
               Manage Canned Responses
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-subtle hover:text-main p-1 rounded-[6px] transition-colors cursor-pointer"
+            className="text-ink-muted hover:text-ink p-1 rounded-[6px] transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -171,7 +171,7 @@ export function CannedResponsesDialog({
           {error && (
             <div
               role="alert"
-              className="p-3 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2"
+              className="p-3 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
@@ -179,25 +179,25 @@ export function CannedResponsesDialog({
           )}
 
           {/* Form when Creating or Editing */}
-          {(isCreating || editingItem) ? (
-            <form onSubmit={handleSaveForm} className="p-4 bg-surface-raised border border-neutral-subtle rounded-card space-y-4">
-              <h4 className="text-sm font-semibold text-main">
+          {isCreating || editingItem ? (
+            <form onSubmit={handleSaveForm} className="p-4 bg-surface-subtle border border-line rounded-card space-y-4">
+              <h4 className="text-sm font-semibold text-ink">
                 {editingItem ? 'Edit Canned Response' : 'New Canned Response'}
               </h4>
 
               {formError && (
-                <div className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-1.5">
+                <div className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs text-subtle">
-                  <label htmlFor="canned-title-input" className="font-medium text-main">
-                    Title <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="canned-title-input" className="font-medium text-ink">
+                    Title <span className="text-danger-700">*</span>
                   </label>
-                  <span className="tabular-nums text-muted">{title.length} / 80</span>
+                  <span className="tabular-nums text-ink-subtle">{title.length} / 80</span>
                 </div>
                 <input
                   id="canned-title-input"
@@ -206,16 +206,16 @@ export function CannedResponsesDialog({
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={80}
                   placeholder="e.g. Standard Greeting, Bug Report Received"
-                  className="w-full px-3 py-1.5 text-sm bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted"
+                  className="w-full px-3 py-1.5 text-sm bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle"
                 />
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs text-subtle">
-                  <label htmlFor="canned-body-input" className="font-medium text-main">
-                    Body <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="canned-body-input" className="font-medium text-ink">
+                    Body <span className="text-danger-700">*</span>
                   </label>
-                  <span className="tabular-nums text-muted">{body.length} / 2000</span>
+                  <span className="tabular-nums text-ink-subtle">{body.length} / 2000</span>
                 </div>
                 <textarea
                   id="canned-body-input"
@@ -224,16 +224,16 @@ export function CannedResponsesDialog({
                   onChange={(e) => setBody(e.target.value)}
                   maxLength={2000}
                   placeholder="Enter response body text (plain text only)..."
-                  className="w-full px-3 py-1.5 text-sm bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                  className="w-full px-3 py-1.5 text-sm bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-subtle">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={handleCancelForm}
                   disabled={saving}
-                  className="px-3 py-1.5 text-xs font-medium text-subtle hover:text-main rounded-input transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink rounded-input transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -248,7 +248,7 @@ export function CannedResponsesDialog({
             </form>
           ) : (
             <div className="flex items-center justify-between">
-              <span className="text-xs text-subtle font-medium">
+              <span className="text-xs text-ink-muted font-medium">
                 {responses.length} {responses.length === 1 ? 'response' : 'responses'} available
               </span>
               <button
@@ -266,10 +266,10 @@ export function CannedResponsesDialog({
           {loading ? (
             <div className="py-8 text-center">
               <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs text-subtle mt-2">Loading canned responses...</p>
+              <p className="text-xs text-ink-muted mt-2">Loading canned responses...</p>
             </div>
           ) : responses.length === 0 ? (
-            <div className="py-8 text-center text-xs text-subtle bg-surface-raised border border-neutral-subtle rounded-card">
+            <div className="py-8 text-center text-xs text-ink-muted bg-surface-subtle border border-line rounded-card">
               No canned responses configured yet. Click &quot;New response&quot; to add one.
             </div>
           ) : (
@@ -277,10 +277,10 @@ export function CannedResponsesDialog({
               {responses.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 bg-surface-raised border border-neutral-subtle rounded-card space-y-2 hover:border-neutral-strong/40 transition-colors"
+                  className="p-3.5 bg-surface-subtle border border-line rounded-card space-y-2 hover:border-line-strong transition-colors"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h5 className="text-sm font-semibold text-main truncate">{item.title}</h5>
+                    <h5 className="text-sm font-semibold text-ink truncate">{item.title}</h5>
                     <div className="flex items-center gap-1 shrink-0">
                       {onSelect && (
                         <button
@@ -297,7 +297,7 @@ export function CannedResponsesDialog({
                       <button
                         type="button"
                         onClick={() => handleStartEdit(item)}
-                        className="p-1 text-subtle hover:text-main rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1 text-ink-muted hover:text-ink rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Edit ${item.title}`}
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -305,7 +305,7 @@ export function CannedResponsesDialog({
                       <button
                         type="button"
                         onClick={() => setDeletingId(item.id)}
-                        className="p-1 text-subtle hover:text-danger-strong rounded-[6px] transition-colors cursor-pointer"
+                        className="p-1 text-ink-muted hover:text-danger-700 rounded-[6px] transition-colors cursor-pointer"
                         aria-label={`Delete ${item.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -313,28 +313,28 @@ export function CannedResponsesDialog({
                     </div>
                   </div>
 
-                  <p className="text-xs text-subtle whitespace-pre-wrap line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-ink-muted whitespace-pre-wrap line-clamp-3 leading-relaxed">
                     {item.body}
                   </p>
 
                   {/* Delete Confirmation */}
                   {deletingId === item.id && (
-                    <div className="p-2.5 bg-danger-subtle/30 border border-danger-subtle rounded-input text-xs space-y-2 animate-in fade-in">
-                      <p className="text-danger-strong font-medium">
+                    <div className="p-2.5 bg-danger-50 border border-danger-200 rounded-input text-xs space-y-2 animate-in fade-in">
+                      <p className="text-danger-700 font-medium">
                         Delete &quot;{item.title}&quot;? This cannot be undone.
                       </p>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => void handleDelete(item.id)}
-                          className="px-2.5 py-1 bg-danger text-white text-xs font-semibold rounded-[6px] hover:bg-danger-hover transition-colors cursor-pointer"
+                          className="px-2.5 py-1 bg-danger text-white text-xs font-semibold rounded-[6px] hover:bg-danger-700 transition-colors cursor-pointer"
                         >
                           Confirm delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingId(null)}
-                          className="px-2.5 py-1 bg-surface border border-neutral-subtle text-subtle text-xs font-medium rounded-[6px] hover:text-main transition-colors cursor-pointer"
+                          className="px-2.5 py-1 bg-surface border border-line text-ink-muted text-xs font-medium rounded-[6px] hover:text-ink transition-colors cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -348,11 +348,11 @@ export function CannedResponsesDialog({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-neutral-subtle bg-surface-raised flex justify-end shrink-0">
+        <div className="px-6 py-3 border-t border-line bg-surface-subtle flex justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-surface border border-neutral-subtle rounded-input text-xs font-semibold text-main hover:bg-neutral-subtle transition-colors cursor-pointer shadow-card"
+            className="px-4 py-2 bg-surface border border-line rounded-input text-xs font-semibold text-ink hover:bg-neutral-100 transition-colors cursor-pointer shadow-card"
           >
             Close
           </button>
@@ -361,4 +361,3 @@ export function CannedResponsesDialog({
     </div>
   );
 }
-

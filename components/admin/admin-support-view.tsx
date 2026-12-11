@@ -47,11 +47,11 @@ export interface AdminSupportViewProps {
 }
 
 function renderPriorityBadge(priority: TicketPriority) {
-  const map = {
-    P1: 'bg-danger-subtle text-danger-strong border-danger-subtle',
-    P2: 'bg-warning-subtle text-warning-strong border-warning-subtle',
-    P3: 'bg-brand-subtle text-brand-strong border-brand-subtle',
-    P4: 'bg-neutral-subtle text-subtle border-neutral-subtle',
+  const map: Record<TicketPriority, string> = {
+    P1: 'bg-danger-50 text-danger-700 border-danger-200',
+    P2: 'bg-warning-50 text-warning-700 border-warning-100',
+    P3: 'bg-brand-50 text-brand-700 border-brand-200',
+    P4: 'bg-neutral-100 text-ink-muted border-line',
   };
   return (
     <span className={`px-2 py-0.5 text-xs font-bold rounded-pill border ${map[priority] || map.P4}`}>
@@ -63,21 +63,21 @@ function renderPriorityBadge(priority: TicketPriority) {
 function renderSlaBadge(sla: { state: SlaState; due_at: string | null }) {
   if (sla.state === 'breached') {
     return (
-      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-danger-subtle text-danger-strong border border-danger-subtle">
+      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-danger-50 text-danger-700 border border-danger-200">
         Overdue
       </span>
     );
   }
   if (sla.state === 'met') {
     return (
-      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-success-subtle text-success-strong border border-success-subtle">
+      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-success-50 text-success-700 border border-success-100">
         Met
       </span>
     );
   }
   if (sla.state === 'late') {
     return (
-      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-neutral-subtle text-subtle border border-neutral-subtle">
+      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-neutral-100 text-ink-muted border border-line">
         Answered late
       </span>
     );
@@ -102,14 +102,14 @@ function renderSlaBadge(sla: { state: SlaState; due_at: string | null }) {
 
   if (sla.state === 'due_soon') {
     return (
-      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-warning-subtle text-warning-strong border border-warning-subtle">
+      <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-warning-50 text-warning-700 border border-warning-100">
         {timeLabel}
       </span>
     );
   }
 
   return (
-    <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-surface-raised text-subtle border border-neutral-subtle">
+    <span className="px-2 py-0.5 text-xs font-semibold rounded-pill bg-surface-subtle text-ink-muted border border-line">
       {timeLabel}
     </span>
   );
@@ -195,6 +195,7 @@ export function AdminSupportView({
   const [isResolving, setIsResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
 
+  // Reopen Modal State
   const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const [isReopening, setIsReopening] = useState(false);
@@ -270,7 +271,6 @@ export function AdminSupportView({
 
         if (reset) {
           setTickets(res.tickets);
-          // If no ticket selected yet and tickets exist, pick the first
           setSelectedTicketId((prev) => prev || (res.tickets.length > 0 ? res.tickets[0].id : null));
         } else {
           setTickets((prev) => [...prev, ...res.tickets]);
@@ -342,7 +342,7 @@ export function AdminSupportView({
     e.target.value = '';
   };
 
-  // Send Reply
+  // Send Reply — replace thread cleanly from returned ticket payload (T3)
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTicketId) return;
@@ -353,30 +353,21 @@ export function AdminSupportView({
     setReplyError(null);
 
     try {
-      const replyRes = await replyAdminSupportTicket(selectedTicketId, { body });
+      const updatedTicket = await replyAdminSupportTicket(selectedTicketId, { body });
       setReplyText('');
-
-      // Replace or append messages in thread detail locally
-      setTicketDetail((prev) => {
-        if (!prev) return null;
-        const currentAssignee = prev.assignee || prev.ticket?.assignee;
-        const newAssignee = currentAssignee || {
-          id: adminMe.user_id,
-          name: adminMe.full_name || 'Staff',
-          email: adminMe.email || '',
-        };
-
-        const newMessages = replyRes.messages && Array.isArray(replyRes.messages)
-          ? replyRes.messages
-          : [...prev.messages, replyRes];
-
-        return {
-          ...prev,
-          assignee: newAssignee,
-          ticket: prev.ticket ? { ...prev.ticket, assignee: newAssignee } : undefined,
-          messages: newMessages,
-        };
-      });
+      setTicketDetail(updatedTicket);
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === updatedTicket.id
+            ? {
+                ...t,
+                assignee: updatedTicket.assignee,
+                sla: updatedTicket.sla,
+                status: updatedTicket.status,
+              }
+            : t
+        )
+      );
 
       // Reload error isolation (#14)
       try {
@@ -391,7 +382,7 @@ export function AdminSupportView({
     }
   };
 
-  // Add Internal Note
+  // Add Internal Note — replace thread cleanly from returned ticket payload (T3)
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTicketId) return;
@@ -402,19 +393,9 @@ export function AdminSupportView({
     setNoteError(null);
 
     try {
-      const noteRes = await addAdminSupportNote(selectedTicketId, { body });
+      const updatedTicket = await addAdminSupportNote(selectedTicketId, { body });
       setNoteText('');
-
-      setTicketDetail((prev) => {
-        if (!prev) return null;
-        const newNotes = noteRes.notes && Array.isArray(noteRes.notes)
-          ? noteRes.notes
-          : [...prev.notes, noteRes];
-        return {
-          ...prev,
-          notes: newNotes,
-        };
-      });
+      setTicketDetail(updatedTicket);
     } catch (err: unknown) {
       setNoteError(formatApiErrorMessage(err, 'Failed to add internal note.'));
     } finally {
@@ -427,11 +408,7 @@ export function AdminSupportView({
     if (!selectedTicketId || !ticketDetail) return;
     try {
       await updateAdminSupportPriority(selectedTicketId, newPriority);
-      setTicketDetail((prev) => (prev ? {
-        ...prev,
-        priority: newPriority,
-        ticket: prev.ticket ? { ...prev.ticket, priority: newPriority } : undefined,
-      } : null));
+      setTicketDetail((prev) => (prev ? { ...prev, priority: newPriority } : null));
       setTickets((prev) =>
         prev.map((t) => (t.id === selectedTicketId ? { ...t, priority: newPriority } : t))
       );
@@ -453,11 +430,7 @@ export function AdminSupportView({
           }
         : null;
 
-      setTicketDetail((prev) => (prev ? {
-        ...prev,
-        assignee: assignedObj,
-        ticket: prev.ticket ? { ...prev.ticket, assignee: assignedObj } : undefined,
-      } : null));
+      setTicketDetail((prev) => (prev ? { ...prev, assignee: assignedObj } : null));
       setTickets((prev) =>
         prev.map((t) => (t.id === selectedTicketId ? { ...t, assignee: assignedObj } : t))
       );
@@ -506,17 +479,29 @@ export function AdminSupportView({
     }
   };
 
-  // Reopen Ticket
+  // Reopen Ticket (T5: validate optional reason is 10-500 chars when provided)
+  const trimmedReopenReason = reopenReason.trim();
+  const isReopenReasonInvalid =
+    trimmedReopenReason.length > 0 &&
+    (trimmedReopenReason.length < 10 || trimmedReopenReason.length > 500);
+
   const handleReopen = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTicketId) return;
+
+    if (isReopenReasonInvalid) {
+      setReopenError('Reason must be between 10 and 500 characters when provided.');
+      return;
+    }
+
     setIsReopening(true);
     setReopenError(null);
 
     try {
-      await reopenAdminSupportTicket(selectedTicketId, {
-        reason: reopenReason.trim() || undefined,
-      });
+      await reopenAdminSupportTicket(
+        selectedTicketId,
+        trimmedReopenReason ? { reason: trimmedReopenReason } : undefined
+      );
       setIsReopenModalOpen(false);
       setReopenReason('');
 
@@ -554,10 +539,7 @@ export function AdminSupportView({
 
     try {
       const msg = closingMessage.trim();
-      await resolveAdminSupportTicket(
-        selectedTicketId,
-        msg ? { message: msg } : undefined
-      );
+      await resolveAdminSupportTicket(selectedTicketId, msg ? { message: msg } : undefined);
 
       setIsResolveModalOpen(false);
       setClosingMessage('');
@@ -579,14 +561,10 @@ export function AdminSupportView({
     }
   };
 
-  // -------------------------------------------------------------------------
-  // Render Helpers
-  // -------------------------------------------------------------------------
-
   return (
     <div className="space-y-6 font-body">
       {/* Header Tabs & Canned Manager Button */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-subtle pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line pb-4">
         {/* Sub-Tabs */}
         <div className="flex items-center gap-2">
           {(
@@ -605,14 +583,14 @@ export function AdminSupportView({
               }}
               className={`px-4 py-2 rounded-pill text-xs font-semibold transition-all inline-flex items-center gap-2 border cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-neutral-x1c211f text-white border-neutral-x1c211f shadow-card'
-                  : 'text-subtle hover:text-main hover:bg-surface-raised border-transparent'
+                  ? 'bg-neutral-900 text-white border-neutral-900 shadow-card'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-subtle border-transparent'
               }`}
             >
               <span>{tab.label}</span>
               <span
                 className={`tabular-nums text-[11px] px-1.5 py-0.2 rounded-full ${
-                  activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-surface-raised text-subtle'
+                  activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink-muted'
                 }`}
               >
                 {tab.count}
@@ -621,14 +599,14 @@ export function AdminSupportView({
           ))}
 
           {/* Breached & Unassigned Quick Chips */}
-          <div className="hidden lg:flex items-center gap-2 ml-4 pl-4 border-l border-neutral-subtle">
+          <div className="hidden lg:flex items-center gap-2 ml-4 pl-4 border-l border-line">
             {counts.breached > 0 && (
-              <span className="px-2.5 py-1 text-xs font-semibold rounded-pill bg-danger-subtle text-danger-strong border border-danger-subtle">
+              <span className="px-2.5 py-1 text-xs font-semibold rounded-pill bg-danger-50 text-danger-700 border border-danger-200">
                 {counts.breached} overdue
               </span>
             )}
             {counts.unassigned > 0 && (
-              <span className="px-2.5 py-1 text-xs font-semibold rounded-pill bg-surface-raised text-subtle border border-neutral-subtle">
+              <span className="px-2.5 py-1 text-xs font-semibold rounded-pill bg-surface-subtle text-ink-muted border border-line">
                 {counts.unassigned} unassigned
               </span>
             )}
@@ -639,7 +617,7 @@ export function AdminSupportView({
         <button
           type="button"
           onClick={() => setIsCannedManagerOpen(true)}
-          className="px-3.5 py-2 bg-surface-raised border border-neutral-subtle rounded-input text-xs font-semibold text-main hover:bg-neutral-subtle shadow-card transition-colors inline-flex items-center gap-2 cursor-pointer self-start md:self-auto"
+          className="px-3.5 py-2 bg-surface-subtle border border-line rounded-input text-xs font-semibold text-ink hover:bg-neutral-100 shadow-card transition-colors inline-flex items-center gap-2 cursor-pointer self-start md:self-auto"
         >
           <MessageSquare className="w-4 h-4 text-brand-600" />
           <span>Manage replies</span>
@@ -647,17 +625,17 @@ export function AdminSupportView({
       </div>
 
       {/* Filters Row */}
-      <div className="bg-surface border border-neutral-subtle rounded-card p-4 shadow-card space-y-3">
+      <div className="bg-surface border border-line rounded-card p-4 shadow-card space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {/* Search Box */}
           <div className="md:col-span-2 relative">
-            <Search className="w-4 h-4 text-muted absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search subject, T-1001, person, workspace..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -665,7 +643,7 @@ export function AdminSupportView({
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as TicketPriority | 'all')}
-            className="px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main"
+            className="px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
           >
             <option value="all">All Priorities</option>
             <option value="P1">P1 - Critical</option>
@@ -678,7 +656,7 @@ export function AdminSupportView({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main"
+            className="px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
           >
             <option value="all">All Categories</option>
             <option value="billing">Billing</option>
@@ -693,7 +671,7 @@ export function AdminSupportView({
           <select
             value={slaFilter}
             onChange={(e) => setSlaFilter(e.target.value as 'all' | 'breached' | 'due_soon')}
-            className="px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main"
+            className="px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
           >
             <option value="all">All SLA States</option>
             <option value="breached">Breached (Overdue)</option>
@@ -707,8 +685,8 @@ export function AdminSupportView({
               onClick={() => setEscalatedOnly(!escalatedOnly)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-pill border transition-colors cursor-pointer ${
                 escalatedOnly
-                  ? 'bg-danger-subtle text-danger-strong border-danger-subtle shadow-card'
-                  : 'text-subtle border-neutral-subtle hover:bg-surface-raised'
+                  ? 'bg-danger-50 text-danger-700 border-danger-200 shadow-card'
+                  : 'text-ink-muted border-line hover:bg-surface-subtle'
               }`}
             >
               Escalated
@@ -718,8 +696,8 @@ export function AdminSupportView({
               onClick={() => setUnassignedOnly(!unassignedOnly)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-pill border transition-colors cursor-pointer ${
                 unassignedOnly
-                  ? 'bg-brand-subtle text-brand-strong border-brand-subtle shadow-card'
-                  : 'text-subtle border-neutral-subtle hover:bg-surface-raised'
+                  ? 'bg-brand-50 text-brand-700 border-brand-200 shadow-card'
+                  : 'text-ink-muted border-line hover:bg-surface-subtle'
               }`}
             >
               Unassigned
@@ -731,12 +709,12 @@ export function AdminSupportView({
       {/* Main Split Layout: Tickets List (Left) + Thread Pane (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Tickets List */}
-        <div className="lg:col-span-5 bg-surface border border-neutral-subtle rounded-card shadow-card overflow-hidden">
-          <div className="px-4 py-3 border-b border-neutral-subtle bg-surface-raised flex items-center justify-between">
-            <h4 className="text-xs font-bold text-main uppercase tracking-wider">
+        <div className="lg:col-span-5 bg-surface border border-line rounded-card shadow-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-line bg-surface-subtle flex items-center justify-between">
+            <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
               {activeTab} Tickets
             </h4>
-            <span className="text-xs text-subtle font-medium tabular-nums">
+            <span className="text-xs text-ink-muted font-medium tabular-nums">
               {tickets.length} loaded
             </span>
           </div>
@@ -744,30 +722,29 @@ export function AdminSupportView({
           {loadingList ? (
             <div className="p-8 text-center space-y-2">
               <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs text-subtle">Loading tickets...</p>
+              <p className="text-xs text-ink-muted">Loading tickets...</p>
             </div>
           ) : listError ? (
             <div className="p-6 text-center space-y-2">
-              <AlertCircle className="w-6 h-6 text-danger-strong mx-auto" />
-              <p className="text-xs font-medium text-main">{listError}</p>
+              <AlertCircle className="w-6 h-6 text-danger-700 mx-auto" />
+              <p className="text-xs font-medium text-ink">{listError}</p>
               <button
                 type="button"
                 onClick={() => void fetchTickets(true)}
-                className="px-3 py-1 bg-surface-raised border border-neutral-subtle rounded-input text-xs font-medium text-main hover:bg-neutral-subtle cursor-pointer"
+                className="px-3 py-1 bg-surface-subtle border border-line rounded-input text-xs font-medium text-ink hover:bg-neutral-100 cursor-pointer"
               >
                 Retry
               </button>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="p-8 text-center text-xs text-subtle">
+            <div className="p-8 text-center text-xs text-ink-muted">
               Nothing matches that search.
             </div>
           ) : (
-            <div className="divide-y divide-neutral-subtle max-h-[700px] overflow-y-auto">
+            <div className="divide-y divide-line max-h-[700px] overflow-y-auto">
               {tickets.map((t) => {
                 const isSelected = t.id === selectedTicketId;
                 const founderDisplayName = t.founder?.name || t.founder?.email || 'Unknown founder';
-                const isEscalated = t.escalated ?? t.is_escalated ?? false;
 
                 return (
                   <div
@@ -775,18 +752,18 @@ export function AdminSupportView({
                     onClick={() => setSelectedTicketId(t.id)}
                     className={`p-4 transition-colors cursor-pointer space-y-2 ${
                       isSelected
-                        ? 'bg-brand-subtle/30 border-l-4 border-l-brand-600'
-                        : 'hover:bg-surface-raised'
+                        ? 'bg-brand-50 border-l-4 border-l-brand-600'
+                        : 'hover:bg-surface-subtle'
                     }`}
                   >
                     {/* Top Row: Number, Priority, Escalated, SLA */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="tabular-nums font-bold text-xs text-subtle bg-surface-raised px-1.5 py-0.5 rounded-[4px] border border-neutral-subtle">
+                        <span className="tabular-nums font-bold text-xs text-ink-muted bg-surface-subtle px-1.5 py-0.5 rounded-[4px] border border-line">
                           {t.number}
                         </span>
                         {renderPriorityBadge(t.priority)}
-                        {isEscalated && (
+                        {t.escalated && (
                           <span className="px-1.5 py-0.2 text-[10px] font-bold uppercase rounded-pill bg-danger text-white">
                             Escalated
                           </span>
@@ -796,18 +773,20 @@ export function AdminSupportView({
                     </div>
 
                     {/* Subject */}
-                    <h5 className="text-sm font-semibold text-main line-clamp-1">{t.subject}</h5>
+                    <h5 className="text-sm font-semibold text-ink line-clamp-1">{t.subject}</h5>
 
                     {/* Details: Founder, Workspace, Assignee, Age */}
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-subtle">
-                      <span className="font-medium text-main">{founderDisplayName}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                      <span className="font-medium text-ink">{founderDisplayName}</span>
                       <span>•</span>
-                      <span>{t.workspace?.name} ({t.workspace?.plan_key})</span>
+                      <span>
+                        {t.workspace.name} ({t.workspace.plan_key})
+                      </span>
                       <span>•</span>
-                      <span className="text-muted">{formatAge(t.created_at)}</span>
+                      <span className="text-ink-subtle">{formatAge(t.created_at)}</span>
                     </div>
 
-                    <div className="text-[11px] text-muted flex items-center gap-1">
+                    <div className="text-[11px] text-ink-subtle flex items-center gap-1">
                       <User className="w-3 h-3" />
                       <span>{t.assignee?.name || 'Unassigned'}</span>
                     </div>
@@ -819,12 +798,12 @@ export function AdminSupportView({
 
           {/* Load More Button */}
           {nextCursor && !loadingList && (
-            <div className="p-3 border-t border-neutral-subtle text-center bg-surface-raised">
+            <div className="p-3 border-t border-line text-center bg-surface-subtle">
               <button
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void fetchTickets(false, nextCursor)}
-                className="px-3.5 py-1.5 bg-surface border border-neutral-subtle rounded-input text-xs font-semibold text-main hover:bg-neutral-subtle shadow-card transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-1.5 bg-surface border border-line rounded-input text-xs font-semibold text-ink hover:bg-neutral-100 shadow-card transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loadingMore ? 'Loading...' : 'Load more'}
               </button>
@@ -833,25 +812,25 @@ export function AdminSupportView({
         </div>
 
         {/* Right Column: Thread Pane */}
-        <div className="lg:col-span-7 bg-surface border border-neutral-subtle rounded-card shadow-card overflow-hidden">
+        <div className="lg:col-span-7 bg-surface border border-line rounded-card shadow-card overflow-hidden">
           {!selectedTicketId ? (
-            <div className="p-12 text-center text-xs text-subtle space-y-2">
-              <LifeBuoy className="w-8 h-8 text-muted mx-auto" />
+            <div className="p-12 text-center text-xs text-ink-muted space-y-2">
+              <LifeBuoy className="w-8 h-8 text-ink-subtle mx-auto" />
               <p>Select a ticket from the list to view conversation and take action.</p>
             </div>
           ) : loadingDetail ? (
             <div className="p-12 text-center space-y-2">
               <div className="w-7 h-7 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs text-subtle">Loading ticket thread...</p>
+              <p className="text-xs text-ink-muted">Loading ticket thread...</p>
             </div>
           ) : detailError || !ticketDetail ? (
             <div className="p-8 text-center space-y-3">
-              <AlertCircle className="w-8 h-8 text-danger-strong mx-auto" />
-              <p className="text-sm font-semibold text-main">{detailError || 'Ticket not found.'}</p>
+              <AlertCircle className="w-8 h-8 text-danger-700 mx-auto" />
+              <p className="text-sm font-semibold text-ink">{detailError || 'Ticket not found.'}</p>
               <button
                 type="button"
                 onClick={() => void fetchDetail(selectedTicketId)}
-                className="px-3.5 py-1.5 bg-surface-raised border border-neutral-subtle rounded-input text-xs font-medium text-main hover:bg-neutral-subtle cursor-pointer"
+                className="px-3.5 py-1.5 bg-surface-subtle border border-line rounded-input text-xs font-medium text-ink hover:bg-neutral-100 cursor-pointer"
               >
                 Retry
               </button>
@@ -859,42 +838,40 @@ export function AdminSupportView({
           ) : (
             <div className="flex flex-col h-full">
               {/* Thread Header */}
-              <div className="p-5 border-b border-neutral-subtle bg-surface-raised space-y-4">
+              <div className="p-5 border-b border-line bg-surface-subtle space-y-4">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="tabular-nums font-bold text-xs bg-surface px-2 py-0.5 rounded-[4px] border border-neutral-subtle text-subtle">
-                        {ticketDetail.number || ticketDetail.ticket?.number}
+                      <span className="tabular-nums font-bold text-xs bg-surface px-2 py-0.5 rounded-[4px] border border-line text-ink-muted">
+                        {ticketDetail.number}
                       </span>
-                      <span className="text-xs text-subtle font-medium capitalize">
-                        {ticketDetail.category || ticketDetail.ticket?.category}
+                      <span className="text-xs text-ink-muted font-medium capitalize">
+                        {ticketDetail.category}
                       </span>
-                      {(ticketDetail.escalated || ticketDetail.is_escalated || ticketDetail.ticket?.escalated || ticketDetail.ticket?.is_escalated) && (
+                      {ticketDetail.escalated && (
                         <span className="px-2 py-0.5 text-xs font-bold uppercase rounded-pill bg-danger text-white">
                           Escalated
                         </span>
                       )}
                     </div>
-                    <h3 className="text-base font-bold text-main">{ticketDetail.subject || ticketDetail.ticket?.subject}</h3>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-subtle pt-0.5">
-                      <span className="font-semibold text-main">
-                        {ticketDetail.founder?.name || ticketDetail.founder?.email || ticketDetail.ticket?.founder?.name || ticketDetail.ticket?.founder?.email || 'Unknown founder'}
+                    <h3 className="text-base font-bold text-ink">{ticketDetail.subject}</h3>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted pt-0.5">
+                      <span className="font-semibold text-ink">
+                        {ticketDetail.founder?.name || ticketDetail.founder?.email || 'Unknown founder'}
                       </span>
-                      {(ticketDetail.founder?.email || ticketDetail.ticket?.founder?.email) && (
-                        <span>({ticketDetail.founder?.email || ticketDetail.ticket?.founder?.email})</span>
-                      )}
+                      {ticketDetail.founder?.email && <span>({ticketDetail.founder.email})</span>}
                       <span>•</span>
                       <span>
-                        {(ticketDetail.workspace?.name || ticketDetail.ticket?.workspace?.name)} · {(ticketDetail.workspace?.plan_key || ticketDetail.ticket?.workspace?.plan_key)}
+                        {ticketDetail.workspace.name} · {ticketDetail.workspace.plan_key}
                       </span>
                     </div>
                   </div>
 
                   {/* Actions Toolbar */}
                   <div className="flex items-center gap-2 shrink-0">
-                    {(ticketDetail.status || ticketDetail.ticket?.status) !== 'resolved' ? (
+                    {ticketDetail.status !== 'resolved' ? (
                       <>
-                        {!(ticketDetail.escalated || ticketDetail.is_escalated || ticketDetail.ticket?.escalated || ticketDetail.ticket?.is_escalated) && (
+                        {!ticketDetail.escalated && (
                           <button
                             type="button"
                             onClick={() => {
@@ -902,7 +879,7 @@ export function AdminSupportView({
                               setEscalateReason('');
                               setEscalateError(null);
                             }}
-                            className="px-3 py-1.5 bg-danger-subtle text-danger-strong border border-danger-subtle rounded-input text-xs font-semibold hover:bg-danger-subtle/80 shadow-card transition-colors cursor-pointer"
+                            className="px-3 py-1.5 bg-danger-50 text-danger-700 border border-danger-200 rounded-input text-xs font-semibold hover:bg-danger-100 shadow-card transition-colors cursor-pointer"
                           >
                             Escalate
                           </button>
@@ -927,7 +904,7 @@ export function AdminSupportView({
                           setReopenReason('');
                           setReopenError(null);
                         }}
-                        className="px-3.5 py-1.5 bg-surface border border-neutral-subtle rounded-input text-xs font-semibold text-main hover:bg-neutral-subtle shadow-card transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 bg-surface border border-line rounded-input text-xs font-semibold text-ink hover:bg-neutral-100 shadow-card transition-colors cursor-pointer"
                       >
                         Reopen ticket
                       </button>
@@ -936,13 +913,13 @@ export function AdminSupportView({
                 </div>
 
                 {/* Priority & Assignee Selects */}
-                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-neutral-subtle text-xs">
+                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-line text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="text-subtle font-medium">Priority:</span>
+                    <span className="text-ink-muted font-medium">Priority:</span>
                     <select
-                      value={ticketDetail.priority || ticketDetail.ticket?.priority}
+                      value={ticketDetail.priority}
                       onChange={(e) => void handlePriorityChange(e.target.value as TicketPriority)}
-                      className="px-2.5 py-1 text-xs bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main font-semibold"
+                      className="px-2.5 py-1 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink font-semibold"
                     >
                       <option value="P1">P1 - Critical</option>
                       <option value="P2">P2 - High</option>
@@ -952,11 +929,11 @@ export function AdminSupportView({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-subtle font-medium">Assignee:</span>
+                    <span className="text-ink-muted font-medium">Assignee:</span>
                     <select
-                      value={(ticketDetail.assignee || ticketDetail.ticket?.assignee)?.id || ''}
+                      value={ticketDetail.assignee?.id || ''}
                       onChange={(e) => void handleAssignTicket(e.target.value || null)}
-                      className="px-2.5 py-1 text-xs bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main"
+                      className="px-2.5 py-1 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
                     >
                       <option value="">Unassigned</option>
                       {assignees.map((a) => (
@@ -965,8 +942,7 @@ export function AdminSupportView({
                         </option>
                       ))}
                     </select>
-                    {(!(ticketDetail.assignee || ticketDetail.ticket?.assignee) ||
-                      (ticketDetail.assignee || ticketDetail.ticket?.assignee)?.id !== adminMe.user_id) && (
+                    {(!ticketDetail.assignee || ticketDetail.assignee.id !== adminMe.user_id) && (
                       <button
                         type="button"
                         onClick={() => void handleAssignTicket(adminMe.user_id)}
@@ -979,32 +955,32 @@ export function AdminSupportView({
                 </div>
 
                 {/* Escalation Reason Banner (if escalated) */}
-                {(ticketDetail.escalated || ticketDetail.is_escalated || ticketDetail.ticket?.escalated || ticketDetail.ticket?.is_escalated) && (
-                  <div className="p-3 bg-danger-subtle/40 border border-danger-subtle rounded-input text-xs space-y-1">
-                    <div className="flex items-center gap-1.5 text-danger-strong font-bold">
+                {ticketDetail.escalated && (
+                  <div className="p-3 bg-danger-50 border border-danger-200 rounded-input text-xs space-y-1">
+                    <div className="flex items-center gap-1.5 text-danger-700 font-bold">
                       <ShieldAlert className="w-4 h-4" />
                       <span>Ticket Escalated to P1</span>
                     </div>
-                    <p className="text-main leading-relaxed">
-                      {ticketDetail.escalation_reason || ticketDetail.ticket?.escalation_reason || 'Escalated by staff member.'}
+                    <p className="text-ink leading-relaxed">
+                      {ticketDetail.escalation_reason || 'Escalated by staff member.'}
                     </p>
                   </div>
                 )}
               </div>
 
               {/* Thread Tabs: Conversation vs Internal notes */}
-              <div className="flex items-center gap-4 px-6 border-b border-neutral-subtle bg-surface">
+              <div className="flex items-center gap-4 px-6 border-b border-line bg-surface">
                 <button
                   type="button"
                   onClick={() => setThreadTab('conversation')}
                   className={`py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
                     threadTab === 'conversation'
                       ? 'border-brand-600 text-brand-600'
-                      : 'border-transparent text-subtle hover:text-main'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`}
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Conversation ({(ticketDetail.messages || []).length})</span>
+                  <span>Conversation ({ticketDetail.messages.length})</span>
                 </button>
                 <button
                   type="button"
@@ -1012,12 +988,12 @@ export function AdminSupportView({
                   className={`py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
                     threadTab === 'notes'
                       ? 'border-brand-600 text-brand-600'
-                      : 'border-transparent text-subtle hover:text-main'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>Internal notes ({(ticketDetail.notes || []).length})</span>
-                  <span className="text-[10px] bg-warning-subtle text-warning-strong px-1.5 py-0.2 rounded-full font-bold ml-1">
+                  <span>Internal notes ({ticketDetail.notes.length})</span>
+                  <span className="text-[10px] bg-warning-50 text-warning-700 px-1.5 py-0.2 rounded-full font-bold ml-1">
                     Staff only
                   </span>
                 </button>
@@ -1026,14 +1002,14 @@ export function AdminSupportView({
               {/* Thread Messages Body */}
               <div className="p-6 overflow-y-auto space-y-4 max-h-[480px]">
                 {threadTab === 'conversation' ? (
-                  (ticketDetail.messages || []).length === 0 ? (
-                    <p className="text-xs text-subtle text-center py-8">No messages yet.</p>
+                  ticketDetail.messages.length === 0 ? (
+                    <p className="text-xs text-ink-muted text-center py-8">No messages yet.</p>
                   ) : (
-                    (ticketDetail.messages || []).map((m) => {
-                      const isFounder = m.author_kind === 'founder' || m.author_type === 'founder';
+                    ticketDetail.messages.map((m) => {
+                      const isFounder = m.author_kind === 'founder';
                       const authorName = isFounder
-                        ? (m.author?.name || m.author_name || 'Founder')
-                        : 'Cofoundaz Support';
+                        ? m.author.name || m.author.email
+                        : m.author.name || 'Cofoundaz Support';
 
                       return (
                         <div
@@ -1041,16 +1017,14 @@ export function AdminSupportView({
                           className={`flex flex-col ${isFounder ? 'items-start' : 'items-end'}`}
                         >
                           <div className="flex items-center gap-2 mb-1 px-1">
-                            <span className="text-xs font-semibold text-main">
-                              {authorName}
-                            </span>
-                            <span className="text-[11px] text-muted">{formatAge(m.created_at)}</span>
+                            <span className="text-xs font-semibold text-ink">{authorName}</span>
+                            <span className="text-[11px] text-ink-subtle">{formatAge(m.created_at)}</span>
                           </div>
                           <div
                             className={`max-w-lg p-3.5 rounded-card text-xs leading-relaxed whitespace-pre-wrap ${
                               isFounder
-                                ? 'bg-surface-raised text-main border border-neutral-subtle shadow-card'
-                                : 'bg-brand-subtle text-main border border-brand-subtle shadow-card'
+                                ? 'bg-surface-subtle text-ink border border-line shadow-card'
+                                : 'bg-brand-50 text-ink border border-brand-200 shadow-card'
                             }`}
                           >
                             {m.body}
@@ -1059,37 +1033,37 @@ export function AdminSupportView({
                       );
                     })
                   )
-                ) : (ticketDetail.notes || []).length === 0 ? (
-                  <div className="text-center py-8 text-xs text-subtle space-y-1">
-                    <Lock className="w-5 h-5 text-muted mx-auto" />
+                ) : ticketDetail.notes.length === 0 ? (
+                  <div className="text-center py-8 text-xs text-ink-muted space-y-1">
+                    <Lock className="w-5 h-5 text-ink-subtle mx-auto" />
                     <p>No internal notes added yet.</p>
                   </div>
                 ) : (
-                  (ticketDetail.notes || []).map((n) => (
+                  ticketDetail.notes.map((n) => (
                     <div
                       key={n.id}
-                      className="p-3.5 bg-warning-subtle/20 border border-warning-subtle rounded-card space-y-1 text-xs"
+                      className="p-3.5 bg-warning-50 border border-warning-100 rounded-card space-y-1 text-xs"
                     >
-                      <div className="flex items-center justify-between text-subtle">
-                        <span className="font-semibold text-warning-strong">
-                          {n.author?.name || n.author_name || 'Staff'} (Staff Note)
+                      <div className="flex items-center justify-between text-ink-muted">
+                        <span className="font-semibold text-warning-700">
+                          {n.author.name || n.author.email} (Staff Note)
                         </span>
-                        <span className="text-[11px] text-muted">{formatAge(n.created_at)}</span>
+                        <span className="text-[11px] text-ink-subtle">{formatAge(n.created_at)}</span>
                       </div>
-                      <p className="text-main whitespace-pre-wrap leading-relaxed">{n.body}</p>
+                      <p className="text-ink whitespace-pre-wrap leading-relaxed">{n.body}</p>
                     </div>
                   ))
                 )}
               </div>
 
               {/* Reply or Add Note Bottom Area */}
-              <div className="p-5 border-t border-neutral-subtle bg-surface-raised">
+              <div className="p-5 border-t border-line bg-surface-subtle">
                 {threadTab === 'conversation' ? (
                   <form onSubmit={handleSendReply} className="space-y-3">
                     {replyError && (
                       <div
                         role="alert"
-                        className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2"
+                        className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
                       >
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{replyError}</span>
@@ -1098,15 +1072,15 @@ export function AdminSupportView({
 
                     {/* Canned Picker */}
                     <div className="flex items-center justify-between text-xs">
-                      <label htmlFor="admin-reply-box" className="font-semibold text-main">
+                      <label htmlFor="admin-reply-box" className="font-semibold text-ink">
                         Reply to Founder
                       </label>
                       <div className="flex items-center gap-2">
-                        <span className="text-subtle">Insert reply:</span>
+                        <span className="text-ink-muted">Insert reply:</span>
                         <select
                           onChange={handleSelectCanned}
                           defaultValue=""
-                          className="px-2 py-1 text-xs bg-surface border border-neutral-subtle rounded-input text-main"
+                          className="px-2 py-1 text-xs bg-surface border border-line rounded-input text-ink"
                         >
                           <option value="" disabled>
                             Select canned response...
@@ -1127,12 +1101,12 @@ export function AdminSupportView({
                       onChange={(e) => setReplyText(e.target.value)}
                       disabled={isReplying}
                       placeholder="Type reply to founder..."
-                      className="w-full px-3 py-2 text-xs bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                      className="w-full px-3 py-2 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
                     />
 
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted">
-                        Sends an email to {ticketDetail.founder?.email || ticketDetail.ticket?.founder?.email}
+                      <span className="text-ink-subtle">
+                        Sends an email to {ticketDetail.founder?.email}
                       </span>
                       <button
                         type="submit"
@@ -1159,7 +1133,7 @@ export function AdminSupportView({
                     {noteError && (
                       <div
                         role="alert"
-                        className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2"
+                        className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
                       >
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{noteError}</span>
@@ -1167,11 +1141,11 @@ export function AdminSupportView({
                     )}
 
                     <div className="flex items-center justify-between text-xs">
-                      <label htmlFor="admin-note-box" className="font-semibold text-main">
+                      <label htmlFor="admin-note-box" className="font-semibold text-ink">
                         Add Internal Staff Note
                       </label>
-                      <span className="text-warning-strong font-medium">
-                        Only staff see this — never emailed
+                      <span className="text-warning-700 font-medium">
+                        Only staff see this, never emailed
                       </span>
                     </div>
 
@@ -1182,14 +1156,14 @@ export function AdminSupportView({
                       onChange={(e) => setNoteText(e.target.value)}
                       disabled={isAddingNote}
                       placeholder="Internal notes visible to staff only..."
-                      className="w-full px-3 py-2 text-xs bg-surface border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                      className="w-full px-3 py-2 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
                     />
 
                     <div className="flex justify-end">
                       <button
                         type="submit"
                         disabled={isAddingNote || noteText.trim().length === 0}
-                        className="px-4 py-2 bg-neutral-x1c211f text-white rounded-input text-xs font-semibold hover:bg-neutral-x181c1a shadow-card disabled:opacity-50 transition-all cursor-pointer"
+                        className="px-4 py-2 bg-neutral-900 text-white rounded-input text-xs font-semibold hover:bg-neutral-800 shadow-card disabled:opacity-50 transition-all cursor-pointer"
                       >
                         {isAddingNote ? 'Saving note...' : 'Save internal note'}
                       </button>
@@ -1210,41 +1184,44 @@ export function AdminSupportView({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
-            className="w-full max-w-md bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden"
+            className="w-full max-w-md bg-surface border border-line rounded-modal shadow-raised overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised">
-              <div className="flex items-center gap-2 text-danger-strong">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle">
+              <div className="flex items-center gap-2 text-danger-700">
                 <ShieldAlert className="w-5 h-5" />
-                <h4 className="text-base font-bold text-main">Escalate Ticket</h4>
+                <h4 className="text-base font-bold text-ink">Escalate Ticket</h4>
               </div>
               <button
                 type="button"
                 onClick={() => setIsEscalateModalOpen(false)}
-                className="text-subtle hover:text-main p-1 cursor-pointer"
+                className="text-ink-muted hover:text-ink p-1 cursor-pointer"
+                aria-label="Close escalate modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleEscalate} className="p-6 space-y-4">
-              <div className="p-3 bg-danger-subtle/30 border border-danger-subtle rounded-input text-xs font-medium text-danger-strong">
+              <div className="p-3 bg-danger-50 border border-danger-200 rounded-input text-xs font-medium text-danger-700">
                 Escalating sets the ticket to P1 and cannot be undone here.
               </div>
 
               {escalateError && (
-                <div className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2">
+                <div className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{escalateError}</span>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-subtle">
-                  <label htmlFor="escalate-reason-input" className="font-medium text-main">
-                    Reason <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="escalate-reason-input" className="font-medium text-ink">
+                    Reason <span className="text-danger-700">*</span>
                   </label>
-                  <span className="tabular-nums text-muted">{escalateReason.length} / 500 (min 10)</span>
+                  <span className="tabular-nums text-ink-subtle">
+                    {escalateReason.trim().length} / 500 (min 10)
+                  </span>
                 </div>
                 <textarea
                   id="escalate-reason-input"
@@ -1253,23 +1230,27 @@ export function AdminSupportView({
                   onChange={(e) => setEscalateReason(e.target.value)}
                   disabled={isEscalating}
                   placeholder="Explain why this ticket is being escalated (10-500 chars)..."
-                  className="w-full px-3 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                  className="w-full px-3 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-subtle">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsEscalateModalOpen(false)}
                   disabled={isEscalating}
-                  className="px-3.5 py-1.5 text-xs font-medium text-subtle hover:text-main cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isEscalating || escalateReason.trim().length < 10}
-                  className="px-4 py-1.5 bg-danger text-white text-xs font-semibold rounded-input hover:bg-danger-hover shadow-card disabled:opacity-50 cursor-pointer"
+                  disabled={
+                    isEscalating ||
+                    escalateReason.trim().length < 10 ||
+                    escalateReason.trim().length > 500
+                  }
+                  className="px-4 py-1.5 bg-danger text-white text-xs font-semibold rounded-input hover:bg-danger-700 shadow-card disabled:opacity-50 cursor-pointer"
                 >
                   {isEscalating ? 'Escalating...' : 'Confirm escalate'}
                 </button>
@@ -1287,39 +1268,40 @@ export function AdminSupportView({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
-            className="w-full max-w-md bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden"
+            className="w-full max-w-md bg-surface border border-line rounded-modal shadow-raised overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised">
-              <div className="flex items-center gap-2 text-main">
-                <CheckCircle2 className="w-5 h-5 text-success-strong" />
-                <h4 className="text-base font-bold text-main">
-                  Resolve Ticket {ticketDetail?.number || ticketDetail?.ticket?.number || ''}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle">
+              <div className="flex items-center gap-2 text-ink">
+                <CheckCircle2 className="w-5 h-5 text-success-700" />
+                <h4 className="text-base font-bold text-ink">
+                  Resolve Ticket {ticketDetail?.number || ''}
                 </h4>
               </div>
               <button
                 type="button"
                 onClick={() => setIsResolveModalOpen(false)}
-                className="text-subtle hover:text-main p-1 cursor-pointer"
+                className="text-ink-muted hover:text-ink p-1 cursor-pointer"
+                aria-label="Close resolve modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleConfirmResolve} className="p-6 space-y-4">
-              <p className="text-xs text-subtle leading-relaxed">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 This sends the founder a closing email.
               </p>
 
               {resolveError && (
-                <div className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2">
+                <div className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{resolveError}</span>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="resolve-message-input" className="text-xs font-medium text-subtle">
+                <label htmlFor="resolve-message-input" className="text-xs font-medium text-ink-muted">
                   Closing message (optional)
                 </label>
                 <textarea
@@ -1329,16 +1311,16 @@ export function AdminSupportView({
                   onChange={(e) => setClosingMessage(e.target.value)}
                   disabled={isResolving}
                   placeholder="Optional closing message sent to founder..."
-                  className="w-full px-3 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                  className="w-full px-3 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-subtle">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsResolveModalOpen(false)}
                   disabled={isResolving}
-                  className="px-3.5 py-1.5 text-xs font-medium text-subtle hover:text-main cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1363,15 +1345,16 @@ export function AdminSupportView({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
-            className="w-full max-w-md bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden"
+            className="w-full max-w-md bg-surface border border-line rounded-modal shadow-raised overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised">
-              <h4 className="text-base font-bold text-main">Reopen Ticket</h4>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle">
+              <h4 className="text-base font-bold text-ink">Reopen Ticket</h4>
               <button
                 type="button"
                 onClick={() => setIsReopenModalOpen(false)}
-                className="text-subtle hover:text-main p-1 cursor-pointer"
+                className="text-ink-muted hover:text-ink p-1 cursor-pointer"
+                aria-label="Close reopen modal"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1379,39 +1362,59 @@ export function AdminSupportView({
 
             <form onSubmit={handleReopen} className="p-6 space-y-4">
               {reopenError && (
-                <div className="p-2.5 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input flex items-center gap-2">
+                <div
+                  role="alert"
+                  className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2"
+                >
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{reopenError}</span>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="reopen-reason-input" className="text-xs font-medium text-subtle">
-                  Reason (optional)
-                </label>
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <label htmlFor="reopen-reason-input" className="font-medium text-ink">
+                    Reason (optional)
+                  </label>
+                  <span
+                    className={`tabular-nums ${
+                      isReopenReasonInvalid ? 'text-danger-700 font-semibold' : 'text-ink-subtle'
+                    }`}
+                  >
+                    {trimmedReopenReason.length} / 500 (10-500 chars if provided)
+                  </span>
+                </div>
                 <textarea
                   id="reopen-reason-input"
                   rows={3}
                   value={reopenReason}
-                  onChange={(e) => setReopenReason(e.target.value)}
+                  onChange={(e) => {
+                    setReopenReason(e.target.value);
+                    if (reopenError) setReopenError(null);
+                  }}
                   disabled={isReopening}
-                  placeholder="Optional reason for reopening..."
-                  className="w-full px-3 py-2 text-sm bg-surface-raised border border-neutral-subtle rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-main placeholder:text-muted resize-none"
+                  placeholder="Optional reason for reopening (10-500 chars if provided)..."
+                  className="w-full px-3 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
                 />
+                {isReopenReasonInvalid && (
+                  <p className="text-xs text-danger-700">
+                    Reason must be between 10 and 500 characters when provided.
+                  </p>
+                )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-subtle">
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsReopenModalOpen(false)}
                   disabled={isReopening}
-                  className="px-3.5 py-1.5 text-xs font-medium text-subtle hover:text-main cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={isReopening}
+                  disabled={isReopening || isReopenReasonInvalid}
                   className="px-4 py-1.5 bg-brand-600 text-white text-xs font-semibold rounded-input hover:bg-brand-hover shadow-card disabled:opacity-50 cursor-pointer"
                 >
                   {isReopening ? 'Reopening...' : 'Confirm reopen'}
