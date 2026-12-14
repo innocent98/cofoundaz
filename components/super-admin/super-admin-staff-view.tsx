@@ -226,7 +226,12 @@ export function SuperAdminStaffView({ currentStaff, onAccessLost }: SuperAdminSt
         </div>
         <button
           type="button"
-          onClick={() => setIsAddModalOpen(true)}
+          onClick={() => {
+            setAddEmail('');
+            setAddRole('admin');
+            setAddScopes(['support']);
+            setIsAddModalOpen(true);
+          }}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-strong text-surface rounded-input text-xs font-medium hover:bg-brand-600 transition-colors"
         >
           <UserPlus className="w-4 h-4" />

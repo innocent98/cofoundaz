@@ -167,6 +167,20 @@ describe('SuperAdminPortal (/super-admin)', { timeout: 25000 }, () => {
       fillDialog();
       expect(screen.getByRole('button', { name: 'Add Staff' })).toBeDisabled();
     });
+
+    it('add: reopening after Cancel starts clean (empty email, Support scope back on)', async () => {
+      await openAsSuperAdmin();
+      goTab('Staff access');
+      fireEvent.click(await screen.findByRole('button', { name: /Add staff member/ }));
+      fireEvent.change(screen.getByLabelText(/Account email/), { target: { value: 'draft@example.com' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Support' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: /Add staff member/ }));
+      expect((screen.getByLabelText(/Account email/) as HTMLInputElement).value).toBe('');
+      fireEvent.change(screen.getByLabelText(/Account email/), { target: { value: 'new@example.com' } });
+      fillDialog();
+      expect(screen.getByRole('button', { name: 'Add Staff' })).toBeEnabled();
+    });
   });
 
   describe('feature flags', () => {
