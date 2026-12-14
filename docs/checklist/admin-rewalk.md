@@ -1,5 +1,70 @@
 # Admin Portal + Super Admin: every-control re-walk of the merged FE
 
+## 2026-12-14 finish pass: Users, Reports and the founder Report action (supersedes #277)
+
+Built on the merged Tickets finish (#289). #277's own copies of the shell and dialog were dropped; the Reports tab was re-wired into the Portal
+shell (moderation scope only). #277's duplicate `lib/api/admin-users.ts` was dropped (the Portal PR's `lib/api/admin.ts` already has the
+users and workspaces calls). The founder Report action that #264 shipped and FE #267 reverted was restored (D11) and finished.
+
+| Finding | Fix |
+|---|---|
+| 277-1 / D11 founders had no way to report | `ReportDialog` + Report on AI replies and comments restored from #264; AI replies on `/ai`, the drawer and the idea coach read `GET /reports/mine` (`useReportedAiMessages`) so "Reported" survives a reload |
+| 277-2 workspace name blank in the profile | fixed in the Portal PR (`name`, not `workspace_name`) |
+| 277-3 moderators offered Restore on an escalated-then-removed report (API 403 `SUPER_ADMIN_ONLY`) | Restore only when the report never escalated, or for a Super Admin |
+| 277-4 revoked moderator stayed on the console | `AdminReportsView` takes `onPotentialRevoke`; every catch calls it |
+| 277-6 counts went stale | counts refetch on every tab switch |
+| 277-7 unbounded search | `maxLength` 120 |
+| 277-8 no feedback after a decision | success notices (`role=status`) for Dismiss/Escalate/Remove/Restore |
+| 277-9 409 read as one thing; stale detail | branch on `ALREADY_ESCALATED` / `REPORT_CLOSED`; request-id guards on list and detail |
+| 277-10 types and classes | types match the captures (`note`, `author`, `escalated_at`, staff `email`); `py-0.2` (not a class) replaced |
+| 277-11 hand-written mocks | tests use `test/fixtures/admin/admin_reports/*` (verbatim captures) |
+| bug found while testing | `myReports()` returned `[]` for the real `GET /reports/mine` body (`{data:{reports:[...]}}`); it now unwraps it |
+
+### Every-control walk: `fix/admin-users-fe-finish`
+
+Scratch stack: API at develop (0114) + this branch, throwaway accounts. Walked as moderation admin, content/support admins, Super Admin, founder, team member, mentor, signed out, at 1440 and 375. Stateful steps ran at 1440; 375 is read-only plus layout.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| D11-a | Founder | AI reply shows a Report control | 1440 | PASS |  |
+| D11-b | Founder | "Something else" with no note keeps Submit disabled | 1440 | PASS |  |
+| D11-c | Founder | submitting marks the reply "Reported" | 1440 | PASS |  |
+| D11-d | Founder | "Reported" survives a reload (GET /reports/mine) | 1440 + 375 | PASS |  |
+| D11-e | Founder | no console errors on the AI page | 1440 | PASS |  |
+| R1 | Admin(moderation) | Reports tab exists and lists open reports with counts | 1440 | PASS |  |
+| R2 | Admin(moderation) | detail shows the snippet as plain text (HTML not rendered) | 1440 | PASS |  |
+| R3 | Admin(moderation) | author shown by name only, no author email anywhere | 1440 | PASS |  |
+| R3b | Admin(moderation) | reporter email shown (brief: staff see the reporter) | 1440 | PASS |  |
+| R4 | Admin(moderation) | search box has maxLength 120 | 1440 | PASS |  |
+| R5 | Admin(moderation) | search narrows the list | 1440 | PASS |  |
+| R5b | Admin(moderation) | search "cheap followers" leaves 1 row | 1440 | PASS |  |
+| R6 | Admin(moderation) | reason filter Spam leaves 1 row | 1440 | PASS |  |
+| R7 | Admin(moderation) | Dismiss: 9-character reason keeps Confirm disabled | 1440 | PASS |  |
+| R8 | Admin(moderation) | Dismiss → success notice, counts update (Open 2, Closed 1) | 1440 | PASS |  |
+| R9 | Admin(moderation) | Escalate → notice, Escalated 1 | 1440 | PASS |  |
+| R10 | Admin(moderation) | escalated report: "Waiting for a Super Admin", no Dismiss/Remove/Restore | 1440 | PASS |  |
+| R11 | Admin(moderation) | Remove with a wrong code → STEP_UP_INVALID message, dialog stays | 1440 | PASS |  |
+| R12 | Admin(moderation) | Remove with a fresh code → notice "Content removed." | 1440 | PASS |  |
+| R13 | Admin(moderation) | Closed tab: removed, never-escalated report offers Restore to a moderator | 1440 | PASS |  |
+| R14 | Admin(moderation) | Restore with TOTP → notice "Content restored." | 1440 | PASS |  |
+| R15 | Super Admin | escalated report shows Remove/Dismiss to a Super Admin | 1440 | PASS |  |
+| R16 | Super Admin | SA removes the escalated item with TOTP | 1440 | PASS |  |
+| R17 | Super Admin | SA is offered Restore on the removed escalated report | 1440 | PASS |  |
+| R18 | Admin(moderation) | moderator is NOT offered Restore on a removed report that went through escalation (277-3) | 1440 | PASS |  |
+| R19 | Admin(content) | no Reports tab for an admin without moderation scope | 1440 | PASS |  |
+| R19 | Admin(support) | no Reports tab for an admin without moderation scope | 1440 | PASS |  |
+| R20 | founder | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R20 | tm | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R20 | mentor | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R21 | Signed out | /admin-portal → /login | 1440 | PASS |  |
+| R22 | Admin(moderation) | Reports list renders, no horizontal overflow | 375 | PASS |  |
+| 277-4 | Admin(moderation, revoked) | revoked mid-session on Reports → next call leaves the console, nothing left on screen | 1440 | PASS |  |
+| R23 | Admin(moderation) | detail pane reachable at 375 with Dismiss/Escalate/Remove | 375 | PASS |  |
+
+**35 of 35 checks PASS** (34 controls).
+
+
+
 ## 2026-12-14 finish pass: Support Tickets (supersedes #276)
 
 Built on the merged Admin Portal finish (#288): #276's own copies of `app/admin-portal/page.tsx` and `components/admin/staff-action-dialog.tsx`

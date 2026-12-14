@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, Loader2, Send, Sparkles, Square } from 'lucid
 import { useWorkspace } from '@/components/workspace-context';
 import { ChatMessage } from '@/components/ai/chat-message';
 import { useIdeaCoach } from '@/hooks/useIdeaCoach';
+import { useReportedAiMessages } from '@/hooks/useReportedAiMessages';
 import { IDEA_AREAS, canEditIdeaBrief, type CoachAllowance, type IdeaAreaKey, type IdeaBrief } from '@/lib/api/idea-brief';
 import { IdeaBriefView } from './idea-brief-view';
 
@@ -61,6 +62,7 @@ function CoachChat({
   onReplySettled: () => void;
 }) {
   const coach = useIdeaCoach({ enabled, onReplySettled });
+  const { reportedIds, markReported } = useReportedAiMessages();
   const [draft, setDraft] = useState('');
   // A chip steers the NEXT message (`focus` on the message body, guide §10.3); it clears once sent.
   const [focus, setFocus] = useState<IdeaAreaKey | null>(initialFocus);
@@ -116,6 +118,8 @@ function CoachChat({
               onFeedback: (id, rating) => void coach.feedback(id, rating),
               onAction: () => undefined,
             }}
+            isReported={reportedIds.has(m.id)}
+            onReportSuccess={() => markReported(m.id)}
           />
         ))}
         <div ref={endRef} />
