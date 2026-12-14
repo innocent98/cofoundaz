@@ -41,18 +41,29 @@ feeds the canvas, Validation assumptions and every chat agent's context.
 ## Plan (mirrors the spec's slices; check off only when merged and verified)
 - [x] D-IDEA-1..8 answered by Adebayo (2026-12-03: all accepted as recommended)
 - [x] **API A (first)** (merged API #261, develop `c9283246`, 2026-12-04): `idea_briefs` + `idea_brief_versions` migration; area registry + floors; seed from onboarding on first read; `GET/PATCH /idea-brief`, versions, restore; role sets `IDEA_BRIEF_READ_ROLES` / `IDEA_BRIEF_WRITE_ROLES`; `idea_brief.updated`; `brief` context section for the 4 agents; `idea_clarity` on dashboard summary + Validation overview; role-matrix tests (7 roles); SOP; live-captured FE guide
-- [ ] **API B:** `idea_coach` agent + prompt `agent.idea_coach@v1`; router exclusion; `POST /idea-brief/coach` + opener; `<brief>` parser (allow-list, caps, never raises) + apply/suggestion rules in the orchestrator's final write; `focus` param; 8-turn history; `POST /idea-brief/recheck` (`idea.brief.assess`); suggestion accept/dismiss; credit allowance per D-IDEA-7; Opus review; SOP; FE guide
-- [ ] **API C:** push to canvas; push to assumptions; stage suggestion accept/dismiss + `idea_brief.all_clear` notification; mission nudge; SOP; FE guide
-- [ ] **FE 1** (after API A): Business Builder "Idea Brief" tab; dashboard card; Validation banner; walk at 1440 + 375
-  (built 2026-12-04 on `feature/idea-brief-fe1`, PR open; walk 41/41 at 1440 + 375, `idea-brief-fe1-walk.md`; SOP `docs/sop/2026-12-04-idea-brief-fe1.md`)
+- [x] **API B** (merged API #263, develop `1a3cd0eb`): `idea_coach` agent + prompt `agent.idea_coach@v1`; router exclusion; `POST /idea-brief/coach` + opener; `<brief>` parser (allow-list, caps, never raises) + apply/suggestion rules in the orchestrator's final write; `focus` param; 8-turn history; `POST /idea-brief/recheck` (`idea.brief.assess`); suggestion accept/dismiss; credit allowance per D-IDEA-7; Opus review; SOP; FE guide
+- [x] **API C** (merged API #264, develop `ebb00e4f`, 2026-12-07): push to canvas; push to assumptions; stage suggestion accept/dismiss + `idea_brief.all_clear` notification; mission nudge; SOP; FE guide
+- [x] **FE 1** (after API A): Business Builder "Idea Brief" tab; dashboard card; Validation banner; walk at 1440 + 375
+  (merged FE #282, develop `fbc65c6`; walk 41/41 at 1440 + 375, `idea-brief-fe1-walk.md`; SOP `docs/sop/2026-12-04-idea-brief-fe1.md`)
   - [x] Idea Brief tab (first BB tab): six areas, Missing/Rough/Clear + hint, "N of 6 clear", per-area inline edit (F + TM), read-only for other roles
   - [x] Assumptions list edit (max 5, risk), versions drawer + preview + confirm-first restore
   - [x] 409 `BRIEF_VERSION_CONFLICT`: keep typed text, block saves, Reload latest
   - [x] Dashboard card from `idea_clarity` (Start vs Open; no link for roles without Business Builder)
   - [x] Validation banner (L6, names unclear areas, 7-day per-user snooze, never blocks)
-  - [ ] Merged to develop + walked on stage
-  - Deferred to FE 2: Re-check button, "Edited since last check", coach suggestions, card "see once", chat source chip link
+  - [x] Merged to develop (FE #282); stage walk folds into the final re-walk below
+  - Deferred to FE 2: Re-check button, "Edited since last check", coach suggestions (all done in FE 2); card "see once" and chat source chip link (still open, see FE 2 follow-ups)
 - [ ] **FE 2** (after API B + C): coach split view (375: Chat / Brief toggle), area chips, suggestions, post-onboarding offer, push buttons, stage prompt; walk
+  (built 2026-12-07 on `feature/idea-coach-fe-2`, PR open; walk 39/39 at 1440 + 375, `idea-coach-fe2-walk.md`; SOP `docs/sop/2026-12-07-idea-coach-fe2.md`)
+  - [x] Coach split view `/business-builder/idea-brief/coach`: chat left, live brief right; 375 Chat / Brief toggle with an "updated" dot
+  - [x] Area chips send the next message with `focus`; the opener, Cancel, Regenerate, thumbs; the free-allowance note
+  - [x] Brief re-read on every settled reply; changed areas marked "Updated"; "Written by the Idea Coach"; "Edited since last check"
+  - [x] Suggestions: "Coach suggests" + its level; Accept (confirm replace) / Dismiss; 404 reloads; read-only roles see no buttons
+  - [x] Re-check my brief (job poll; ready / nothing_to_check / over_budget / 409 / 429 copy)
+  - [x] Post-onboarding offer (D-IDEA-1: stage idea/validation or one-liner < 12 words) after "Do it later"; Start / Skip
+  - [x] Push: Lean / BMC / Validation, dry run first with the brief `version`, same `version` on confirm; 409 BRIEF_VERSION_CONFLICT re-reads + re-previews; NOTHING_NEW / ALREADY_ADDED as info; CANVAS_VERSION_CONFLICT retry; canvas-null dry run never read
+  - [x] "Move to the Validation stage?": founder only (`can_answer`), Yes offers roadmap templates (apply on click), Not now, 409 STAGE_ALREADY_CHANGED
+  - [x] Mission nudge "Open the Idea Coach" (mission page + dashboard card) → coach with the chip preselected; `idea_brief.all_clear` notification opens the Idea Brief
+  - [ ] Merged to develop
 - [ ] Click-every-control re-walk on merged develop, 7 roles, 1440 + 375, real model
 
 ## Risks and open questions (not product calls)

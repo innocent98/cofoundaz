@@ -7,15 +7,15 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 
 From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
 clear before the next stage). Design `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`; decisions and plan
-`idea-clarity-plan.md`. Status: **in build; D-IDEA-1..8 accepted 2026-12-03; API A merged 2026-12-04 (API #261); FE 1 PR open 2026-12-04.** A quick chat prompt fix is a
+`idea-clarity-plan.md`. Status: **in build; D-IDEA-1..8 accepted 2026-12-03; API A/B/C merged (API #261/#263/#264); FE 1 merged (FE #282); FE 2 PR open 2026-12-07.** A quick chat prompt fix is a
 separate stream.
 
 - [x] D-IDEA-1..8 answered 2026-12-03, all as recommended (entry points, who sees the brief, clarity levels, coach writes live, explicit pushes, stage suggestion, credit allowance, six areas)
 - [x] API A: Idea Brief data + manual edit + versions + floors + `brief` context for the 4 chat agents (API #261, develop `c9283246`, 2026-12-04)
-- [ ] API B: `idea_coach` pinned-only agent, `<brief>` block, re-check job, coach credit allowance (Opus review)
-- [ ] API C: push to canvas / Validation assumptions, stage suggestion, mission nudge
-- [ ] FE 1: Business Builder "Idea Brief" tab, dashboard card, Validation banner (**built + walked 41/41 at 1440 and 375, PR open on `feature/idea-brief-fe1`, 2026-12-04**; `idea-brief-fe1-walk.md`, SOP `docs/sop/2026-12-04-idea-brief-fe1.md`; check off on merge)
-- [ ] FE 2: coach split view, post-onboarding offer, pushes, stage prompt
+- [x] API B: `idea_coach` pinned-only agent, `<brief>` block, re-check job, coach credit allowance (API #263, develop `1a3cd0eb`)
+- [x] API C: push to canvas / Validation assumptions, stage suggestion, mission nudge (API #264, develop `ebb00e4f`, 2026-12-07)
+- [x] FE 1: Business Builder "Idea Brief" tab, dashboard card, Validation banner (FE #282, develop `fbc65c6`; walked 41/41 at 1440 and 375, `idea-brief-fe1-walk.md`, SOP `docs/sop/2026-12-04-idea-brief-fe1.md`)
+- [ ] FE 2: coach split view, post-onboarding offer, pushes, stage prompt, mission nudge link (**built + walked 39/39 at 1440 and 375, PR open on `feature/idea-coach-fe-2`, 2026-12-07**; `idea-coach-fe2-walk.md`, SOP `docs/sop/2026-12-07-idea-coach-fe2.md`; check off on merge)
 - [ ] Re-walk on merged develop, 7 roles, 1440 + 375, real model
 
 ## Snapshot 2026-11-19 (lead 27 handover): newest first
@@ -128,6 +128,7 @@ Paystack billing keys (+ yes/no on per-founder keys) · smoke-test subdomains (p
 - [ ] FE for all Admin briefs and its 1440 + 375 re-walk: the junior FE dev
   - [x] FE #256, #263, #264, #266 merged to `develop` 2026-11-18 without review (FE head `821ddfa`)
   - [ ] Every-control re-walk **FAILED** 2026-11-18 (`admin-rewalk.md`: 114 rows, 85 pass, 25 fail, 3 blocked, 1 not run): 4 blockers (Support tab, founder Help thread + create, Super Admin Billing overrides crash), 3 high, fix list for Samuel; not for `main`/www until it passes
+  - [ ] 2026-12-14 review of re-opened #275 / #276 / #277 (`admin-rewalk.md`, top section): **all three changes needed**. #275 small (profile workspace name blank, mocks not captures); #276 regresses D5/D12/D13/SO3 in its own portal shell + silent Help 422 + resolved-ticket `alert()`s; #277 founder Report action (D11) missing, moderator Restore on escalated → 403, duplicates #275. Merge order: #275 first, then #276/#277 rebased onto it. #278 not reviewed (no push since 2026-11-25)
 
 ## Google sign-in / sign-up
 - [x] Four calls accepted 2026-11-02 (link by verified email, 2FA applies, onboarding + invite match, hide Apple)

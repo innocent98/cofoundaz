@@ -7,6 +7,8 @@ export interface MissionTask {
   order: number;
   completed: boolean;
   completedAt?: string;
+  /** The Idea Coach nudge's deep link (task `action`); undefined for ordinary tasks. */
+  actionHref?: string;
 }
 
 export type AIContentStatus = 'empty' | 'generating' | 'ready' | 'restricted' | 'off';
