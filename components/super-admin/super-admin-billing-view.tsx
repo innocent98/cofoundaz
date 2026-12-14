@@ -16,7 +16,7 @@ import {
   SuperAdminInvoice,
   SuperAdminOverride,
 } from '@/lib/api/admin';
-import { getPlans } from '@/lib/api/billing';
+import { getPlans, type PlanKey } from '@/lib/api/billing';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
 import {
@@ -30,6 +30,11 @@ import {
 } from 'lucide-react';
 
 const MINOR_PER_NAIRA = 100;
+
+const PAID_PLANS: Array<{ key: PlanKey; name: string }> = [
+  { key: 'growth', name: 'Growth' },
+  { key: 'scale', name: 'Scale' },
+];
 
 export function SuperAdminBillingView({
   onAccessLost,
@@ -66,8 +71,10 @@ export function SuperAdminBillingView({
 
   // 5. Comp Plan
   const [isCompModalOpen, setIsCompModalOpen] = useState(false);
-  const [availablePlans, setAvailablePlans] = useState<Array<{ key: string; name: string }>>([]);
-  const [compPlanKey, setCompPlanKey] = useState<string>('');
+  // GET /billing/plans needs a workspace membership, which staff do not have (it answers 422), so the paid plan keys
+  // come from the FE's own closed PlanKey type. If the API ever serves staff the list, it replaces these.
+  const [availablePlans, setAvailablePlans] = useState<Array<{ key: string; name: string }>>(PAID_PLANS);
+  const [compPlanKey, setCompPlanKey] = useState<string>(PAID_PLANS[0].key);
   const loadSeq = useRef(0);
   // After a send whose outcome is unknown (timeout, 5xx), the fields lock so a retry cannot differ from the first try.
   const [inputsLocked, setInputsLocked] = useState(false);
@@ -96,7 +103,7 @@ export function SuperAdminBillingView({
           }
         }
       } catch {
-        // No plan list: Comp stays disabled rather than guessing plan keys.
+        // Staff cannot read /billing/plans (422): keep the typed paid plans above.
       }
     })();
     return () => {
@@ -487,7 +494,7 @@ export function SuperAdminBillingView({
                 type="button"
                 onClick={handleOpenComp}
                 disabled={availablePlans.length === 0 || (['active', 'past_due'].includes(billing.subscription?.status ?? '') && !billing.subscription?.comped)}
-                title={availablePlans.length === 0 ? 'The plan list could not be loaded' : 'A paying workspace cannot be comped'}
+                title={'A paying workspace cannot be comped'}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line hover:bg-surface-subtle rounded-input text-xs font-medium text-ink transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Gift className="w-3.5 h-3.5 text-brand-600" />
