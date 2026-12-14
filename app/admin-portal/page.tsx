@@ -14,6 +14,7 @@ import {
   ChevronRight,
   X,
   CheckCircle2,
+  LifeBuoy,
 } from 'lucide-react';
 import {
   getAdminMe,
@@ -38,8 +39,10 @@ import {
 } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
+import { AdminSupportView } from '@/components/admin/admin-support-view';
+import { getAdminSupportAttention, type AdminAttentionResponse } from '@/lib/api/admin-tickets';
 
-type AdminTab = 'Dashboard' | 'Workspaces' | 'Users';
+type AdminTab = 'Dashboard' | 'Workspaces' | 'Users' | 'Support';
 type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
 type ActivityFilter = 'all' | 'active' | 'dormant';
 type WorkspaceStageFilter = 'all' | 'idea' | 'validation' | 'build' | 'launch' | 'growth' | 'scale';
@@ -194,6 +197,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const [kpis, setKpis] = useState<DashboardKpisResponse | null>(null);
   const [kpisLoading, setKpisLoading] = useState(false);
   const [kpisError, setKpisError] = useState<string | null>(null);
+  const [attention, setAttention] = useState<AdminAttentionResponse | null>(null);
 
   // ============================================================================
   // TAB 2: Workspaces State
@@ -296,6 +300,12 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     try {
       const data = await getAdminKpis();
       setKpis(data);
+      // Non-critical: the "needs attention" card simply stays hidden if this fails.
+      try {
+        setAttention(await getAdminSupportAttention());
+      } catch (attentionErr) {
+        if (handlePotentialRevoke(attentionErr)) return;
+      }
     } catch (err) {
       if (handlePotentialRevoke(err)) return;
       setKpisError(formatApiErrorMessage(err, 'Could not load dashboard KPIs.'));
@@ -743,6 +753,24 @@ export default function AdminPortalPage(): React.JSX.Element | null {
               <span>Users</span>
             </button>
           )}
+
+          {/* Support Tab (Needs support scope or super_admin) */}
+          {hasSupportScope && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'Support'}
+              onClick={() => setActiveTab('Support')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-input transition-colors text-left ${
+                activeTab === 'Support'
+                  ? 'bg-brand-600 text-white shadow-card'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
+              }`}
+            >
+              <LifeBuoy className="w-4 h-4" />
+              <span>Support</span>
+            </button>
+          )}
         </nav>
 
         {/* Content Pane */}
@@ -780,6 +808,39 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                   >
                     Retry
                   </button>
+                </div>
+              )}
+
+              {/* Needs Attention Card */}
+              {attention?.tickets && (attention.tickets.open > 0 || attention.tickets.breached > 0) && (
+                <div className="bg-surface border border-line p-4 rounded-card shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-modal bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                      <LifeBuoy className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-ink">Needs attention</h4>
+                      <p className="text-xs text-ink-muted">
+                        <span className="font-semibold text-ink">{attention.tickets.open}</span> support{' '}
+                        {attention.tickets.open === 1 ? 'ticket' : 'tickets'} open
+                        {attention.tickets.breached > 0 && (
+                          <span className="text-danger-700 font-semibold ml-1.5">
+                            ({attention.tickets.breached} overdue)
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {hasSupportScope && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('Support')}
+                      className="px-3.5 py-1.5 bg-brand-600 text-white rounded-input text-xs font-semibold hover:bg-brand-hover shadow-card transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start md:self-auto"
+                    >
+                      <span>View Support</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1430,6 +1491,21 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     )}
                   </div>
                 </>
+              )}
+            </section>
+          )}
+
+          {/* ================================================================ */}
+          {/* TAB 4: SUPPORT TICKETS                                           */}
+          {/* ================================================================ */}
+          {activeTab === 'Support' && (
+            <section className="space-y-4">
+              {!hasSupportScope ? (
+                <div className="p-8 bg-surface border border-line rounded-card text-center">
+                  <p className="text-sm font-medium text-ink">You don&apos;t have access to this section.</p>
+                </div>
+              ) : (
+                <AdminSupportView adminMe={me} onPotentialRevoke={handlePotentialRevoke} />
               )}
             </section>
           )}

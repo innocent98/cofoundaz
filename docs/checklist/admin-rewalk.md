@@ -1,5 +1,65 @@
 # Admin Portal + Super Admin: every-control re-walk of the merged FE
 
+## 2026-12-14 finish pass: Support Tickets (supersedes #276)
+
+Built on the merged Admin Portal finish (#288): #276's own copies of `app/admin-portal/page.tsx` and `components/admin/staff-action-dialog.tsx`
+were dropped in favour of the Portal PR's (that copy brought back 43 bare `brand` classes, the 'Verifying console access...' then 404 flash,
+D12, D13). The Support tab, the "Needs attention" card and the nav item were re-wired into the Portal shell with defined colour tokens.
+
+| Finding | Fix |
+|---|---|
+| 276-1..4 shell regressions (D5, SO3, 404 handling, D12/D13) | dropped #276's shell; Portal PR's shell used |
+| 276-5 revoked Admin stayed on the console | `AdminSupportView` takes `onPotentialRevoke`; every catch calls it, the page redirects |
+| 276-6 server 422 on New ticket showed nothing | `field_errors` is an array `[{field, message}]`: mapped per field, top-level message as fallback |
+| 276-7 resolved ticket: Priority/Assign/reply | selects disabled, "Assign to me" hidden, reply replaced by "Reopen it to reply", inline errors instead of `alert()` |
+| 276-8 null author crash | author typed nullable; "Deleted user" / "Deleted staff" |
+| 276-9 no reply/note length cap | `maxLength` 5000 + counter |
+| 276-10 stale SLA after priority change | priority and assign return the whole ticket; the thread and row use it |
+| 276-11 stale list on fast filter changes | request id guard |
+| 276-12 every 409 read "already escalated" | branch on `ALREADY_ESCALATED` |
+| 276-13 hand-written mocks | tests use `test/fixtures/admin/admin_tickets/*` captures |
+
+### 2026-12-14 finish pass: `fix/admin-tickets-fe-finish` (supersedes #276)
+
+Same scratch stack as the Portal pass (API `develop` `646ff06e`, scripted Chromium at 1440 and 375), FE = this branch. Seeded: five support tickets (one body `<script>alert(1)</script>`, one from a team member), a second workspace's ticket, support/moderation/content/second-support Admins. The shell, dialog and `isHidden404` are the Portal PR's (this PR drops #276's copies); signed-out and mentor gating are covered there. Evidence `admin-rewalk-evidence/2026-12-14-finish/b2-*.png`.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| AP6 | Admin(support) | Support tab opens; Open/Mine/Resolved counts equal API | 1440 + 375 | PASS |  |
+| AP6b | Admin(support) | queue lists the 5 seeded tickets with workspace and age | 1440 + 375 | PASS |  |
+| AP29 | Admin(support) | header and page do not overflow at this width | 1440 + 375 | PASS |  |
+| SO5 | Admin(support) | <script> ticket body shows as text, no script element in the thread | 1440 + 375 | PASS |  |
+| AP7-cap | Admin(support) | reply box has maxLength 5000 + counter | 1440 + 375 | PASS |  |
+| AP7-reply | Admin(support) | reply appears in thread, box cleared, ticket auto-assigned | 1440 + 375 | PASS |  |
+| AP7-note | Admin(support) | internal note saved and listed as staff note | 1440 + 375 | PASS |  |
+| AP7-prio | Admin(support) | priority P1 saved and shown on the row | 1440 + 375 | PASS |  |
+| AP7-assign | Admin(support) | Assign to me assigns; "Mine" count goes up | 1440 + 375 | PASS |  |
+| AP7-esc-min | Admin(support) | escalate reason under 10 chars cannot be submitted | 1440 + 375 | PASS |  |
+| AP7-esc | Admin(support) | escalate works: ESCALATED + reason banner, priority P1, no code asked | 1440 + 375 | PASS |  |
+| AP7-resolve | Admin(support) | resolve with no authenticator code; ticket leaves Open | 1440 + 375 | PASS |  |
+| 276-7 | Admin(support) | resolved ticket: Priority + Assignee disabled, no Assign to me, reply replaced by Reopen hint, no alert() | 1440 + 375 | PASS |  |
+| AP7-reopen | Admin(support) | reopen (reason optional) puts it back in Open | 1440 + 375 | PASS |  |
+| AP7-filters | Admin(support) | priority, escalated, unassigned filters and search by number hit the API | 1440 + 375 | PASS |  |
+| AP7-canned | Admin(support) | Manage replies dialog opens | 1440 + 375 | PASS |  |
+| S-clean | Admin(support) | no page errors; no alert() dialogs raised | 1440 + 375 | PASS |  |
+| AP-mod | Admin(moderation) | no Support tab, no View Support, no ticket calls | 1440 + 375 | PASS |  |
+| S-sa | Super Admin | Support tab opens with queue | 1440 + 375 | PASS |  |
+| F-list | Founder | Settings > Help lists the workspace tickets incl. the team member one | 1440 + 375 | PASS |  |
+| F-thread | Founder | ticket thread opens (D2), staff messages oldest first, no staff notes | 1440 + 375 | PASS |  |
+| F-clean | Founder | no page errors on Help | 1440 + 375 | PASS |  |
+| F-deeplink | Founder | /settings/help/{id} opens the thread (D2) | 1440 + 375 | PASS |  |
+| F-staffmsg | Founder | thread shows "Cofoundaz Support" for staff replies and no internal notes | 1440 + 375 | PASS |  |
+| F-reply | Founder | founder reply posts into the thread | 1440 + 375 | PASS |  |
+| F-other-ws | Founder | another workspace's ticket → 'Ticket not found', no data leaked | 1440 + 375 | PASS |  |
+| 276-6 | Founder | server 422 shows the field message (not silent) | 1440 + 375 | PASS |  |
+| F14 | Founder | valid New ticket → created and its thread opens | 1440 + 375 | PASS |  |
+| SO3 | founder | /admin-portal → /dashboard with no console text at any frame, only /admin/me | 1440 | PASS |  |
+| SO3 | tm | /admin-portal → /dashboard with no console text at any frame, only /admin/me | 1440 | PASS |  |
+| 276-5 | Admin(support, revoked) | revoked mid-session on the Support tab → next call lands on /dashboard, no console left on screen | 1440 | PASS |  |
+
+**59 of 59 checks PASS** (31 controls).
+
+
 ## 2026-12-14 finish pass (we finished Samuel's PRs ourselves)
 
 Samuel is no longer doing the fixes (Adebayo, 2026-12-14); the three PRs are finished on new branches cut from his heads,
