@@ -2,7 +2,7 @@
 
 ## 2026-12-14 finish pass: Support Tickets (supersedes #276)
 
-Stacked on `fix/admin-portal-fe-finish`: #276's own copies of `app/admin-portal/page.tsx` and `components/admin/staff-action-dialog.tsx`
+Built on the merged Admin Portal finish (#288): #276's own copies of `app/admin-portal/page.tsx` and `components/admin/staff-action-dialog.tsx`
 were dropped in favour of the Portal PR's (that copy brought back 43 bare `brand` classes, the 'Verifying console access...' then 404 flash,
 D12, D13). The Support tab, the "Needs attention" card and the nav item were re-wired into the Portal shell with defined colour tokens.
 
