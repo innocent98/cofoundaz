@@ -1,5 +1,64 @@
 # Admin Portal + Super Admin: every-control re-walk of the merged FE
 
+## 2026-12-14 finish pass (we finished Samuel's PRs ourselves)
+
+Samuel is no longer doing the fixes (Adebayo, 2026-12-14); the three PRs are finished on new branches cut from his heads,
+one PR each, in merge order. Findings 275-1 to 275-7 are fixed on `fix/admin-portal-fe-finish`:
+
+| Finding | Fix | Where |
+|---|---|---|
+| 275-1 profile workspace name blank | read `name` (the profile sends `name`, only the list's `primary_workspace` says `workspace_name`) | `page.tsx` workspaces section, `lib/api/admin.ts` |
+| 275-2 hand-written mocks | tests import the captured bodies verbatim from `test/fixtures/admin/` (copied from `cofoundaz-api/e2e/_captures/admin_users`, `admin_staff`); variants only spread a capture and override existing keys | `test/fixtures/admin/**`, `admin-portal.test.tsx`, `admin.test.ts` |
+| 275-3 Users billing chips | added `free`, `canceled` | `page.tsx` |
+| 275-4 `console.error` of API errors | removed (`openUserProfile` already handles its own errors) | `page.tsx` |
+| 275-5 wrong types | matched to the captures (`interval`, no `connected_at`, no `full_name` on `/admin/me`, no `owner_name`/`last_active_at` on workspace detail, session `expires_at`, membership fields) | `lib/api/admin.ts` |
+| 275-6 double submit | `submittingRef` guard in the step-up dialog | `staff-action-dialog.tsx` |
+| 275-7 any `/admin/me` failure bounced staff | only the hidden 404 redirects; other errors show "We couldn't load this page." with Try again | `page.tsx` |
+
+### 2026-12-14 finish pass: `fix/admin-portal-fe-finish` (supersedes #275)
+
+**Stack:** API `origin/develop` `646ff06e` (head migration 0114) on a scratch Postgres 17 (:55611) + Redis (:56611), uvicorn :8041 + worker, stub LLM, file mail, every key generated for the run (no `.env` read). FE: this branch on `next dev` :3041 proxied to :8041. Accounts are throwaway `delivered+adminfe-…@resend.dev` placeholders seeded through the real API (Super Admin by `create_super_admin`, support/moderation/content/second-support Admins by `POST /super-admin/staff`, two founders, a team member, a mentor, an unverified user). Authenticator codes were computed from the enrolled secrets, never reused. Driven with a scripted Chromium (one script, not the Playwright suite) at 1440 x 900 and 375 x 812; each check reads the page text or the network log and compares with the API. Moderation and Support-ticket tabs do not exist in this branch (they ship in the next two PRs). Evidence: `admin-rewalk-evidence/2026-12-14-finish/b1-*.png`.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| G-sup-1 | Admin(support) | console opens with Dashboard, Workspaces, Users only | 1440 + 375 | PASS |  |
+| G-sup-2 | Admin(support) | role + scope chips visible | 1440 + 375 | PASS |  |
+| AP1 | Admin(support) | dashboard tiles show workspaces=2, activation 100%, MRR ₦0 | 1440 + 375 | PASS |  |
+| AP29 | Admin(support) | header does not overflow or wrap over the pill | 1440 + 375 | PASS |  |
+| AP4 | Admin(support) | Refresh refetches KPIs | 1440 + 375 | PASS |  |
+| AP8 | Admin(support) | workspaces list: owner, plan, seats match API | 1440 + 375 | PASS |  |
+| AP30w | Admin(support) | no page overflow | 1440 + 375 | PASS |  |
+| AP28 | Admin(support) | stage + billing filters sent to API; trialing = empty | 1440 + 375 | PASS |  |
+| AP28b | Admin(support) | billing=free filter returns both workspaces | 1440 + 375 | PASS |  |
+| AP9 | Admin(support) | workspace detail: owner email, seats 2 / 1, plan Starter/Free, members with names, usage meters | 1440 + 375 | PASS |  |
+| AP10 | Admin(support) | member View user opens the user profile | 1440 + 375 | PASS |  |
+| AP26 | Admin(support) | Escape closes the profile | 1440 + 375 | PASS |  |
+| AP19 | Admin(support) | users list: workspace + plan + billing columns filled; status label readable | 1440 + 375 | PASS |  |
+| AP21 | Admin(support) | search by workspace name → founder, TM, mentor | 1440 + 375 | PASS |  |
+| AP22 | Admin(support) | billing chips Free and Canceled send billing_status | 1440 + 375 | PASS |  |
+| AP11 | Admin(support) | profile: workspace name Rewalk Co, role, plan, IP 127.0.0.1, status | 1440 + 375 | PASS |  |
+| AP12 | Admin(support) | reason under 10 chars disables submit with counter | 1440 + 375 | PASS |  |
+| AP31 | Admin(support) | step-up dialog fits the viewport | 1440 + 375 | PASS |  |
+| AP13 | Admin(support) | wrong code → message, code cleared, still signed in | 1440 + 375 | PASS |  |
+| AP14 | Admin(support) | suspend → toast visible, status Suspended, buttons follow can | 1440 + 375 | PASS |  |
+| AP17 | Admin(support) | toast is above the modal overlay | 1440 + 375 | PASS |  |
+| AP14b | Admin(support) | suspended founder cannot sign in | 1440 + 375 | PASS |  |
+| AP16 | Admin(support) | unsuspend → Active again | 1440 + 375 | PASS |  |
+| AP18 | Admin(support) | password reset sent, button cooldown | 1440 + 375 | PASS |  |
+| AP24 | Admin(support) | resend verification sent, cooldown | 1440 + 375 | PASS |  |
+| AP25 | Admin(support) | Admin on a Super Admin profile: sessions hidden, every action disabled | 1440 + 375 | PASS |  |
+| S-noconsole | Admin(support) | no console.error entries from API errors | 1440 + 375 | PASS |  |
+| R1 | Admin(content) | only Dashboard offered; no workspaces/users calls | 1440 + 375 | PASS |  |
+| S38 | Super Admin | Dashboard, Workspaces, Users + Super admin badge | 1440 + 375 | PASS |  |
+| G-founder2 | founder2 | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G-tm | tm | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G-mentor | mentor | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G1 | signed out | /admin-portal → /login, no console text, no staff call but /admin/me | 1440 + 375 | PASS |  |
+| S42 | Admin(support2) | revoked mid-session → next call lands on /dashboard | 1440 | PASS |  |
+
+**67 of 67 checks PASS** (34 controls).
+
+
 ## 2026-12-14: review of Samuel's re-opened PRs (#275, #276, #277)
 
 **Reviewed:** FE #275 `feature/admin-portal-fe` @ `0f566558`, #276 `feature/admin-tickets-fe` @ `9214155a`, #277
