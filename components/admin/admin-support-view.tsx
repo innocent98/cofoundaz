@@ -145,6 +145,7 @@ export function AdminSupportView({
   // Revoked mid-session: the page redirects, so the caller stops handling the error.
   const revoked = useCallback((err: unknown) => onPotentialRevoke?.(err) === true, [onPotentialRevoke]);
   const listReqId = useRef(0);
+  const detailReqId = useRef(0);
   const [controlError, setControlError] = useState<string | null>(null);
   // Tabs & Counts
   const [activeTab, setActiveTab] = useState<TicketTab>('open');
@@ -321,6 +322,7 @@ export function AdminSupportView({
 
   // Fetch Ticket Detail
   const fetchDetail = useCallback(async (id: string) => {
+    const reqId = ++detailReqId.current;
     setLoadingDetail(true);
     setDetailError(null);
     setReplyError(null);
@@ -328,12 +330,14 @@ export function AdminSupportView({
 
     try {
       const detail = await getAdminSupportTicket(id);
+      // Staff clicked another ticket meanwhile: never show this thread under the new selection.
+      if (reqId !== detailReqId.current) return;
       setTicketDetail(detail);
     } catch (err: unknown) {
-      if (revoked(err)) return;
+      if (reqId !== detailReqId.current || revoked(err)) return;
       setDetailError(formatApiErrorMessage(err, 'Failed to load ticket thread.'));
     } finally {
-      setLoadingDetail(false);
+      if (reqId === detailReqId.current) setLoadingDetail(false);
     }
   }, [revoked]);
 
@@ -1470,6 +1474,7 @@ export function AdminSupportView({
       {/* Canned Responses Manager Dialog */}
       <CannedResponsesDialog
         isOpen={isCannedManagerOpen}
+        onPotentialRevoke={revoked}
         onClose={() => {
           setIsCannedManagerOpen(false);
           void fetchCanned();

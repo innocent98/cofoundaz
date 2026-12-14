@@ -14,12 +14,15 @@ import { formatApiErrorMessage } from '@/lib/api/client';
 export interface CannedResponsesDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Returns true when the staff member was revoked (the page redirects). */
+  onPotentialRevoke?: (err: unknown) => boolean;
   onSelect?: (response: AdminCannedResponse) => void;
 }
 
 export function CannedResponsesDialog({
   isOpen,
   onClose,
+  onPotentialRevoke,
   onSelect,
 }: CannedResponsesDialogProps): React.JSX.Element | null {
   const [responses, setResponses] = useState<AdminCannedResponse[]>([]);
@@ -44,11 +47,12 @@ export function CannedResponsesDialog({
       const data = await getAdminCannedResponses();
       setResponses(data);
     } catch (err: unknown) {
+      if (onPotentialRevoke?.(err)) return;
       setError(formatApiErrorMessage(err, 'Failed to load canned responses.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onPotentialRevoke]);
 
   useEffect(() => {
     if (isOpen) {
@@ -121,6 +125,7 @@ export function CannedResponsesDialog({
       }
       handleCancelForm();
     } catch (err: unknown) {
+      if (onPotentialRevoke?.(err)) return;
       setFormError(formatApiErrorMessage(err, 'Failed to save canned response.'));
     } finally {
       setSaving(false);
@@ -133,6 +138,7 @@ export function CannedResponsesDialog({
       setResponses((prev) => prev.filter((r) => r.id !== id));
       setDeletingId(null);
     } catch (err: unknown) {
+      if (onPotentialRevoke?.(err)) return;
       setError(formatApiErrorMessage(err, 'Failed to delete canned response.'));
     }
   };

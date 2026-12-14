@@ -157,7 +157,7 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
   // Open ticket thread
   const handleSelectTicket = (id: string) => {
     setActiveTicketId(id);
-    router.push(`/settings/help/${id}`);
+    router.push(`/settings/help/${encodeURIComponent(id)}`);
   };
 
   const handleBackToList = () => {
