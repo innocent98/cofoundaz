@@ -26,5 +26,4 @@ Not exercisable live: rate-limited reporting (`RATE_LIMITED`), a second page of 
 FE only; revert the merge commit. Merge order: Admin Portal PR, then Tickets, then this one.
 
 ## Follow-ups
-Revoked staff land on `/onboarding` after the redirect (sign-in routing, lead's area). Show the report reason text on `removed_by_moderation`
-comment placeholders per `docs/fe-handoff/admin-reported-issues.md` part 2 if not already done by #264's comment views.
+Revoked staff land on `/onboarding` after the redirect (sign-in routing, lead's area).
