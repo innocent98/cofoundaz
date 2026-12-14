@@ -1,4 +1,4 @@
-# Build-out status: Dashboard → Documents (as of 2026-10-27, lead 13; re-walk rows for Team, Journal, Notifications, Mobile sidebar, AI Co-Founder, Investor Readiness and Authentication updated 2026-11-12, lead 25)
+# Build-out status (snapshot 2026-12-14, lead 30; table rows below carry older text, read the newest snapshot first)
 
 Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofoundaz-api. Evidence: `*-prd-gaps.md` and
 `*-rewalk.md` in this folder. "Re-walk" = every control clicked and checked against the raw API.
@@ -7,7 +7,7 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 
 From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
 clear before the next stage). Design `docs/superpowers/specs/2026-12-02-idea-clarity-design.md`; decisions and plan
-`idea-clarity-plan.md`. Status: **in build; D-IDEA-1..8 accepted 2026-12-03; API A/B/C merged (API #261/#263/#264); FE 1 merged (FE #282); FE 2 PR open 2026-12-07.** A quick chat prompt fix is a
+`idea-clarity-plan.md`. Status: **DONE and live on www 2026-12-08 (FE #285); Rough warning #286 live 2026-12-14 (FE #291); D-IDEA-1..8 accepted 2026-12-03; API A/B/C merged (API #261/#263/#264); FE 1 merged (FE #282); FE 2 PR open 2026-12-07.** A quick chat prompt fix is a
 separate stream.
 
 - [x] D-IDEA-1..8 answered 2026-12-03, all as recommended (entry points, who sees the brief, clarity levels, coach writes live, explicit pushes, stage suggestion, credit allowance, six areas)
@@ -15,8 +15,24 @@ separate stream.
 - [x] API B: `idea_coach` pinned-only agent, `<brief>` block, re-check job, coach credit allowance (API #263, develop `1a3cd0eb`)
 - [x] API C: push to canvas / Validation assumptions, stage suggestion, mission nudge (API #264, develop `ebb00e4f`, 2026-12-07)
 - [x] FE 1: Business Builder "Idea Brief" tab, dashboard card, Validation banner (FE #282, develop `fbc65c6`; walked 41/41 at 1440 and 375, `idea-brief-fe1-walk.md`, SOP `docs/sop/2026-12-04-idea-brief-fe1.md`)
-- [ ] FE 2: coach split view, post-onboarding offer, pushes, stage prompt, mission nudge link (**built + walked 39/39 at 1440 and 375, PR open on `feature/idea-coach-fe-2`, 2026-12-07**; `idea-coach-fe2-walk.md`, SOP `docs/sop/2026-12-07-idea-coach-fe2.md`; check off on merge)
-- [ ] Re-walk on merged develop, 7 roles, 1440 + 375, real model
+- [x] FE 2: coach split view, post-onboarding offer, pushes, stage prompt, mission nudge link (**built + walked 39/39 at 1440 and 375, PR open on `feature/idea-coach-fe-2`, 2026-12-07**; `idea-coach-fe2-walk.md`, SOP `docs/sop/2026-12-07-idea-coach-fe2.md`; check off on merge) **Merged FE #284 (`352146b`), live on www via #285.**
+- [x] Real-model check on stage 2026-12-08 (founder: chat asks one question, coach reflects, brief fills live, re-check keeps a vague Customer Rough, push preview correct); its one nit fixed by FE #286. A formal 7-role re-walk on merged develop is not recorded
+
+## Snapshot 2026-12-14 (lead 30): newest first
+
+- [x] **All outside PRs finished by us and merged** (Adebayo 2026-12-14: no more sending findings back). Samuel: FE #288/#289/#290/#292 supersede #275-#278 (closed). Victoria: API #270 Legal slice 2 Advisor Requests supersedes #254/#265 (closed; 0113 re-chained after 0114)
+- [x] **Releases to www**: #291 (Admin FE + Rough warning) and #293 (Super Admin), CD production green, www + /admin-portal + /super-admin 200. FE `main` = `develop`
+- [x] **API fixes**: #268 reinstated staff land on the console not `/onboarding`; #269 `marketplace.timers` ran inside the worker SAVEPOINT and failed every minute since 2026-11-12 (stalled staging holds, refunds, auto-release); #266 date-bomb tests (develop red). API develop `f06abb8d`, staging deploy green
+- [x] **Idea Clarity**: API A/B/C + FE 1/2 merged and live; real-model check passed 2026-12-08; push preview warns on Rough areas (#286)
+- [x] Env files re-encrypted (API #267); prod env vars set and checked by name
+- [ ] **Legal slice 2 FE** (Advisor Requests screens): API merged (#270), FE guide `cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md`; no FE yet
+- [ ] **Super Admin danger zone FE** (maintenance mode, global sign-out, second approver): API #209 merged, brief `docs/fe-handoff/super-admin-danger-zone.md`; not built
+- [ ] **Production API launch** (API `main` still the 2026-09-21 release; walk-through `docs/deployment/PROD_API_LAUNCH.md` with Adebayo)
+- [ ] **Worker-job audit**: other scheduled jobs whose service code commits internally may have the #269 SAVEPOINT bug
+- [ ] **Real-model re-runs**: AI Co-Founder, Investor Readiness (walked on the stub model only)
+- [ ] Follow-ups: admin dialog focus trap (Opus L6, #292); staff who saved onboarding step 1 while revoked still routed to onboarding (#268 edge); Analytics D5/D6; Idea Brief assumption de-dup; CodeQL test alerts; reconcile the API `PROJECT_CHECKLIST.md`; outreach DKIM + PTR; Mono production approval
+- [ ] Adebayo: mark GitGuardian false positives (#243, #245); delete the Vercel project; remove `TEST_DATABASE_URL` from `.env.production`
+
 
 ## Snapshot 2026-11-19 (lead 27 handover): newest first
 
@@ -125,10 +141,10 @@ Paystack billing keys (+ yes/no on per-founder keys) · smoke-test subdomains (p
 - [x] Tickets with founder Help intake, T1-T8 accepted (API #211, 0087; FE brief #212), 2026-11-02
 - [x] Reported issues, R1-R12 lead defaults (API #212, 0088; FE brief #213), 2026-11-02
 - [ ] Content library: deferred by Adebayo 2026-11-02 (P5: Academy stays repo markdown; no Templates editor yet). Stays hidden
-- [ ] FE for all Admin briefs and its 1440 + 375 re-walk: the junior FE dev
+- [x] FE for all Admin briefs and its 1440 + 375 re-walk: the junior FE dev **Done 2026-12-14: finished by the lead's team (Adebayo: we fix outside PRs ourselves) and live on www (FE #291, #293).**
   - [x] FE #256, #263, #264, #266 merged to `develop` 2026-11-18 without review (FE head `821ddfa`)
-  - [ ] Every-control re-walk **FAILED** 2026-11-18 (`admin-rewalk.md`: 114 rows, 85 pass, 25 fail, 3 blocked, 1 not run): 4 blockers (Support tab, founder Help thread + create, Super Admin Billing overrides crash), 3 high, fix list for Samuel; not for `main`/www until it passes
-  - [ ] 2026-12-14 review of re-opened #275 / #276 / #277 (`admin-rewalk.md`, top section): **all three changes needed**. #275 small (profile workspace name blank, mocks not captures); #276 regresses D5/D12/D13/SO3 in its own portal shell + silent Help 422 + resolved-ticket `alert()`s; #277 founder Report action (D11) missing, moderator Restore on escalated → 403, duplicates #275. Merge order: #275 first, then #276/#277 rebased onto it. #278 not reviewed (no push since 2026-11-25)
+  - [x] ~~Every-control re-walk **FAILED** 2026-11-18 (`admin-rewalk.md`: 114 rows, 85 pass, 25 fail, 3 blocked, 1 not run): 4 blockers (Support tab, founder Help thread + create, Super Admin Billing overrides crash), 3 high, fix list for Samuel; not for `main`/www until it passes~~ superseded by the 2026-12-14 finish PRs below
+  - [x] 2026-12-14 review of re-opened #275 / #276 / #277 (`admin-rewalk.md`, top section): **all three changes needed**. #275 small (profile workspace name blank, mocks not captures); #276 regresses D5/D12/D13/SO3 in its own portal shell + silent Help 422 + resolved-ticket `alert()`s; #277 founder Report action (D11) missing, moderator Restore on escalated → 403, duplicates #275. Merge order: #275 first, then #276/#277 rebased onto it. #278 not reviewed (no push since 2026-11-25) **Fixed by us instead:** FE #288 Portal (supersedes #275, walk 67/67), #289 Tickets (supersedes #276, walk 59/59), #290 Users + Reports + founder Report action (supersedes #277, walk 35/35), all Opus-reviewed, merged 2026-12-14
   - [x] Super Admin FE finished (supersedes #278) on `fix/super-admin-fe-finish`, 2026-12-14: 12 findings fixed, Opus clean, every-control walk PASS (`admin-rewalk.md`, SOP `super-admin-fe-finish.md`). Danger zone FE (maintenance, global sign-out, approvals) not built yet: `docs/fe-handoff/super-admin-danger-zone.md`
 
 ## Google sign-in / sign-up
@@ -136,7 +152,7 @@ Paystack billing keys (+ yes/no on per-founder keys) · smoke-test subdomains (p
 - [x] API #213 (no migration), FE brief #214; redirect URIs added by Adebayo 2026-11-02
 - [x] FE wiring by the lead's team: FE #216 open (`feature/google-sign-in-fe`, CI green; open-redirect fix in)
 - [x] Adebayo's real Google sign-up + sign-in on local (2026-11-02); official Google button added (#216 head `fb1e0fe4`)
-- [ ] Merge #216, develop to main, real click on staging
+- [x] Merge #216, develop to main, real click on staging (#216 merged 2026-11-03; #260 fix confirmed by Adebayo on stage 2026-12-07)
 - [ ] Expert vetting, listing moderation: designed in `marketplace-design.md` (slice A, B; FE-4), built with Marketplace
 
 ## Fixes
