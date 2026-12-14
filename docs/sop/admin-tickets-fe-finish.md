@@ -17,7 +17,7 @@ fields locally. Rejected: keeping #276's shell and patching it (two shells would
 `lib/api/admin-tickets.ts`, tests + `test/fixtures/admin/admin_tickets/*` (verbatim captures).
 
 ## Verification
-tsc, eslint and the touched tests locally; every-control walk (60 checks, 1440 + 375) in `admin-rewalk.md`; Opus review in the PR.
+tsc, eslint and the touched tests locally; every-control walk (59 checks, 1440 + 375) in `admin-rewalk.md`; Opus review in the PR.
 Not exercisable live: rate limits, 14-day `TICKET_CLOSED`, `due_soon`/`breached` SLA states (unit-only per the guide).
 
 ## Operate / roll back
