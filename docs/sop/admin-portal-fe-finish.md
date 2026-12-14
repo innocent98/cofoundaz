@@ -28,7 +28,8 @@ wrong field name fails `tsc`.
 `tsc --noEmit`, eslint and the touched test files green locally (CI runs the rest). Every-control walk on a scratch stack
 (API `develop` 646ff06e + this branch) for Super Admin, support/moderation/content Admins, founder, team member, mentor and
 signed out at 1440 and 375: all PASS, recorded in `admin-rewalk.md`. Opus review of gating, step-up, token storage and
-HTML: see the PR.
+HTML: no blockers, no mediums; its low (a signed-out visitor saw the retry screen for a moment) is fixed. Not changed: the dialog's 429
+lockout resets if the dialog is closed (the server still enforces it) and the KPIs fetch has no scope check (the server is the gate).
 
 ## Operate / roll back
 Frontend only, no API or env change. Revert the merge commit.
