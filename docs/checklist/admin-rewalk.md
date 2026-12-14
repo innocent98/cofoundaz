@@ -2,7 +2,7 @@
 
 ## 2026-12-14 finish pass: Users, Reports and the founder Report action (supersedes #277)
 
-Stacked on `fix/admin-tickets-fe-finish`. #277's own copies of the shell and dialog were dropped; the Reports tab was re-wired into the Portal
+Built on the merged Tickets finish (#289). #277's own copies of the shell and dialog were dropped; the Reports tab was re-wired into the Portal
 shell (moderation scope only). #277's duplicate `lib/api/admin-users.ts` was dropped (the Portal PR's `lib/api/admin.ts` already has the
 users and workspaces calls). The founder Report action that #264 shipped and FE #267 reverted was restored (D11) and finished.
 
