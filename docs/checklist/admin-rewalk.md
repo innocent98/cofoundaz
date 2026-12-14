@@ -1,5 +1,350 @@
 # Admin Portal + Super Admin: every-control re-walk of the merged FE
 
+## 2026-12-14 finish pass: Users, Reports and the founder Report action (supersedes #277)
+
+Built on the merged Tickets finish (#289). #277's own copies of the shell and dialog were dropped; the Reports tab was re-wired into the Portal
+shell (moderation scope only). #277's duplicate `lib/api/admin-users.ts` was dropped (the Portal PR's `lib/api/admin.ts` already has the
+users and workspaces calls). The founder Report action that #264 shipped and FE #267 reverted was restored (D11) and finished.
+
+| Finding | Fix |
+|---|---|
+| 277-1 / D11 founders had no way to report | `ReportDialog` + Report on AI replies and comments restored from #264; AI replies on `/ai`, the drawer and the idea coach read `GET /reports/mine` (`useReportedAiMessages`) so "Reported" survives a reload |
+| 277-2 workspace name blank in the profile | fixed in the Portal PR (`name`, not `workspace_name`) |
+| 277-3 moderators offered Restore on an escalated-then-removed report (API 403 `SUPER_ADMIN_ONLY`) | Restore only when the report never escalated, or for a Super Admin |
+| 277-4 revoked moderator stayed on the console | `AdminReportsView` takes `onPotentialRevoke`; every catch calls it |
+| 277-6 counts went stale | counts refetch on every tab switch |
+| 277-7 unbounded search | `maxLength` 120 |
+| 277-8 no feedback after a decision | success notices (`role=status`) for Dismiss/Escalate/Remove/Restore |
+| 277-9 409 read as one thing; stale detail | branch on `ALREADY_ESCALATED` / `REPORT_CLOSED`; request-id guards on list and detail |
+| 277-10 types and classes | types match the captures (`note`, `author`, `escalated_at`, staff `email`); `py-0.2` (not a class) replaced |
+| 277-11 hand-written mocks | tests use `test/fixtures/admin/admin_reports/*` (verbatim captures) |
+| bug found while testing | `myReports()` returned `[]` for the real `GET /reports/mine` body (`{data:{reports:[...]}}`); it now unwraps it |
+
+### Every-control walk: `fix/admin-users-fe-finish`
+
+Scratch stack: API at develop (0114) + this branch, throwaway accounts. Walked as moderation admin, content/support admins, Super Admin, founder, team member, mentor, signed out, at 1440 and 375. Stateful steps ran at 1440; 375 is read-only plus layout.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| D11-a | Founder | AI reply shows a Report control | 1440 | PASS |  |
+| D11-b | Founder | "Something else" with no note keeps Submit disabled | 1440 | PASS |  |
+| D11-c | Founder | submitting marks the reply "Reported" | 1440 | PASS |  |
+| D11-d | Founder | "Reported" survives a reload (GET /reports/mine) | 1440 + 375 | PASS |  |
+| D11-e | Founder | no console errors on the AI page | 1440 | PASS |  |
+| R1 | Admin(moderation) | Reports tab exists and lists open reports with counts | 1440 | PASS |  |
+| R2 | Admin(moderation) | detail shows the snippet as plain text (HTML not rendered) | 1440 | PASS |  |
+| R3 | Admin(moderation) | author shown by name only, no author email anywhere | 1440 | PASS |  |
+| R3b | Admin(moderation) | reporter email shown (brief: staff see the reporter) | 1440 | PASS |  |
+| R4 | Admin(moderation) | search box has maxLength 120 | 1440 | PASS |  |
+| R5 | Admin(moderation) | search narrows the list | 1440 | PASS |  |
+| R5b | Admin(moderation) | search "cheap followers" leaves 1 row | 1440 | PASS |  |
+| R6 | Admin(moderation) | reason filter Spam leaves 1 row | 1440 | PASS |  |
+| R7 | Admin(moderation) | Dismiss: 9-character reason keeps Confirm disabled | 1440 | PASS |  |
+| R8 | Admin(moderation) | Dismiss → success notice, counts update (Open 2, Closed 1) | 1440 | PASS |  |
+| R9 | Admin(moderation) | Escalate → notice, Escalated 1 | 1440 | PASS |  |
+| R10 | Admin(moderation) | escalated report: "Waiting for a Super Admin", no Dismiss/Remove/Restore | 1440 | PASS |  |
+| R11 | Admin(moderation) | Remove with a wrong code → STEP_UP_INVALID message, dialog stays | 1440 | PASS |  |
+| R12 | Admin(moderation) | Remove with a fresh code → notice "Content removed." | 1440 | PASS |  |
+| R13 | Admin(moderation) | Closed tab: removed, never-escalated report offers Restore to a moderator | 1440 | PASS |  |
+| R14 | Admin(moderation) | Restore with TOTP → notice "Content restored." | 1440 | PASS |  |
+| R15 | Super Admin | escalated report shows Remove/Dismiss to a Super Admin | 1440 | PASS |  |
+| R16 | Super Admin | SA removes the escalated item with TOTP | 1440 | PASS |  |
+| R17 | Super Admin | SA is offered Restore on the removed escalated report | 1440 | PASS |  |
+| R18 | Admin(moderation) | moderator is NOT offered Restore on a removed report that went through escalation (277-3) | 1440 | PASS |  |
+| R19 | Admin(content) | no Reports tab for an admin without moderation scope | 1440 | PASS |  |
+| R19 | Admin(support) | no Reports tab for an admin without moderation scope | 1440 | PASS |  |
+| R20 | founder | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R20 | tm | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R20 | mentor | /admin-portal → /dashboard, no console text flashed, only /admin/me called | 1440 | PASS |  |
+| R21 | Signed out | /admin-portal → /login | 1440 | PASS |  |
+| R22 | Admin(moderation) | Reports list renders, no horizontal overflow | 375 | PASS |  |
+| 277-4 | Admin(moderation, revoked) | revoked mid-session on Reports → next call leaves the console, nothing left on screen | 1440 | PASS |  |
+| R23 | Admin(moderation) | detail pane reachable at 375 with Dismiss/Escalate/Remove | 375 | PASS |  |
+
+**35 of 35 checks PASS** (34 controls).
+
+
+
+## 2026-12-14 finish pass: Support Tickets (supersedes #276)
+
+Built on the merged Admin Portal finish (#288): #276's own copies of `app/admin-portal/page.tsx` and `components/admin/staff-action-dialog.tsx`
+were dropped in favour of the Portal PR's (that copy brought back 43 bare `brand` classes, the 'Verifying console access...' then 404 flash,
+D12, D13). The Support tab, the "Needs attention" card and the nav item were re-wired into the Portal shell with defined colour tokens.
+
+| Finding | Fix |
+|---|---|
+| 276-1..4 shell regressions (D5, SO3, 404 handling, D12/D13) | dropped #276's shell; Portal PR's shell used |
+| 276-5 revoked Admin stayed on the console | `AdminSupportView` takes `onPotentialRevoke`; every catch calls it, the page redirects |
+| 276-6 server 422 on New ticket showed nothing | `field_errors` is an array `[{field, message}]`: mapped per field, top-level message as fallback |
+| 276-7 resolved ticket: Priority/Assign/reply | selects disabled, "Assign to me" hidden, reply replaced by "Reopen it to reply", inline errors instead of `alert()` |
+| 276-8 null author crash | author typed nullable; "Deleted user" / "Deleted staff" |
+| 276-9 no reply/note length cap | `maxLength` 5000 + counter |
+| 276-10 stale SLA after priority change | priority and assign return the whole ticket; the thread and row use it |
+| 276-11 stale list on fast filter changes | request id guard |
+| 276-12 every 409 read "already escalated" | branch on `ALREADY_ESCALATED` |
+| 276-13 hand-written mocks | tests use `test/fixtures/admin/admin_tickets/*` captures |
+
+### 2026-12-14 finish pass: `fix/admin-tickets-fe-finish` (supersedes #276)
+
+Same scratch stack as the Portal pass (API `develop` `646ff06e`, scripted Chromium at 1440 and 375), FE = this branch. Seeded: five support tickets (one body `<script>alert(1)</script>`, one from a team member), a second workspace's ticket, support/moderation/content/second-support Admins. The shell, dialog and `isHidden404` are the Portal PR's (this PR drops #276's copies); signed-out and mentor gating are covered there. Evidence `admin-rewalk-evidence/2026-12-14-finish/b2-*.png`.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| AP6 | Admin(support) | Support tab opens; Open/Mine/Resolved counts equal API | 1440 + 375 | PASS |  |
+| AP6b | Admin(support) | queue lists the 5 seeded tickets with workspace and age | 1440 + 375 | PASS |  |
+| AP29 | Admin(support) | header and page do not overflow at this width | 1440 + 375 | PASS |  |
+| SO5 | Admin(support) | <script> ticket body shows as text, no script element in the thread | 1440 + 375 | PASS |  |
+| AP7-cap | Admin(support) | reply box has maxLength 5000 + counter | 1440 + 375 | PASS |  |
+| AP7-reply | Admin(support) | reply appears in thread, box cleared, ticket auto-assigned | 1440 + 375 | PASS |  |
+| AP7-note | Admin(support) | internal note saved and listed as staff note | 1440 + 375 | PASS |  |
+| AP7-prio | Admin(support) | priority P1 saved and shown on the row | 1440 + 375 | PASS |  |
+| AP7-assign | Admin(support) | Assign to me assigns; "Mine" count goes up | 1440 + 375 | PASS |  |
+| AP7-esc-min | Admin(support) | escalate reason under 10 chars cannot be submitted | 1440 + 375 | PASS |  |
+| AP7-esc | Admin(support) | escalate works: ESCALATED + reason banner, priority P1, no code asked | 1440 + 375 | PASS |  |
+| AP7-resolve | Admin(support) | resolve with no authenticator code; ticket leaves Open | 1440 + 375 | PASS |  |
+| 276-7 | Admin(support) | resolved ticket: Priority + Assignee disabled, no Assign to me, reply replaced by Reopen hint, no alert() | 1440 + 375 | PASS |  |
+| AP7-reopen | Admin(support) | reopen (reason optional) puts it back in Open | 1440 + 375 | PASS |  |
+| AP7-filters | Admin(support) | priority, escalated, unassigned filters and search by number hit the API | 1440 + 375 | PASS |  |
+| AP7-canned | Admin(support) | Manage replies dialog opens | 1440 + 375 | PASS |  |
+| S-clean | Admin(support) | no page errors; no alert() dialogs raised | 1440 + 375 | PASS |  |
+| AP-mod | Admin(moderation) | no Support tab, no View Support, no ticket calls | 1440 + 375 | PASS |  |
+| S-sa | Super Admin | Support tab opens with queue | 1440 + 375 | PASS |  |
+| F-list | Founder | Settings > Help lists the workspace tickets incl. the team member one | 1440 + 375 | PASS |  |
+| F-thread | Founder | ticket thread opens (D2), staff messages oldest first, no staff notes | 1440 + 375 | PASS |  |
+| F-clean | Founder | no page errors on Help | 1440 + 375 | PASS |  |
+| F-deeplink | Founder | /settings/help/{id} opens the thread (D2) | 1440 + 375 | PASS |  |
+| F-staffmsg | Founder | thread shows "Cofoundaz Support" for staff replies and no internal notes | 1440 + 375 | PASS |  |
+| F-reply | Founder | founder reply posts into the thread | 1440 + 375 | PASS |  |
+| F-other-ws | Founder | another workspace's ticket → 'Ticket not found', no data leaked | 1440 + 375 | PASS |  |
+| 276-6 | Founder | server 422 shows the field message (not silent) | 1440 + 375 | PASS |  |
+| F14 | Founder | valid New ticket → created and its thread opens | 1440 + 375 | PASS |  |
+| SO3 | founder | /admin-portal → /dashboard with no console text at any frame, only /admin/me | 1440 | PASS |  |
+| SO3 | tm | /admin-portal → /dashboard with no console text at any frame, only /admin/me | 1440 | PASS |  |
+| 276-5 | Admin(support, revoked) | revoked mid-session on the Support tab → next call lands on /dashboard, no console left on screen | 1440 | PASS |  |
+
+**59 of 59 checks PASS** (31 controls).
+
+
+## 2026-12-14 finish pass (we finished Samuel's PRs ourselves)
+
+Samuel is no longer doing the fixes (Adebayo, 2026-12-14); the three PRs are finished on new branches cut from his heads,
+one PR each, in merge order. Findings 275-1 to 275-7 are fixed on `fix/admin-portal-fe-finish`:
+
+| Finding | Fix | Where |
+|---|---|---|
+| 275-1 profile workspace name blank | read `name` (the profile sends `name`, only the list's `primary_workspace` says `workspace_name`) | `page.tsx` workspaces section, `lib/api/admin.ts` |
+| 275-2 hand-written mocks | tests import the captured bodies verbatim from `test/fixtures/admin/` (copied from `cofoundaz-api/e2e/_captures/admin_users`, `admin_staff`); variants only spread a capture and override existing keys | `test/fixtures/admin/**`, `admin-portal.test.tsx`, `admin.test.ts` |
+| 275-3 Users billing chips | added `free`, `canceled` | `page.tsx` |
+| 275-4 `console.error` of API errors | removed (`openUserProfile` already handles its own errors) | `page.tsx` |
+| 275-5 wrong types | matched to the captures (`interval`, no `connected_at`, no `full_name` on `/admin/me`, no `owner_name`/`last_active_at` on workspace detail, session `expires_at`, membership fields) | `lib/api/admin.ts` |
+| 275-6 double submit | `submittingRef` guard in the step-up dialog | `staff-action-dialog.tsx` |
+| 275-7 any `/admin/me` failure bounced staff | only the hidden 404 redirects; other errors show "We couldn't load this page." with Try again | `page.tsx` |
+
+### 2026-12-14 finish pass: `fix/admin-portal-fe-finish` (supersedes #275)
+
+**Stack:** API `origin/develop` `646ff06e` (head migration 0114) on a scratch Postgres 17 (:55611) + Redis (:56611), uvicorn :8041 + worker, stub LLM, file mail, every key generated for the run (no `.env` read). FE: this branch on `next dev` :3041 proxied to :8041. Accounts are throwaway `delivered+adminfe-…@resend.dev` placeholders seeded through the real API (Super Admin by `create_super_admin`, support/moderation/content/second-support Admins by `POST /super-admin/staff`, two founders, a team member, a mentor, an unverified user). Authenticator codes were computed from the enrolled secrets, never reused. Driven with a scripted Chromium (one script, not the Playwright suite) at 1440 x 900 and 375 x 812; each check reads the page text or the network log and compares with the API. Moderation and Support-ticket tabs do not exist in this branch (they ship in the next two PRs). Evidence: `admin-rewalk-evidence/2026-12-14-finish/b1-*.png`.
+
+| # | Role | Control | Widths | Result | Note |
+|---|---|---|---|---|---|
+| G-sup-1 | Admin(support) | console opens with Dashboard, Workspaces, Users only | 1440 + 375 | PASS |  |
+| G-sup-2 | Admin(support) | role + scope chips visible | 1440 + 375 | PASS |  |
+| AP1 | Admin(support) | dashboard tiles show workspaces=2, activation 100%, MRR ₦0 | 1440 + 375 | PASS |  |
+| AP29 | Admin(support) | header does not overflow or wrap over the pill | 1440 + 375 | PASS |  |
+| AP4 | Admin(support) | Refresh refetches KPIs | 1440 + 375 | PASS |  |
+| AP8 | Admin(support) | workspaces list: owner, plan, seats match API | 1440 + 375 | PASS |  |
+| AP30w | Admin(support) | no page overflow | 1440 + 375 | PASS |  |
+| AP28 | Admin(support) | stage + billing filters sent to API; trialing = empty | 1440 + 375 | PASS |  |
+| AP28b | Admin(support) | billing=free filter returns both workspaces | 1440 + 375 | PASS |  |
+| AP9 | Admin(support) | workspace detail: owner email, seats 2 / 1, plan Starter/Free, members with names, usage meters | 1440 + 375 | PASS |  |
+| AP10 | Admin(support) | member View user opens the user profile | 1440 + 375 | PASS |  |
+| AP26 | Admin(support) | Escape closes the profile | 1440 + 375 | PASS |  |
+| AP19 | Admin(support) | users list: workspace + plan + billing columns filled; status label readable | 1440 + 375 | PASS |  |
+| AP21 | Admin(support) | search by workspace name → founder, TM, mentor | 1440 + 375 | PASS |  |
+| AP22 | Admin(support) | billing chips Free and Canceled send billing_status | 1440 + 375 | PASS |  |
+| AP11 | Admin(support) | profile: workspace name Rewalk Co, role, plan, IP 127.0.0.1, status | 1440 + 375 | PASS |  |
+| AP12 | Admin(support) | reason under 10 chars disables submit with counter | 1440 + 375 | PASS |  |
+| AP31 | Admin(support) | step-up dialog fits the viewport | 1440 + 375 | PASS |  |
+| AP13 | Admin(support) | wrong code → message, code cleared, still signed in | 1440 + 375 | PASS |  |
+| AP14 | Admin(support) | suspend → toast visible, status Suspended, buttons follow can | 1440 + 375 | PASS |  |
+| AP17 | Admin(support) | toast is above the modal overlay | 1440 + 375 | PASS |  |
+| AP14b | Admin(support) | suspended founder cannot sign in | 1440 + 375 | PASS |  |
+| AP16 | Admin(support) | unsuspend → Active again | 1440 + 375 | PASS |  |
+| AP18 | Admin(support) | password reset sent, button cooldown | 1440 + 375 | PASS |  |
+| AP24 | Admin(support) | resend verification sent, cooldown | 1440 + 375 | PASS |  |
+| AP25 | Admin(support) | Admin on a Super Admin profile: sessions hidden, every action disabled | 1440 + 375 | PASS |  |
+| S-noconsole | Admin(support) | no console.error entries from API errors | 1440 + 375 | PASS |  |
+| R1 | Admin(content) | only Dashboard offered; no workspaces/users calls | 1440 + 375 | PASS |  |
+| S38 | Super Admin | Dashboard, Workspaces, Users + Super admin badge | 1440 + 375 | PASS |  |
+| G-founder2 | founder2 | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G-tm | tm | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G-mentor | mentor | /admin-portal → /dashboard, no console text at any frame, only /admin/me | 1440 + 375 | PASS |  |
+| G1 | signed out | /admin-portal → /login, no console text, no staff call but /admin/me | 1440 + 375 | PASS |  |
+| S42 | Admin(support2) | revoked mid-session → next call lands on /dashboard | 1440 | PASS |  |
+
+**67 of 67 checks PASS** (34 controls).
+
+
+## 2026-12-14: review of Samuel's re-opened PRs (#275, #276, #277)
+
+**Reviewed:** FE #275 `feature/admin-portal-fe` @ `0f566558`, #276 `feature/admin-tickets-fe` @ `9214155a`, #277
+`feature/admin-users-fe` @ `8d3d0d01`, each on its own against API `develop` `646ff06e` (head migration 0114). #278
+Super Admin was skipped because it has had no push since 2026-11-25, so D4, D6, D7, D10, D16-D18 and SO2 are still open
+there. All three PRs are CI-green. **No PR was merged, pushed to, or commented on.**
+
+| PR | Verdict | Why, in one line |
+|---|---|---|
+| **#275** Admin Portal + StaffActionDialog | **Changes needed (small)** | Every D/SO item for the module is fixed and walked green. One medium live bug: the user profile's workspace name is blank. The mocks are still hand-written. |
+| **#276** Support Tickets + Settings › Help | **Changes needed** | D1, D2, D3 and D19 are fixed live and the ticket flows work. But its own copy of `app/admin-portal/page.tsx` is the old shell: D5 (38 bare `brand` classes), D12, D13 and SO3 are all back. Plus a silent 422 on Help and resolved-ticket controls that answer with `alert()`. |
+| **#277** User Management + Reports | **Changes needed** | Reports are fixed (D14, D15, SO1) and walked green. But D9 is only partly fixed (same blank workspace name), and D11 is not fixed: the founder Report action is in none of the PRs. Moderators are offered Restore on escalated items and get a 403 after spending a code. It also duplicates all of #275. |
+
+**Cross-PR (do this first):** all three PRs carry their own copy of `app/admin-portal/page.tsx`, `components/admin/staff-action-dialog.tsx` (+ test),
+`lib/api/admin.ts` (+ test) and `app/admin-portal/admin-portal.test.tsx`, so they add/add-conflict, and whichever lands last
+decides the console's gating and styling. #277 is a superset of #275 (same page plus the Reports tab;
+`lib/api/admin-users.ts` is a near-copy of `lib/api/admin.ts`). **Ask:** merge #275 first, then rebase #276 and #277 onto it so they touch only
+their own tab, reuse #275's shell, `isHidden404` and dialog, and drop their copies.
+
+**Mocks:** the PR bodies say mocks were rebuilt from `fe-integration-guide-admin.md` and `fe-integration-guide-support.md`.
+Neither file exists (the real guides are `cofoundaz-api/docs/fe-integration-guide-admin-{users,tickets,reports,staff}.md`).
+The fixtures are hand-written objects labelled "CAPTURED" (ids like `'sa-1'`, `'ws-test-1'`). None loads a file from
+`cofoundaz-api/e2e/_captures/`. They are typed against the same TS types, so a wrong type stays green: the blank
+workspace-name bug below passes every unit test. Fix: load the captured JSON (or paste it verbatim) in the tests.
+
+### How it was walked
+
+- **Stack (local, nothing touched staging/www or the shared docker stack):** API `origin/develop` in worktree
+  `cofoundaz-api/wt/arw2-api`, Homebrew Postgres 17 + Redis on scratch ports (:55601/:56601), migrated from zero, uvicorn
+  :8031 + worker, `LLM_PROVIDER=stub`, file mail backend, every key generated for the run (no `.env` read). FE: one
+  detached worktree per PR head on `next dev` :3011 with `API_PROXY_TARGET=http://127.0.0.1:8031`, one PR at a time.
+- **Accounts (throwaway `arw2-…@example.com`, placeholders):** seeded through the real API: Super Admin via
+  `app.scripts.create_super_admin`, Admins with support, moderation and content scopes via `POST /super-admin/staff`
+  (TOTP enrolled), founder "Femi Founder" (Rewalk Co), second founder (Other Co), a team member with no full name, a mentor,
+  and one unverified user. Five tickets (one body `<script>alert(1)</script>`) and three reports (mentor comment with `<b>`,
+  TM comment, AI reply).
+- **A row passes** when the control, clicked in the browser pane, does what the brief says and the screen equals the raw
+  API (same role, scripted `GET`) or the network log. 1440 × 900 and 375 × 812. Non-staff "no flash" was checked by
+  sampling the page text every 25 ms while `/admin-portal` loaded in a frame, and by the server-rendered HTML.
+- **Reviews:** a Sonnet contract review per PR (field by field against the guides and captures) and one Opus security
+  review across all three (access gating, TOTP step-up, token storage, unsafe HTML, redirects). Findings below are
+  marked **live** when reproduced in the walk; the rest are from code.
+
+### #275: Admin Portal (`0f566558`): changes needed (small)
+
+**Previous defects:** D5 FIXED (no bare `brand`; every `brand-*` shade used is defined; `ui/defined-colour-tokens.test.ts`
+guards it) · D8 FIXED (list and detail equal the API: owner, plan, `2 / 1` seats, Starter/Free, usage meters, member
+names and role labels) · D12 FIXED (toast `z-[70]` above the `z-50` modal, live) · D13 FIXED (header clean at 375,
+scope chip visible) · D15 FIXED (Escape closes the user and workspace modals) · SO3 FIXED (renders `null`; founder and
+team member see no console text at any frame; only `GET /admin/me` is called).
+
+| # | file:line | Failure (what the user sees) | Fix | Sev |
+|---|---|---|---|---|
+| 275-1 | `app/admin-portal/page.tsx:1825`, `lib/api/admin.ts:110,142` | **Live:** the User Profile "Workspaces" row has no workspace name (shows only "Role: Founder · Starter · Free"). `GET /admin/users/{id}` sends `workspaces[].name`; the FE reads `workspace_name`. | Type and read `name` for profile memberships (the list's `primary_workspace.workspace_name` is correct). | Medium |
+| 275-2 | `lib/api/admin.test.ts`, `app/admin-portal/admin-portal.test.tsx` | Mocks are hand-written, not captures, so 275-1 passes CI. | Load `e2e/_captures/admin_users/*.json`. | Medium |
+| 275-3 | `lib/api/admin.ts` (Users `BillingFilter`) | **Live:** the Users billing chips offer only active / past due / trialing; Workspaces offers free and canceled too. | Add `free`, `canceled`. | Low |
+| 275-4 | `app/admin-portal/page.tsx:517,543,569,595` | `console.error(…, reloadErr)` logs error objects from staff actions. | Remove, or log a message only. | Low |
+| 275-5 | `lib/api/admin.ts` types | Unused but wrong: `subscription.billing_interval` (API `interval`), `connected_at`, `AdminMeResponse.full_name` (not sent). | Match the capture. | Low |
+| 275-6 | `components/admin/staff-action-dialog.tsx:60-64` | Double-submit guard is React state, not a ref; a fast Enter + click could send twice (server rejects the reused code). Suspected. | Add a `submittingRef`. | Low |
+| 275-7 | `app/admin-portal/page.tsx:162-178` | Any `/admin/me` failure (500, network) bounces a real staff member to `/dashboard` as if not staff. Suspected. | Redirect only on the hidden 404; show a retry on other errors. | Low |
+
+**Rows (all PASS unless noted):** G1 signed out → `/login?next=/dashboard`, no staff call · G3 founder, G4 team member → `/dashboard`,
+no flash · AP1 tiles = `/admin/dashboard/kpis` (2, +2, 100%, 0%, ₦0) · AP3 active nav, bars, buttons visible · AP8
+Workspaces list = API · AP9 detail = API · AP10 member "View user" opens profile · AP11 profile: IP `127.0.0.1`, last
+active, revoked sessions "Ended", status label "Pending verification"; **workspace name FAIL (275-1)** · AP12 9-char
+reason blocks submit · AP13 wrong code → message, code cleared, still signed in · AP14 suspend → "Suspended", founder login
+`INVALID_CREDENTIALS`, toast visible · AP15 reused code on Unsuspend rejected · AP16 Unsuspend · AP18 password reset mail +
+60 s cooldown · AP19 Users list = API · AP21 search "Rewalk Co" → 3 · AP22 `billing_status=trialing` → empty · AP23 user with no
+workspace · AP24 resend verification mail + cooldown · AP25 Admin on Super Admin profile: phone/sessions hidden, all
+actions off · AP28 Workspaces stage/billing/search at 375 · AP29 header at 375 · AP30 no page overflow at 375 · AP31 step-up
+dialog fits at 375 · R1 content Admin: Dashboard only · S38 Super Admin: Dashboard, Workspaces, Users, "Super admin" ·
+S42 revoked mid-session → next call → `/dashboard`. Evidence `admin-rewalk-evidence/2026-12-14/ev-275-*.jpg`.
+
+### #276: Support Tickets + Settings › Help (`9214155a`): changes needed
+
+**Previous defects:** D1 FIXED (live: the Support tab opens, queue + flat thread) · D2 FIXED (live: thread and deep link
+`/settings/help/{id}`) · D3 FIXED (live: `body` sent, 201, lands on the new thread T-1006) · D19 FIXED ("Last reply 1m
+ago") · T3 respected (reply, note, assign, priority, resolve, reopen send no code; escalate needs a 10-500 reason).
+**Regressed in this PR's copy of the portal shell:** D5, D12, D13, SO3 (see 276-1 to 276-4).
+
+| # | file:line | Failure (what the user sees) | Fix | Sev |
+|---|---|---|---|---|
+| 276-1 | `app/admin-portal/page.tsx` (38 bare `brand` uses, e.g. `:474`, `:490`, `:510`, `:657`, `:993`; plus `bg-brand-subtle` `:510,:657`, which is undefined) | **Live (D5 back):** the active nav item, "View Support" and the Signups bars are invisible at 1440, and the active "Support" nav item at 375 is a blank row. | Rebase on #275 and take its shell (or use defined `brand-600`, `brand-50`, …). | High |
+| 276-2 | `app/admin-portal/page.tsx:460-477` | **Live (SO3 back):** a founder opening `/admin-portal` sees "Verifying console access..." then "404 / This page could not be found." before the redirect; the text is in the server HTML for every visitor. | Render `null` while checking and when not staff (as #275). | Medium |
+| 276-3 | `app/admin-portal/page.tsx:133,152` | Any 404, including coded ones like `USER_NOT_FOUND`, is treated as "staff revoked" and sends staff to `/dashboard`. | Reuse #275's `isHidden404` (uncoded 404 only). | Medium |
+| 276-4 | `app/admin-portal/page.tsx:490` vs `:1326,:1524`; header `:503` | D12 back (toast `z-50`, same layer as the modals, earlier in the DOM). **Live D13 back:** at 375 "Admin Portal" wraps on top of the Admin pill. | Take #275's shell (`z-[70]`, `whitespace-nowrap`). | Medium |
+| 276-5 | `components/admin/admin-support-view.tsx` (catches at `:279,:313,:378,:415,:443`) | A revoked support Admin stays on the console seeing errors instead of going to `/dashboard`. | Pass an `onRevoked` handler / check `isHidden404`. | Medium |
+| 276-6 | `components/settings/help-tab.tsx:218-222` | **Live:** a server-side 422 on New ticket (forced with an invalid category) shows nothing at all. The API sends `field_errors` as an array `[{field, message}]`; the FE reads a `Record`. | Map the array by `field`; fall back to `error.message`. | Medium |
+| 276-7 | `components/admin/admin-support-view.tsx:416,444` and `:1060-1115` | **Live:** on a resolved ticket, Priority and Assignee stay enabled and fail with a browser `alert()` ("This ticket is resolved. Reopen it first."). The reply form stays visible and errors on send. | Disable priority/assign/reply when `status==='resolved'` (show "Reopen to reply"); inline errors, not `alert()`. | Medium |
+| 276-8 | `components/admin/admin-support-view.tsx:~1000-1030`, `:~1109` | `m.author.name` / `n.author.name` have no null guard (guide: author is null for a deleted staff account), so the thread would crash. `founder?.email` null gives "Sends an email to " with nothing after it. Not reproduced (needs a deleted account). | Type as nullable; fall back to "Deleted user". | Medium |
+| 276-9 | `admin-support-view.tsx` reply/note textareas | No `maxLength` (5000) or counter on the staff side; a long reply gets a 422. | `maxLength={5000}` + counter. | Low |
+| 276-10 | `admin-support-view.tsx:~410` | Priority change patches only `priority` locally; the SLA chip can show a stale due time until reload. | Use the returned detail. | Low |
+| 276-11 | `admin-support-view.tsx` list fetch | **Live:** switching filters quickly showed a stale list (5 rows under "Due soon" where the API returns 0) until the next change. | Ignore out-of-order responses (request id / AbortController). | Low |
+| 276-12 | `admin-support-view.tsx:~472` | Every 409 on escalate reads "already escalated". | Branch on `error.code`. | Low |
+| 276-13 | `lib/api/admin-tickets.test.ts` | Note mock carries `author_kind`, which `note.json` doesn't send; mocks are hand-written (see Mocks). | Use the captures. | Low |
+
+**Rows (all PASS unless noted):** staff (Super Admin, support Admin): Needs attention "5 support tickets open" · Support
+tab opens (D1) · `<script>` ticket body renders as text, no `<script>` element (closes the SO5 gap) · reply (thread
+refetched, auto-assigns) · internal note · priority P1 · assign to the support Admin · escalate (P1 + ESCALATED + note,
+T8) · resolve with no code (T3) · **priority and reply on resolved FAIL (276-7)** · reopen with optional reason · canned
+replies create / update / "Use this" · filters priority, category, SLA, Escalated, Unassigned, tabs Open/Mine/Resolved,
+search (`query=`) · moderation Admin: no Support tab, count shown, no View Support button (by design, guide A9) ·
+support Admin at 375: no overflow, **header overlap FAIL (276-4)**. Founder: list shows the workspace's tickets including the TM's
+(T6), relative times · thread with "Cofoundaz Support", no notes · reply · reload of the deep link · another
+workspace's ticket and a random id → "Ticket not found." with no leak · **server 422 shows nothing FAIL (276-6)** · valid
+create → 201 → thread · resolved ticket shows "Replying reopens this ticket." and a reply reopens it (T7) · status
+filters All/Open/Resolved · Help list + thread at 375. Mentor: Help shows no tickets of theirs. **Founder console flash
+FAIL (276-2).** Not exercisable live: rate limits, 14-day `TICKET_CLOSED`, `due_soon`/`breached` (the guide marks these
+unit-only). Evidence `ev-276-*.jpg`.
+
+### #277: User Management + Reports (`8d3d0d01`): changes needed
+
+**Previous defects:** D9 PARTIAL (list workspace/plan, session IP, `last_login_at`, revoked sessions, status labels fixed;
+profile workspace name blank, live, same as 275-1) · **D11 NOT FIXED** (see 277-1) · D12 FIXED (`z-[70]`) · D13 FIXED
+(clean at 375) · D14 FIXED live (after Dismiss the pane moves to the next open report; list highlight matches) · D15
+FIXED · SO1 FIXED live (TM author reads "A team member", no email; AI author "AI Co-Founder") · SO3 FIXED live.
+
+| # | file:line | Failure (what the user sees) | Fix | Sev |
+|---|---|---|---|---|
+| 277-1 | founder side (`components/ai/chat-message.tsx` and the roadmap/BB/Team comment threads) | **Live (D11, and F1-F8 from 2026-11-18):** founders have no Report action anywhere: no button, no `POST /reports`, no `GET /reports/mine`. The founder Report action shipped in the reverted #264 and is in none of the re-opened PRs. `chat-message.tsx` here only changes tap-target sizes. Without it the Reports queue can only fill through the API. | Re-submit the founder Report action (AI reply, roadmap/BB/Team comments, `reports/mine` on load) per `docs/fe-handoff/admin-reported-issues.md` part 1, in this PR or a separate one. | High |
+| 277-2 | `app/admin-portal/page.tsx:1771`, `lib/api/admin-users.ts:110,142` | **Live:** the profile workspace name is blank (same as 275-1). | Read `name`. | Medium |
+| 277-3 | `components/admin/admin-reports-view.tsx:~452,866-907` | **Live:** a moderator opening an item that was escalated and then removed by a Super Admin is offered "Restore Content"; submitting spends a code and returns "Only a Super Admin can decide an escalated report." | Hide Restore for non-Super Admins when the report has `escalation_reason`/`escalated_at`. | Medium |
+| 277-4 | `components/admin/admin-reports-view.tsx:271,287` + action handlers | No revoked-staff redirect inside the Reports view (as 276-5). | Same as 276-5. | Medium |
+| 277-5 | whole PR | Superset of #275 (duplicate shell, dialog, `admin-users.ts` copy of `admin.ts`) → conflicts with #275. | Rebase on #275; keep only Reports + users-specific code. | Medium |
+| 277-6 | `admin-reports-view.tsx` counts | **Live:** the badges are stale after a decision made elsewhere (showed Escalated 1 / Closed 2 while the Closed list held 3). | Refetch `/admin/reports/counts` on tab switch / focus. | Low |
+| 277-7 | `admin-reports-view.tsx` search | **Live:** a search over 120 characters gives 422 "Please check the highlighted fields." with nothing highlighted. | `maxLength={120}`. | Low |
+| 277-8 | `admin-reports-view.tsx` decisions | No success feedback after Dismiss / Escalate / Remove / Restore (the item just moves). | Toast like the Users tab. | Low |
+| 277-9 | `admin-reports-view.tsx` `handleEscalate`; `refreshAll:317` | Every 409 swallowed (incl. `REPORT_CLOSED`); two unguarded detail fetches can race after a decision (not seen live). | Branch on `error.code`; request-id guard. | Low |
+| 277-10 | `lib/api/admin-reports.ts`; `py-0.2` | Summary type omits `note`, `author`, `escalated_at`; `escalated_by`/`decided_by` omit `email`. `py-0.2` is not a Tailwind class. | Match the capture; fix the class. | Low |
+| 277-11 | `components/admin/staff-action-dialog.tsx:85` (this PR's copy) | A 403 with no error code is shown as "code already used". | Show the API message. | Low |
+
+**Rows (all PASS unless noted):** moderation Admin: lands on `/admin-portal`; nav Dashboard + Reports; counts 3/0/0 =
+API · type, reason and search filters sent and applied · detail: snippet and note as plain text (`<b>` literal),
+reporter name + email, author name only · Dismiss (9-char reason blocks, valid → 2/0/1) · Escalate → "Waiting for a Super
+Admin", no actions · Remove: wrong code → message + code cleared; right code → 0/1/2 · **Restore on escalated item
+FAIL (277-3)** · Super Admin: Users profile (**workspace name FAIL 277-2**), Restore the removed mentor note → "Restored",
+Restore gone · Reports at 375, no overflow, header clean. Founder: `/admin-portal` → `/dashboard`, no flash; AI chat shows
+"Removed by moderation" (F16); **no Report action, no `/reports/mine` (277-1)**. Evidence `ev-277-*.jpg`.
+
+### Security review (Opus, all three PRs)
+
+No blocker. All three: `/admin/me` is called before any other staff endpoint; the existing `apiClient` signs out only on
+401, so a 403 `STEP_UP_INVALID` never signs anyone out (live); no localStorage/sessionStorage/cookie writes for tokens,
+codes or staff data; no `dangerouslySetInnerHTML`, `innerHTML`, markdown renderer or user-built `javascript:` href;
+ticket bodies, notes and report snippets render as plain React text (live); the TOTP code is 6 digits only, cleared on
+every failure, never logged, `autoComplete="one-time-code"`; 429 disables submit; the dialog unmounts on close so a
+code can't carry over. Reports send the author as `{id, name}` with no email. Gating findings: 276-2, 276-3, 276-5, 277-4
+(medium), 275-6, 275-7, 277-11 (low).
+
+### Out of scope, for the lead (not Samuel's)
+
+- **Revoked-then-reinstated staff land on `/onboarding`.** While revoked, the support Admin's session opened `/onboarding`, which
+  created a draft workspace (`active_workspace_id` set). After being reinstated, every sign-in goes to `/onboarding`
+  instead of the console. Develop's sign-in routing + API `onboarding/state` (SO4 area); suggest the API refuse to create
+  a workspace for anyone with a `platform_staff` row (revoked included) or clear it on reinstate.
+- **API worker:** `marketplace.timers` fails every run on develop `646ff06e` ("Can't operate on closed transaction inside
+  context manager"), seen in the scratch worker log.
+- #278 Super Admin (D4, D6, D7, D10, D16-D18, SO2) still waits for Samuel.
+
+## 2026-11-18: first re-walk of the merged FE (reverted in FE #267)
+
 **Date:** 2026-11-18. **Walked:** FE `develop` `821ddfa` (Samuel's #256 Portal, #263 Support Tickets, #264 User
 Management + Reports + founder Report action, #266 Super Admin), against API `develop` `4d5d60d6` (head migration 0109).
 **Branch for this doc:** `docs/admin-rewalk` (docs only, PR to `develop`).
@@ -22,7 +367,7 @@ active nav items and the flag ON switch invisible.
 | Admin, moderation scope | 10 | 1 | 0 | 0 |
 | Super Admin (SA) | 29 | 11 | 1 | 0 |
 
-## How it was walked
+### How it was walked
 
 - **Stack (local only, nothing touched staging, www or the shared docker stack):** API `origin/develop` in its own
   worktree (`cofoundaz-api/wt/arw-api`), migrated from zero on a scratch Postgres + Redis (`arw-pg` :55501,
@@ -40,12 +385,12 @@ active nav items and the flag ON switch invisible.
 - Briefs walked against: `docs/fe-handoff/admin-portal.md`, `super-admin.md`, `super-admin-flags-billing.md`,
   `admin-support-tickets.md`, `admin-reported-issues.md`; contracts: `cofoundaz-api/docs/fe-integration-guide-admin-*.md`.
 
-## Defects for Samuel
+### Defects for Samuel
 
 Each: page, steps, expected, actual, severity. File pointers are where the wrong shape lives; the fix is to match the
 guide's captured body, then make the unit-test mocks use the guide's capture too.
 
-### Blockers
+#### Blockers
 
 **D1. Admin Portal › Support tab crashes on open (every staff member).**
 Steps: sign in as any support Admin or the Super Admin, open `/admin-portal`, click Support (or "View Support").
@@ -79,7 +424,7 @@ the API (guide `admin-billing` capture) sends `{"key","name"}`. Every workspace 
 subscription row, and the first override creates one, so the tab is unusable for real data. Refund, mark-done, comp,
 extend-trial and replay could not be walked (S34, S36). Evidence `sa-billing-crash-after-credit-1440.jpg`.
 
-### High
+#### High
 
 **D5. Undefined colour token `brand`: primary buttons, the active nav item, the flag ON switch and chart bars are
 invisible.** Steps: open any Admin, Super Admin or Help screen. Expected: visible primary actions and state.
@@ -111,7 +456,7 @@ Actual: the Action dropdown values are invented (`staff.invite`, `staff.edit`, `
 `start_date`/`end_date`, which the API ignores, so the list stays unfiltered (`lib/api/admin-super.ts:189-195` and the
 same at `:243-249` for the export). Only Workspace works. Rows S14, S15, S16, S23.
 
-### Medium
+#### Medium
 
 **D8. Admin Portal › Workspaces: owner, plan, seats and subscription don't match the API.**
 List: owner "-" on every row (API `owner_name`, `owner_email`), Plan "-" (API `plan_key: "starter"`). Detail: Owner "-";
@@ -140,7 +485,7 @@ etc. render (`role=status`, z-50) behind the modal overlay, so the staff member 
 **D13. Admin Portal header at 375:** "Admin Portal" wraps on top of the role pill and the scope chip is not visible.
 Row AP29, evidence `ap-dashboard-375.jpg`.
 
-### Low
+#### Low
 
 - **D14. Reports detail keeps Dismiss / Escalate / Remove on a report you just closed** (until you switch tab); the API
   would answer `REPORT_CLOSED`. Row R8, `ap-reports-dismissed-stale-actions-1440.jpg`.
@@ -153,7 +498,7 @@ Row AP29, evidence `ap-dashboard-375.jpg`.
 - **D18. Staff scope toggles expose no state** (no `aria-pressed`), colour only. Row S12.
 - **D19. Copy:** Help "last reply" is an absolute date (brief: relative); workspace member role shows "Team_member".
 
-## Security observations
+### Security observations
 
 | # | Severity | Owner | Observation |
 |---|---|---|---|
@@ -164,7 +509,7 @@ Row AP29, evidence `ap-dashboard-375.jpg`.
 | SO5 | Info | FE | **Held up under test:** no staff endpoint is called for anon, F, TM or M (only `/admin/me`); 403 `STEP_UP_INVALID` never signs anyone out and always clears the code; codes are single-use; 5 wrong codes → 429 with submit disabled; revoke takes effect on the next request and lands the person on `/dashboard`; a revoked person is reinstated into the same row; Admins can't act on Super Admin profiles; content-scope Admins see no Users/Workspaces/Support/Reports; moderators can't decide escalated reports; CSV formula cells are escaped (`'=HYPERLINK(...)`); report notes with `<b>` render as text. Ticket bodies (one seeded with `<script>`) could not be checked for plain-text rendering because of D1/D2. |
 | SO6 | Info | FE | Team members see colleagues' emails on Team › Members and Comments (allowed: F + TM, decision 2026-11-12); mentors see no emails anywhere walked, and have no Team page. |
 
-## Not covered, and why
+### Not covered, and why
 
 - Every Support tab control and the founder ticket thread (blocked by D1, D2).
 - Billing refund / mark done / comp / extend trial / replay / `PAID_SUBSCRIPTION` (blocked by D4; refunds also need a
@@ -173,7 +518,7 @@ Row AP29, evidence `ap-dashboard-375.jpg`.
 - Report and ticket rate limits (10/hour, 5/hour) and the 503 `EMAIL_DELIVERY_FAILED` path: not exercised.
 - Founder Billing (part C of the flags-billing brief) was built by the lead's team in #226 and walked then; not repeated.
 
-## Rows
+### Rows
 
 | # | Control | Role | Width | Expected | Actual | Result | Evidence |
 |---|---|---|---|---|---|---|---|

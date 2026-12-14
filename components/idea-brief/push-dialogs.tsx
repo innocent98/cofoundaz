@@ -15,6 +15,9 @@ import {
   type CanvasPushResult,
   type CanvasType,
   type IdeaBrief,
+  type IdeaClarity,
+  areaLabel,
+  levelFromClarity,
 } from '@/lib/api/idea-brief';
 
 /**
@@ -36,6 +39,32 @@ const BLOCK_LABELS: Record<string, string> = {
   unique_value_proposition: 'Unique value proposition',
   value_propositions: 'Value propositions',
 };
+/** Canvas block -> the brief area its text comes from (mirrors the API's CANVAS_MAP, push.py). */
+const BLOCK_AREA: Record<string, string> = {
+  problem: 'problem',
+  customer_segments: 'customer',
+  solution: 'solution',
+  unique_value_proposition: 'solution',
+  value_propositions: 'solution',
+};
+
+/** Brief areas behind the previewed blocks that are still Rough, in block order, without repeats. */
+export function roughAreasFor(blocks: string[], clarity: IdeaClarity): string[] {
+  const out: string[] = [];
+  for (const b of blocks) {
+    const area = BLOCK_AREA[b];
+    if (area && levelFromClarity(clarity, area) === 'rough' && !out.includes(area)) out.push(area);
+  }
+  return out;
+}
+
+export function roughWarningCopy(areas: string[]): string {
+  const names = areas.map(areaLabel);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const verb = names.length === 1 ? 'is' : 'are';
+  return `${list} ${verb} still Rough in your idea brief. You can add ${names.length === 1 ? 'it' : 'them'} now, or clarify ${names.length === 1 ? 'it' : 'them'} first so your canvas gets the sharper version.`;
+}
+
 const blockLabel = (k: string) => BLOCK_LABELS[k] ?? k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 export const BRIEF_CHANGED_COPY = 'Your idea brief changed, here is the updated list.';
@@ -97,6 +126,7 @@ export function CanvasPushDialog({
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [preview, setPreview] = useState<CanvasPushResult | null>(null);
   const [changedNote, setChangedNote] = useState(false);
+  const [clarity, setClarity] = useState<IdeaClarity>(brief.clarity);
 
   const dryRun = async (v: number): Promise<void> => {
       setPhase({ kind: 'loading' });
@@ -121,6 +151,7 @@ export function CanvasPushDialog({
     }
     setChangedNote(true);
     setVersion(next.version);
+    setClarity(next.clarity);
     await dryRun(next.version);
   };
 
@@ -150,6 +181,7 @@ export function CanvasPushDialog({
 
   const items = preview ? Object.entries(preview.added).filter(([, v]) => v.length > 0) : [];
   const count = items.reduce((n, [, v]) => n + v.length, 0);
+  const roughAreas = roughAreasFor(items.map(([block]) => block), clarity);
 
   return (
     <Shell title={`Send to ${canvas.label}`} onClose={onClose}>
@@ -162,10 +194,18 @@ export function CanvasPushDialog({
           <p className="text-sm text-ink-body">
             {count === 1 ? 'This item' : `These ${count} items`} will be added to your {canvas.label}. Nothing already there is changed.
           </p>
+          {roughAreas.length > 0 && <Notice tone="warn">{roughWarningCopy(roughAreas)}</Notice>}
           <div className="flex flex-col gap-3">
             {items.map(([block, texts]) => (
               <div key={block} className="flex flex-col gap-1">
-                <p className="text-xs font-bold text-ink">{blockLabel(block)}</p>
+                <p className="flex items-center gap-2 text-xs font-bold text-ink">
+                  {blockLabel(block)}
+                  {roughAreas.includes(BLOCK_AREA[block]) && (
+                    <span className="rounded-full bg-warning-50 border border-warning-500/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning-800">
+                      Still rough
+                    </span>
+                  )}
+                </p>
                 <ul className="flex flex-col gap-1">
                   {texts.map((t, i) => (
                     <li key={i} className="text-sm text-ink-body bg-surface-ghost rounded-input px-3 py-2 break-words">{t}</li>

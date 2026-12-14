@@ -8,6 +8,7 @@ import { useAiDrawer } from './ai-drawer-context';
 import { useWorkspace } from './workspace-context';
 import { canSee } from '@/lib/nav-access';
 import { useAICoFounder } from '../hooks/useAICoFounder';
+import { useReportedAiMessages } from '../hooks/useReportedAiMessages';
 import { AiStatusBanner } from './ai/ai-status-banner';
 import { ChatMessage } from './ai/chat-message';
 import { EMPTY_BODY, EMPTY_TITLE, STARTER_PROMPTS } from '@/lib/ai-copy';
@@ -36,6 +37,7 @@ export function AiDrawer() {
     setFeedback,
     runAction,
   } = useAICoFounder();
+  const { reportedIds, markReported } = useReportedAiMessages();
 
   // Auto-scroll
   useEffect(() => {
@@ -208,6 +210,8 @@ export function AiDrawer() {
                     isLatest={i === messages.length - 1}
                     busy={isGenerating}
                     handlers={{ onRegenerate: regenerate, onFeedback: setFeedback, onAction: runAction }}
+                    isReported={reportedIds.has(msg.id)}
+                    onReportSuccess={() => markReported(msg.id)}
                   />
                 ))}
               </div>

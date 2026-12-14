@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import * as clientModule from '@/lib/api/client';
 import { IdeaBriefView, RECHECK_COPY } from './idea-brief-view';
 import { routeApi } from './test-api';
+import { roughAreasFor, roughWarningCopy } from './push-dialogs';
 // Verbatim live captures (cofoundaz-api e2e/_captures/idea_coach/ and idea_brief_c/).
 import briefWithSuggestion from '@/lib/api/__fixtures__/idea-coach/brief_with_suggestion.json';
 import suggestionAccept from '@/lib/api/__fixtures__/idea-coach/suggestion_accept.json';
@@ -280,5 +281,60 @@ describe('"Move to the Validation stage?"', () => {
     render(<IdeaBriefView />);
     expect(await screen.findByText('Your founder can move the stage.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Yes, move to Validation' })).toBeNull();
+  });
+});
+
+describe('push preview warns about Rough areas', () => {
+  it('no warning when every pushed area is Clear (captured brief)', async () => {
+    route({
+      'GET /idea-brief': [briefBeforePush],
+      'POST /idea-brief/push/canvas': [leanDryRun],
+    });
+    render(<IdeaBriefView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to Lean Canvas' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send to Lean Canvas' });
+    await within(dialog).findByText(/will be added to your Lean Canvas/);
+    expect(within(dialog).queryByText(/still Rough/)).toBeNull();
+    expect(within(dialog).queryByText('Still rough')).toBeNull();
+  });
+
+  it('names a Rough area and tags its block, but still lets the founder add it', async () => {
+    // Derived from the captured brief: same shape, only `clarity` changed so `customer` is Rough
+    // (the real-model check on stage, 2026-12-08, produced exactly this state).
+    const roughCustomer = {
+      ...briefBeforePush,
+      data: {
+        ...briefBeforePush.data,
+        clarity: { ...briefBeforePush.data.clarity, clear_count: 4, rough_keys: ['customer'] },
+      },
+    };
+    route({
+      'GET /idea-brief': [roughCustomer],
+      'POST /idea-brief/push/canvas': [leanDryRun, lean200],
+    });
+    render(<IdeaBriefView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to Lean Canvas' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send to Lean Canvas' });
+    expect(
+      await within(dialog).findByText(
+        'Customer is still Rough in your idea brief. You can add it now, or clarify it first so your canvas gets the sharper version.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Still rough')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Add \d+ items?$/ }));
+    await within(dialog).findByText(/^Added \d+ items? to your Lean Canvas\.$/);
+  });
+});
+
+describe('roughWarningCopy', () => {
+  it('joins several areas', () => {
+    expect(roughWarningCopy(['problem', 'customer', 'solution'])).toBe(
+      'Problem, Customer and Solution are still Rough in your idea brief. You can add them now, or clarify them first so your canvas gets the sharper version.',
+    );
+  });
+  it('counts solution once even though it feeds two Lean blocks', () => {
+    expect(
+      roughAreasFor(['solution', 'unique_value_proposition'], { clear_count: 5, total: 6, rough_keys: ['solution'], missing_keys: [] }),
+    ).toEqual(['solution']);
   });
 });
