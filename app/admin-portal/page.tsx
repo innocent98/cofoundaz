@@ -40,7 +40,7 @@ import { formatApiErrorMessage } from '@/lib/api/client';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
 
 type AdminTab = 'Dashboard' | 'Workspaces' | 'Users';
-type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing';
+type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
 type ActivityFilter = 'all' | 'active' | 'dormant';
 type WorkspaceStageFilter = 'all' | 'idea' | 'validation' | 'build' | 'launch' | 'growth' | 'scale';
 type WorkspaceBillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
@@ -121,6 +121,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const [me, setMe] = useState<AdminMeResponse | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isNotStaff, setIsNotStaff] = useState(false);
+  const [probeFailed, setProbeFailed] = useState(false);
 
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('Dashboard');
@@ -161,6 +162,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   // Staff Probe on entry
   const checkStaffAccess = useCallback(async () => {
     setAuthLoading(true);
+    setProbeFailed(false);
     try {
       const data = await getAdminMe();
       setMe(data);
@@ -172,9 +174,10 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         routerRef.current.replace('/dashboard');
         return;
       }
-      // If unauthorized or other error, redirect to /dashboard without error copy
-      setIsNotStaff(true);
-      routerRef.current.replace('/dashboard');
+      // A 500 or a network error says nothing about who this is: offer a retry. A 401 is
+      // handled by apiClient, which sends the person to /login.
+      setProbeFailed(true);
+      setAuthLoading(false);
     }
   }, []);
 
@@ -510,12 +513,8 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           throw err;
         }
         showToast(`${user.email} is suspended.`);
-        try {
-          await openUserProfile(user.id);
-          void fetchUsers();
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after suspend', reloadErr);
-        }
+        await openUserProfile(user.id);
+        void fetchUsers();
       },
     });
   };
@@ -536,12 +535,8 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           throw err;
         }
         showToast(`${user.email} can sign in again.`);
-        try {
-          await openUserProfile(user.id);
-          void fetchUsers();
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after unsuspend', reloadErr);
-        }
+        await openUserProfile(user.id);
+        void fetchUsers();
       },
     });
   };
@@ -563,11 +558,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         }
         showToast('Reset email sent.');
         setCooldowns((prev) => ({ ...prev, [`reset_${user.id}`]: 60 }));
-        try {
-          await openUserProfile(user.id);
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after password reset', reloadErr);
-        }
+        await openUserProfile(user.id);
       },
     });
   };
@@ -589,11 +580,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         }
         showToast('Verification email sent.');
         setCooldowns((prev) => ({ ...prev, [`verify_${user.id}`]: 60 }));
-        try {
-          await openUserProfile(user.id);
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after resend verification', reloadErr);
-        }
+        await openUserProfile(user.id);
       },
     });
   };
@@ -621,6 +608,21 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   }
 
   // Loading staff access verification: render null (no flash of console or text before verifying)
+  if (probeFailed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p role="alert" className="text-sm text-ink">We couldn&apos;t load this page.</p>
+        <button
+          type="button"
+          onClick={() => void checkStaffAccess()}
+          className="px-4 py-2 text-sm font-semibold rounded-input bg-surface border border-line text-ink hover:bg-surface-subtle"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (authLoading || !me) {
     return null;
   }
@@ -1265,7 +1267,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
 
                   {/* Filter Chips (Billing Status) */}
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {(['all', 'active', 'past_due', 'trialing'] as BillingFilter[]).map((tab) => (
+                    {(['all', 'active', 'past_due', 'trialing', 'free', 'canceled'] as BillingFilter[]).map((tab) => (
                       <button
                         key={tab}
                         type="button"
@@ -1490,9 +1492,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     <div>
                       <span className="text-ink-subtle block">Owner</span>
                       <span className="font-semibold text-ink truncate block">
-                        {workspaceDetail.owner_name && workspaceDetail.owner_email
-                          ? `${workspaceDetail.owner_name} (${workspaceDetail.owner_email})`
-                          : workspaceDetail.owner_name || workspaceDetail.owner_email || '-'}
+                        {workspaceDetail.owner_email || '-'}
                       </span>
                     </div>
                     <div>
@@ -1822,7 +1822,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         userDetail.workspaces.map((w) => (
                           <div key={w.workspace_id} className="p-3 flex items-center justify-between">
                             <div>
-                              <div className="font-semibold text-ink">{w.workspace_name}</div>
+                              <div className="font-semibold text-ink">{w.name}</div>
                               <div className="text-[11px] text-ink-subtle">Role: {formatRole(w.role)}</div>
                             </div>
                             <div className="flex items-center gap-2">

@@ -34,6 +34,8 @@ function StaffActionDialogModal({
   const [isTooManyAttempts, setIsTooManyAttempts] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // State updates lag behind a fast Enter + click; the ref blocks the second send.
+  const submittingRef = useRef(false);
   const reasonInputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -61,7 +63,8 @@ function StaffActionDialogModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || submittingRef.current) return;
+    submittingRef.current = true;
 
     setError(null);
     setIsSubmitting(true);
@@ -103,6 +106,7 @@ function StaffActionDialogModal({
         setError(formatApiErrorMessage(err, 'An unexpected error occurred. Please try again.'));
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

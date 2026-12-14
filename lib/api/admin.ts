@@ -7,7 +7,6 @@ import { apiClient, ApiError } from './client';
 export interface AdminMeResponse {
   user_id: string;
   email: string;
-  full_name: string | null;
   role: 'super_admin' | 'admin';
   scopes: string[];
 }
@@ -62,22 +61,25 @@ export interface AdminWorkspaceMember {
   full_name: string | null;
   email: string;
   role: string;
+  status: string;
   joined_at: string | null;
 }
 
 export interface AdminWorkspaceIntegration {
   provider: string;
   status: string;
-  connected_at?: string | null;
 }
 
 export interface AdminWorkspaceSubscription {
   plan_key: string;
   plan_name: string;
   status: string;
-  billing_interval: string | null;
+  interval: string;
   current_period_end: string | null;
   trial_ends_at: string | null;
+  comped?: boolean;
+  cancel_at_period_end: boolean;
+  grace_ends_at: string | null;
 }
 
 export interface AdminWorkspaceUsage {
@@ -92,22 +94,24 @@ export interface AdminWorkspaceUsage {
 export interface AdminWorkspaceDetail {
   id: string;
   name: string;
-  owner_name: string | null;
+  industry: string | null;
   owner_email: string | null;
+  onboarding_completed_at: string | null;
   stage: string | null;
   country: string | null;
   health_score: number | null;
+  health_band: string | null;
   members: AdminWorkspaceMember[];
   subscription: AdminWorkspaceSubscription | null;
   usage: AdminWorkspaceUsage;
   integrations: AdminWorkspaceIntegration[];
   created_at: string;
-  last_active_at: string | null;
 }
 
 export interface AdminUserPrimaryWorkspace {
   workspace_id: string;
   workspace_name: string;
+  role: string;
   plan_key: string | null;
   billing_status: string | null;
 }
@@ -117,6 +121,7 @@ export interface AdminUserRow {
   full_name: string | null;
   email: string;
   status: 'active' | 'disabled' | 'pending_verification' | string;
+  email_verified: boolean;
   activity: 'active' | 'dormant' | string;
   workspace_count: number;
   primary_workspace: AdminUserPrimaryWorkspace | null;
@@ -134,23 +139,32 @@ export interface AdminUserSession {
   ip: string | null;
   user_agent: string | null;
   signed_in_at: string;
+  expires_at: string;
   revoked_at: string | null;
 }
 
 export interface AdminUserWorkspaceMembership {
   workspace_id: string;
-  workspace_name: string;
+  name: string;
   role: string;
+  membership_status: string;
   plan_key: string | null;
   billing_status: string | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
 }
 
 export interface AdminUserDetail {
   id: string;
   full_name: string | null;
   email: string;
+  role_title: string | null;
+  country: string | null;
   phone: string | null;
   status: 'active' | 'disabled' | 'pending_verification' | string;
+  email_verified: boolean;
+  two_factor: boolean;
   activity: 'active' | 'dormant' | string;
   is_staff: boolean;
   workspaces: AdminUserWorkspaceMembership[];

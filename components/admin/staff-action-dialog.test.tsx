@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { StaffActionDialog } from './staff-action-dialog';
 import { ApiError } from '@/lib/api/client';
@@ -94,6 +94,32 @@ describe('StaffActionDialog', () => {
       });
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it('calls onConfirm once when the form is submitted twice before re-rendering', async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <StaffActionDialog
+        isOpen={true}
+        title="Suspend User"
+        confirmCopy="Confirm action?"
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Reason/i), { target: { value: 'Valid reason here' } });
+    fireEvent.change(screen.getByLabelText(/Authenticator code/i), { target: { value: '111222' } });
+
+    // One act() so React cannot re-render (and disable the button) between the two submits.
+    const form = screen.getByRole('button', { name: 'Confirm' }).closest('form')!;
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('handles captured 403 STEP_UP_INVALID inline, never signs out, and clears the code field', async () => {
