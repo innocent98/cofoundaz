@@ -4,38 +4,16 @@ import {
   createFounderTicket,
   getFounderTicket,
   sendFounderMessage,
-  type FounderTicketItem,
   type FounderTicketDetail,
 } from './support';
 import * as client from './client';
+import founderListJson from '@/test/fixtures/admin/admin_tickets/founder_list.json';
+import founderThreadJson from '@/test/fixtures/admin/admin_tickets/founder_thread.json';
+import openOkJson from '@/test/fixtures/admin/admin_tickets/open_ok.json';
+import founderReplyJson from '@/test/fixtures/admin/admin_tickets/founder_reply.json';
+import founderReplyReopensJson from '@/test/fixtures/admin/admin_tickets/founder_reply_reopens.json';
 
-const CAPTURED_FOUNDER_THREAD: FounderTicketDetail = {
-  id: 't-1',
-  number: 'T-1001',
-  subject: 'Invoice query',
-  category: 'billing',
-  status: 'open',
-  created_at: '2026-11-13T10:00:00Z',
-  resolved_at: null,
-  messages: [
-    {
-      id: 'm-1',
-      author_kind: 'founder',
-      author_name: 'John Doe',
-      is_mine: true,
-      body: 'Hello, where can I download my invoice?',
-      created_at: '2026-11-13T10:00:00Z',
-    },
-    {
-      id: 'm-2',
-      author_kind: 'staff',
-      author_name: 'Cofoundaz Support',
-      is_mine: false,
-      body: 'Hi John, you can find it under Settings > Billing > Invoices.',
-      created_at: '2026-11-13T10:30:00Z',
-    },
-  ],
-};
+const CAPTURED_FOUNDER_THREAD = founderThreadJson.data as unknown as FounderTicketDetail;
 
 describe('Founder Support API (lib/api/support.ts)', () => {
   beforeEach(() => {
@@ -43,111 +21,57 @@ describe('Founder Support API (lib/api/support.ts)', () => {
   });
 
   it('fetches tickets with optional status and cursor', async () => {
-    const mockTickets: FounderTicketItem[] = [
-      {
-        id: 't-1',
-        number: 'T-1001',
-        subject: 'Cannot access billing invoice',
-        category: 'billing',
-        status: 'open',
-        last_message_at: '2026-11-13T12:00:00Z',
-        last_author: 'staff',
-      },
-    ];
-
-    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: { tickets: mockTickets },
-      meta: { next_cursor: 'cur_abc' },
-    });
+    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce(founderListJson);
 
     const res = await getFounderTickets({ status: 'open', cursor: 'cur_1' });
     expect(spy).toHaveBeenCalledWith('/support/tickets?status=open&cursor=cur_1');
-    expect(res.tickets).toEqual(mockTickets);
-    expect(res.next_cursor).toBe('cur_abc');
+    expect(res.tickets).toEqual(founderListJson.data.tickets);
+    expect(res.next_cursor).toBeNull();
   });
 
   it('creates a new support ticket sending body and unwraps flat ticket detail', async () => {
-    const createdTicket: FounderTicketDetail = {
-      id: 't-new',
-      number: 'T-1002',
-      subject: 'Button broken on onboarding',
-      category: 'bug',
-      status: 'open',
-      created_at: '2026-11-13T12:00:00Z',
-      resolved_at: null,
-      messages: [
-        {
-          id: 'm-new',
-          author_kind: 'founder',
-          author_name: 'John Doe',
-          is_mine: true,
-          body: 'When I click continue on step 2, nothing happens.',
-          created_at: '2026-11-13T12:00:00Z',
-        },
-      ],
+    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce(openOkJson);
+    const payload = {
+      category: 'billing' as const,
+      subject: openOkJson.data.subject,
+      body: openOkJson.data.messages[0].body,
     };
 
-    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: createdTicket,
-    });
-
-    const res = await createFounderTicket({
-      category: 'bug',
-      subject: 'Button broken on onboarding',
-      body: 'When I click continue on step 2, nothing happens.',
-    });
+    const res = await createFounderTicket(payload);
 
     expect(spy).toHaveBeenCalledWith('/support/tickets', {
       method: 'POST',
-      body: JSON.stringify({
-        category: 'bug',
-        subject: 'Button broken on onboarding',
-        body: 'When I click continue on step 2, nothing happens.',
-      }),
+      body: JSON.stringify(payload),
     });
-    expect(res).toEqual(createdTicket);
+    expect(res).toEqual(openOkJson.data);
   });
 
   it('fetches flat thread detail (founder_thread shape) with author_kind, author_name, and is_mine', async () => {
-    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: CAPTURED_FOUNDER_THREAD,
-    });
+    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce(founderThreadJson);
 
-    const res = await getFounderTicket('t-1');
-    expect(spy).toHaveBeenCalledWith('/support/tickets/t-1');
-    expect(res).toEqual(CAPTURED_FOUNDER_THREAD);
+    const res = await getFounderTicket(CAPTURED_FOUNDER_THREAD.id);
+    expect(spy).toHaveBeenCalledWith(`/support/tickets/${CAPTURED_FOUNDER_THREAD.id}`);
+    expect(res).toEqual(founderThreadJson.data);
     expect(res.messages[0].is_mine).toBe(true);
-    expect(res.messages[1].author_name).toBe('Cofoundaz Support');
-    expect(res.messages[1].is_mine).toBe(false);
+    expect(res.messages[0].author_name).toBe('Ada Obi');
   });
 
   it('sends a reply to an existing ticket and returns the updated flat ticket thread', async () => {
-    const updatedThread: FounderTicketDetail = {
-      ...CAPTURED_FOUNDER_THREAD,
-      status: 'open',
-      messages: [
-        ...CAPTURED_FOUNDER_THREAD.messages,
-        {
-          id: 'm-3',
-          author_kind: 'founder',
-          author_name: 'John Doe',
-          is_mine: true,
-          body: 'Thank you, I found it!',
-          created_at: '2026-11-13T11:00:00Z',
-        },
-      ],
-    };
+    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce(founderReplyJson);
+    const body = founderReplyJson.data.messages[founderReplyJson.data.messages.length - 1].body;
 
-    const spy = vi.spyOn(client, 'apiClient').mockResolvedValueOnce({
-      data: updatedThread,
-    });
-
-    const res = await sendFounderMessage('t-1', { body: 'Thank you, I found it!' });
-    expect(spy).toHaveBeenCalledWith('/support/tickets/t-1/messages', {
+    const res = await sendFounderMessage(CAPTURED_FOUNDER_THREAD.id, { body });
+    expect(spy).toHaveBeenCalledWith(`/support/tickets/${CAPTURED_FOUNDER_THREAD.id}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ body: 'Thank you, I found it!' }),
+      body: JSON.stringify({ body }),
     });
-    expect(res).toEqual(updatedThread);
-    expect(res.messages).toHaveLength(3);
+    expect(res).toEqual(founderReplyJson.data);
+  });
+
+  it('a founder reply on a resolved ticket returns the reopened thread', async () => {
+    vi.spyOn(client, 'apiClient').mockResolvedValueOnce(founderReplyReopensJson);
+    const res = await sendFounderMessage(CAPTURED_FOUNDER_THREAD.id, { body: 'It is back, sorry.' });
+    expect(res).toEqual(founderReplyReopensJson.data);
+    expect(res.status).toBe('open');
   });
 });
