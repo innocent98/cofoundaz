@@ -214,14 +214,21 @@ export function HelpTab({ initialTicketId }: HelpTabProps): React.JSX.Element {
       }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        const data = err.data as {
-          field_errors?: Record<string, string>;
-          error?: { field_errors?: Record<string, string>; message?: string };
-          message?: string;
-        } | null;
-        const fe = data?.error?.field_errors ?? data?.field_errors;
-        if (err.status === 422 && fe) {
-          setFieldErrors(fe);
+        const data = err.data as { error?: { field_errors?: unknown } } | null;
+        // The API sends field_errors as [{ field, message }], e.g. field "body.category".
+        const list = Array.isArray(data?.error?.field_errors)
+          ? (data.error.field_errors as Array<{ field?: string; message?: string }>)
+          : [];
+        const mapped: Record<string, string> = {};
+        for (const item of list) {
+          const key = (item.field ?? '').split('.').pop() ?? '';
+          if (key && item.message && !mapped[key]) mapped[key] = item.message;
+        }
+        const known = ['category', 'subject', 'body'].some((k) => mapped[k]);
+        if (err.status === 422 && known) {
+          setFieldErrors(mapped);
+        } else if (err.status === 422) {
+          setNewTicketError(formatApiErrorMessage(err, 'Please check the ticket and try again.'));
         } else if (err.status === 429) {
           setNewTicketError(formatApiErrorMessage(err, 'Rate limit reached. Please try again later.'));
         } else {

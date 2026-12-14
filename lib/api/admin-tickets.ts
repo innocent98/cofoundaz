@@ -63,7 +63,7 @@ export interface AdminTicketsListResponse {
 export interface AdminTicketMessage {
   id: string;
   author_kind: 'founder' | 'staff';
-  author: AdminTicketAuthor;
+  author: AdminTicketAuthor | null;
   body: string;
   created_at: string;
 }
@@ -71,7 +71,7 @@ export interface AdminTicketMessage {
 export interface AdminTicketNote {
   id: string;
   author_kind?: 'staff';
-  author: AdminTicketAuthor;
+  author: AdminTicketAuthor | null;
   body: string;
   created_at: string;
 }
@@ -313,11 +313,12 @@ export async function addAdminSupportNote(
 export async function updateAdminSupportPriority(
   id: string,
   priority: TicketPriority
-): Promise<void> {
-  await apiClient(`/admin/support/tickets/${encodeURIComponent(id)}/priority`, {
+): Promise<AdminTicketDetail> {
+  const res = await apiClient<{ data: AdminTicketDetail }>(`/admin/support/tickets/${encodeURIComponent(id)}/priority`, {
     method: 'PATCH',
     body: JSON.stringify({ priority }),
   });
+  return res.data;
 }
 
 /**
@@ -327,11 +328,12 @@ export async function updateAdminSupportPriority(
 export async function assignAdminSupportTicket(
   id: string,
   assignee_user_id: string | null
-): Promise<void> {
-  await apiClient(`/admin/support/tickets/${encodeURIComponent(id)}/assign`, {
+): Promise<AdminTicketDetail> {
+  const res = await apiClient<{ data: AdminTicketDetail }>(`/admin/support/tickets/${encodeURIComponent(id)}/assign`, {
     method: 'POST',
     body: JSON.stringify({ assignee_user_id }),
   });
+  return res.data;
 }
 
 /**

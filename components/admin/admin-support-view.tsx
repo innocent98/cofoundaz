@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   LifeBuoy,
   Search,
@@ -44,6 +44,13 @@ import { CannedResponsesDialog } from '@/components/admin/canned-responses-dialo
 export interface AdminSupportViewProps {
   adminMe: AdminMeResponse;
   initialTicketId?: string | null;
+  /** Called with every API error; returns true when the staff member was revoked (the page then redirects). */
+  onPotentialRevoke?: (err: unknown) => boolean;
+}
+
+function errorCode(err: ApiError): string | undefined {
+  const data = err.data as { error?: { code?: string } } | null | undefined;
+  return data?.error?.code;
 }
 
 function renderPriorityBadge(priority: TicketPriority) {
@@ -133,7 +140,12 @@ function formatAge(dateStr?: string): string {
 export function AdminSupportView({
   adminMe,
   initialTicketId,
+  onPotentialRevoke,
 }: AdminSupportViewProps): React.JSX.Element {
+  // Revoked mid-session: the page redirects, so the caller stops handling the error.
+  const revoked = useCallback((err: unknown) => onPotentialRevoke?.(err) === true, [onPotentialRevoke]);
+  const listReqId = useRef(0);
+  const [controlError, setControlError] = useState<string | null>(null);
   // Tabs & Counts
   const [activeTab, setActiveTab] = useState<TicketTab>('open');
   const [counts, setCounts] = useState<AdminSupportCounts>({
@@ -214,30 +226,30 @@ export function AdminSupportView({
     try {
       const data = await getAdminSupportCounts();
       setCounts(data);
-    } catch {
-      // Ignore count errors silently
+    } catch (err: unknown) {
+      revoked(err);
     }
-  }, []);
+  }, [revoked]);
 
   // Fetch assignees
   const fetchAssignees = useCallback(async () => {
     try {
       const data = await getAdminSupportAssignees();
       setAssignees(data);
-    } catch {
-      // Ignore
+    } catch (err: unknown) {
+      revoked(err);
     }
-  }, []);
+  }, [revoked]);
 
   // Fetch canned responses
   const fetchCanned = useCallback(async () => {
     try {
       const data = await getAdminCannedResponses();
       setCannedResponses(data);
-    } catch {
-      // Ignore
+    } catch (err: unknown) {
+      revoked(err);
     }
-  }, []);
+  }, [revoked]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -250,6 +262,7 @@ export function AdminSupportView({
   // Fetch Tickets List
   const fetchTickets = useCallback(
     async (reset = true, cursor?: string) => {
+      const reqId = ++listReqId.current;
       if (reset) {
         setLoadingList(true);
         setListError(null);
@@ -268,6 +281,8 @@ export function AdminSupportView({
           query: debouncedQuery,
           cursor,
         });
+        // A newer filter change started while this answered: drop the stale list.
+        if (reqId !== listReqId.current) return;
 
         if (reset) {
           setTickets(res.tickets);
@@ -277,13 +292,17 @@ export function AdminSupportView({
         }
         setNextCursor(res.next_cursor);
       } catch (err: unknown) {
+        if (reqId !== listReqId.current || revoked(err)) return;
         setListError(formatApiErrorMessage(err, 'Failed to load tickets.'));
       } finally {
-        setLoadingList(false);
-        setLoadingMore(false);
+        if (reqId === listReqId.current) {
+          setLoadingList(false);
+          setLoadingMore(false);
+        }
       }
     },
     [
+      revoked,
       activeTab,
       priorityFilter,
       categoryFilter,
@@ -311,11 +330,12 @@ export function AdminSupportView({
       const detail = await getAdminSupportTicket(id);
       setTicketDetail(detail);
     } catch (err: unknown) {
+      if (revoked(err)) return;
       setDetailError(formatApiErrorMessage(err, 'Failed to load ticket thread.'));
     } finally {
       setLoadingDetail(false);
     }
-  }, []);
+  }, [revoked]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -376,6 +396,10 @@ export function AdminSupportView({
         // ignore background reload failure
       }
     } catch (err: unknown) {
+      if (revoked(err)) return;
+      if (err instanceof ApiError && errorCode(err) === 'TICKET_RESOLVED') {
+        void fetchDetail(selectedTicketId);
+      }
       setReplyError(formatApiErrorMessage(err, 'Failed to send reply.'));
     } finally {
       setIsReplying(false);
@@ -397,51 +421,48 @@ export function AdminSupportView({
       setNoteText('');
       setTicketDetail(updatedTicket);
     } catch (err: unknown) {
+      if (revoked(err)) return;
       setNoteError(formatApiErrorMessage(err, 'Failed to add internal note.'));
     } finally {
       setIsAddingNote(false);
     }
   };
 
-  // Change Priority
+  // Change Priority: the API answers with the whole ticket, so the SLA chip and assignee stay in step.
+  const applyUpdatedTicket = (updated: AdminTicketDetail) => {
+    setTicketDetail(updated);
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.id === updated.id
+          ? { ...t, priority: updated.priority, assignee: updated.assignee, sla: updated.sla, status: updated.status }
+          : t
+      )
+    );
+  };
+
   const handlePriorityChange = async (newPriority: TicketPriority) => {
     if (!selectedTicketId || !ticketDetail) return;
+    setControlError(null);
     try {
-      await updateAdminSupportPriority(selectedTicketId, newPriority);
-      setTicketDetail((prev) => (prev ? { ...prev, priority: newPriority } : null));
-      setTickets((prev) =>
-        prev.map((t) => (t.id === selectedTicketId ? { ...t, priority: newPriority } : t))
-      );
+      applyUpdatedTicket(await updateAdminSupportPriority(selectedTicketId, newPriority));
     } catch (err: unknown) {
-      alert(formatApiErrorMessage(err, 'Failed to update priority.'));
+      if (revoked(err)) return;
+      setControlError(formatApiErrorMessage(err, 'Failed to update priority.'));
+      void fetchDetail(selectedTicketId);
     }
   };
 
   // Assign Ticket
   const handleAssignTicket = async (assigneeId: string | null) => {
     if (!selectedTicketId || !ticketDetail) return;
+    setControlError(null);
     try {
-      await assignAdminSupportTicket(selectedTicketId, assigneeId);
-      const assignedObj = assigneeId
-        ? assignees.find((a) => a.id === assigneeId) || {
-            id: assigneeId,
-            name: adminMe.full_name || 'Staff',
-            email: adminMe.email || '',
-          }
-        : null;
-
-      setTicketDetail((prev) => (prev ? { ...prev, assignee: assignedObj } : null));
-      setTickets((prev) =>
-        prev.map((t) => (t.id === selectedTicketId ? { ...t, assignee: assignedObj } : t))
-      );
-      // Reload error isolation (#14)
-      try {
-        void fetchCounts();
-      } catch {
-        // ignore background reload failure
-      }
+      applyUpdatedTicket(await assignAdminSupportTicket(selectedTicketId, assigneeId));
+      void fetchCounts();
     } catch (err: unknown) {
-      alert(formatApiErrorMessage(err, 'Failed to assign ticket.'));
+      if (revoked(err)) return;
+      setControlError(formatApiErrorMessage(err, 'Failed to assign ticket.'));
+      void fetchDetail(selectedTicketId);
     }
   };
 
@@ -469,8 +490,10 @@ export function AdminSupportView({
         // ignore reload error
       }
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 409) {
+      if (revoked(err)) return;
+      if (err instanceof ApiError && err.status === 409 && errorCode(err) === 'ALREADY_ESCALATED') {
         setEscalateError('This ticket has already been escalated.');
+        void fetchDetail(selectedTicketId);
       } else {
         setEscalateError(formatApiErrorMessage(err, 'Failed to escalate ticket.'));
       }
@@ -514,6 +537,7 @@ export function AdminSupportView({
         // ignore reload error
       }
     } catch (err: unknown) {
+      if (revoked(err)) return;
       if (err instanceof ApiError && err.status === 409) {
         setReopenError(formatApiErrorMessage(err, 'Ticket state conflict. Refreshing ticket...'));
         try {
@@ -555,6 +579,7 @@ export function AdminSupportView({
         // ignore background reload failure
       }
     } catch (err: unknown) {
+      if (revoked(err)) return;
       setResolveError(formatApiErrorMessage(err, 'Failed to resolve ticket.'));
     } finally {
       setIsResolving(false);
@@ -912,12 +937,21 @@ export function AdminSupportView({
                   </div>
                 </div>
 
+                {controlError && (
+                  <div role="alert" className="p-2.5 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{controlError}</span>
+                  </div>
+                )}
+
                 {/* Priority & Assignee Selects */}
                 <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-line text-xs">
                   <div className="flex items-center gap-2">
                     <span className="text-ink-muted font-medium">Priority:</span>
                     <select
                       value={ticketDetail.priority}
+                      disabled={ticketDetail.status === 'resolved'}
+                      title={ticketDetail.status === 'resolved' ? 'Reopen the ticket to change this.' : undefined}
                       onChange={(e) => void handlePriorityChange(e.target.value as TicketPriority)}
                       className="px-2.5 py-1 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink font-semibold"
                     >
@@ -932,6 +966,8 @@ export function AdminSupportView({
                     <span className="text-ink-muted font-medium">Assignee:</span>
                     <select
                       value={ticketDetail.assignee?.id || ''}
+                      disabled={ticketDetail.status === 'resolved'}
+                      title={ticketDetail.status === 'resolved' ? 'Reopen the ticket to change this.' : undefined}
                       onChange={(e) => void handleAssignTicket(e.target.value || null)}
                       className="px-2.5 py-1 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
                     >
@@ -942,7 +978,7 @@ export function AdminSupportView({
                         </option>
                       ))}
                     </select>
-                    {(!ticketDetail.assignee || ticketDetail.assignee.id !== adminMe.user_id) && (
+                    {ticketDetail.status !== 'resolved' && (!ticketDetail.assignee || ticketDetail.assignee.id !== adminMe.user_id) && (
                       <button
                         type="button"
                         onClick={() => void handleAssignTicket(adminMe.user_id)}
@@ -1008,8 +1044,8 @@ export function AdminSupportView({
                     ticketDetail.messages.map((m) => {
                       const isFounder = m.author_kind === 'founder';
                       const authorName = isFounder
-                        ? m.author.name || m.author.email
-                        : m.author.name || 'Cofoundaz Support';
+                        ? m.author?.name || m.author?.email || 'Deleted user'
+                        : m.author?.name || 'Cofoundaz Support';
 
                       return (
                         <div
@@ -1046,7 +1082,7 @@ export function AdminSupportView({
                     >
                       <div className="flex items-center justify-between text-ink-muted">
                         <span className="font-semibold text-warning-700">
-                          {n.author.name || n.author.email} (Staff Note)
+                          {n.author?.name || n.author?.email || 'Deleted staff'} (Staff Note)
                         </span>
                         <span className="text-[11px] text-ink-subtle">{formatAge(n.created_at)}</span>
                       </div>
@@ -1058,7 +1094,11 @@ export function AdminSupportView({
 
               {/* Reply or Add Note Bottom Area */}
               <div className="p-5 border-t border-line bg-surface-subtle">
-                {threadTab === 'conversation' ? (
+                {threadTab === 'conversation' && ticketDetail.status === 'resolved' ? (
+                  <p className="text-xs text-ink-muted text-center">
+                    This ticket is resolved. Reopen it to reply.
+                  </p>
+                ) : threadTab === 'conversation' ? (
                   <form onSubmit={handleSendReply} className="space-y-3">
                     {replyError && (
                       <div
@@ -1099,6 +1139,7 @@ export function AdminSupportView({
                       rows={3}
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
+                      maxLength={5000}
                       disabled={isReplying}
                       placeholder="Type reply to founder..."
                       className="w-full px-3 py-2 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
@@ -1106,7 +1147,7 @@ export function AdminSupportView({
 
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-ink-subtle">
-                        Sends an email to {ticketDetail.founder?.email}
+                        {ticketDetail.founder?.email ? `Sends an email to ${ticketDetail.founder.email}` : 'Sends an email to the founder'} · {replyText.length} / 5000
                       </span>
                       <button
                         type="submit"
@@ -1154,6 +1195,7 @@ export function AdminSupportView({
                       rows={3}
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
+                      maxLength={5000}
                       disabled={isAddingNote}
                       placeholder="Internal notes visible to staff only..."
                       className="w-full px-3 py-2 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none"
