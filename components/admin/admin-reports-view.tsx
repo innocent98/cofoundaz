@@ -70,6 +70,7 @@ function ReasonActionModalInner({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -94,7 +95,8 @@ function ReasonActionModalInner({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valid || submitting) return;
+    if (!valid || submitting || submittingRef.current) return;
+    submittingRef.current = true;
 
     setError(null);
     setSubmitting(true);
@@ -104,6 +106,7 @@ function ReasonActionModalInner({
     } catch (err: unknown) {
       setError(formatApiErrorMessage(err, "Couldn't complete that action. Try again."));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -234,10 +237,12 @@ export function AdminReportsView({ adminMe, onPotentialRevoke }: AdminReportsVie
   }, [searchQuery]);
 
   // Fetch counts
+  const countsReqId = useRef(0);
   const fetchCounts = useCallback(async () => {
+    const reqId = ++countsReqId.current;
     try {
       const data = await getAdminReportsCounts();
-      setCounts(data);
+      if (reqId === countsReqId.current) setCounts(data);
     } catch (err: unknown) {
       revoked(err);
     }
@@ -301,6 +306,7 @@ export function AdminReportsView({ adminMe, onPotentialRevoke }: AdminReportsVie
       setSelectedReport(detail);
     } catch (err: unknown) {
       if (reqId !== detailReqId.current || revoked(err)) return;
+      setSelectedReport(null); // never leave the previous report's actions live under another row
       setActionError(formatApiErrorMessage(err, "Couldn't load report details."));
     } finally {
       if (reqId === detailReqId.current) setLoadingDetail(false);

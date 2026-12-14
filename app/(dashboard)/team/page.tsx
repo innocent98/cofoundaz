@@ -2008,6 +2008,7 @@ export default function TeamSectionPage(): React.JSX.Element {
         itemType="comment"
         itemId={reportingCommentId || ''}
         onClose={() => setReportingCommentId(null)}
+        onNotFound={() => void fetchThreads(commentFilter)}
         onSuccess={() => {
           if (reportingCommentId) {
             setMyReportedCommentIds((prev) => new Set([...prev, reportingCommentId]));
