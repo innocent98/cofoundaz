@@ -174,8 +174,9 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         routerRef.current.replace('/dashboard');
         return;
       }
-      // A 500 or a network error says nothing about who this is: offer a retry. A 401 is
-      // handled by apiClient, which sends the person to /login.
+      // A 401 is handled by apiClient, which is already sending the person to /login: stay blank.
+      if (err instanceof ApiError && err.status === 401) return;
+      // A 500 or a network error says nothing about who this is: offer a retry.
       setProbeFailed(true);
       setAuthLoading(false);
     }
