@@ -26,3 +26,8 @@ FE only; revert the merge commit.
 ## Follow-ups
 Capture the 429 `RATE_LIMITED`, 409 `TICKET_CLOSED` and resolve-failure bodies in the API e2e so those three mocks can use captures.
 Revoked-then-reinstated staff land on `/onboarding` (API/sign-in routing, lead's area).
+
+## Opus review (Support Tickets)
+No blockers. Two mediums fixed in this PR: the canned-replies dialog now also redirects a revoked Admin, and the ticket thread ignores a
+slow response for a ticket that is no longer selected (a reply could otherwise have gone to a different founder than the one shown).
+Low fixed: the deep-link id is URL-encoded.
