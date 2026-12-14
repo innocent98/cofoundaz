@@ -10,7 +10,6 @@ const superAdminMe: AdminMeResponse = {
   role: 'super_admin',
   scopes: [],
   email: 'superadmin@example.com',
-  full_name: 'Super Admin',
 };
 
 const moderatorMe: AdminMeResponse = {
@@ -18,7 +17,6 @@ const moderatorMe: AdminMeResponse = {
   role: 'admin',
   scopes: ['moderation'],
   email: 'mod@example.com',
-  full_name: 'Mod Admin',
 };
 
 const mockCounts = {

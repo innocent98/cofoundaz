@@ -39,6 +39,8 @@ import { StaffActionDialog } from './staff-action-dialog';
 
 export interface AdminReportsViewProps {
   adminMe: AdminMeResponse;
+  /** Called with any API error; returns true when staff access was revoked (caller redirects). */
+  onPotentialRevoke?: (err: unknown) => boolean;
 }
 
 interface ReasonActionModalProps {
@@ -191,7 +193,7 @@ function ReasonActionModalInner({
   );
 }
 
-export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.Element {
+export function AdminReportsView({ adminMe, onPotentialRevoke }: AdminReportsViewProps): React.JSX.Element {
   const isSuperAdmin = adminMe.role === 'super_admin';
 
   const [activeTab, setActiveTab] = useState<AdminReportTab>('open');
@@ -210,6 +212,13 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const listReqId = useRef(0);
+  const detailReqId = useRef(0);
+  const revoked = useCallback(
+    (err: unknown): boolean => (onPotentialRevoke ? onPotentialRevoke(err) : false),
+    [onPotentialRevoke]
+  );
 
   // Dialogs
   const [dismissDialogOpen, setDismissDialogOpen] = useState(false);
@@ -230,10 +239,10 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
     try {
       const data = await getAdminReportsCounts();
       setCounts(data);
-    } catch {
-      // ignore
+    } catch (err: unknown) {
+      revoked(err);
     }
-  }, []);
+  }, [revoked]);
 
   // Fetch report list
   const fetchReportsList = useCallback(
@@ -244,6 +253,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
         setLoadingList(true);
       }
       setActionError(null);
+      const reqId = ++listReqId.current;
 
       try {
         const res = await getAdminReports({
@@ -253,6 +263,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
           query: debouncedQuery,
           cursor,
         });
+        if (reqId !== listReqId.current) return;
 
         if (cursor) {
           setReports((prev) => [...prev, ...res.reports]);
@@ -269,27 +280,33 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
         }
         setNextCursor(res.next_cursor);
       } catch (err: unknown) {
+        if (reqId !== listReqId.current || revoked(err)) return;
         setActionError(formatApiErrorMessage(err, "Couldn't load reports."));
       } finally {
-        setLoadingList(false);
-        setLoadingMore(false);
+        if (reqId === listReqId.current) {
+          setLoadingList(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [activeTab, typeFilter, reasonFilter, debouncedQuery]
+    [activeTab, typeFilter, reasonFilter, debouncedQuery, revoked]
   );
 
   // Fetch single report detail
   const fetchDetail = useCallback(async (id: string) => {
     setLoadingDetail(true);
+    const reqId = ++detailReqId.current;
     try {
       const detail = await getAdminReport(id);
+      if (reqId !== detailReqId.current) return;
       setSelectedReport(detail);
     } catch (err: unknown) {
+      if (reqId !== detailReqId.current || revoked(err)) return;
       setActionError(formatApiErrorMessage(err, "Couldn't load report details."));
     } finally {
-      setLoadingDetail(false);
+      if (reqId === detailReqId.current) setLoadingDetail(false);
     }
-  }, []);
+  }, [revoked]);
 
   // Initial load and filter changes
   useEffect(() => {
@@ -321,14 +338,33 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
     }
   }, [fetchCounts, fetchReportsList, fetchDetail, selectedReportId]);
 
-  const handleDismiss = async (reason: string) => {
-    if (!selectedReport) return;
-    await dismissAdminReport(selectedReport.id, { reason });
+  const reload = async () => {
     try {
       await refreshAll();
-    } catch {
-      // Isolate post-action reload error from succeeded mutation
+    } catch (err: unknown) {
+      // The mutation already succeeded; only a revoke matters here.
+      revoked(err);
     }
+  };
+
+  const errCode = (err: unknown): string | undefined => {
+    const data = (err as { data?: { error?: { code?: string } } } | null)?.data;
+    return data?.error?.code;
+  };
+
+  const handleDismiss = async (reason: string) => {
+    if (!selectedReport) return;
+    try {
+      await dismissAdminReport(selectedReport.id, { reason });
+    } catch (err: unknown) {
+      if (revoked(err)) return;
+      if (errCode(err) === 'REPORT_CLOSED') {
+        await reload();
+      }
+      throw err;
+    }
+    setNotice('Report dismissed.');
+    await reload();
   };
 
   const handleEscalate = async (reason: string) => {
@@ -336,42 +372,43 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
     try {
       await escalateAdminReport(selectedReport.id, { reason });
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 409) {
-        // 409 ALREADY_ESCALATED: refetch
-        try {
-          await refreshAll();
-        } catch {
-          // ignore reload error
-        }
+      if (revoked(err)) return;
+      if (errCode(err) === 'ALREADY_ESCALATED') {
+        setNotice('This report was already escalated.');
+        await reload();
         return;
+      }
+      if (errCode(err) === 'REPORT_CLOSED') {
+        await reload();
       }
       throw err;
     }
-    try {
-      await refreshAll();
-    } catch {
-      // Isolate post-action reload error from succeeded mutation
-    }
+    setNotice('Report escalated to a Super Admin.');
+    await reload();
   };
 
   const handleRemove = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
     if (!selectedReport) return;
-    await removeAdminReportContent(selectedReport.id, { reason, totp_code });
     try {
-      await refreshAll();
-    } catch {
-      // Isolate post-action reload error from succeeded TOTP mutation
+      await removeAdminReportContent(selectedReport.id, { reason, totp_code });
+    } catch (err: unknown) {
+      if (revoked(err)) return;
+      throw err;
     }
+    setNotice('Content removed.');
+    await reload();
   };
 
   const handleRestore = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
     if (!selectedReport) return;
-    await restoreAdminReportContent(selectedReport.id, { reason, totp_code });
     try {
-      await refreshAll();
-    } catch {
-      // Isolate post-action reload error from succeeded TOTP mutation
+      await restoreAdminReportContent(selectedReport.id, { reason, totp_code });
+    } catch (err: unknown) {
+      if (revoked(err)) return;
+      throw err;
     }
+    setNotice('Content restored.');
+    await reload();
   };
 
   // Status Chip helper
@@ -416,6 +453,10 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
   const isReportEscalated = selectedReport?.status === 'escalated';
   const isReportDecidable = isReportOpen || isReportEscalated;
   const canDecideEscalated = isSuperAdmin || !isReportEscalated;
+  // The API refuses a moderator on anything that went through escalation (SUPER_ADMIN_ONLY),
+  // including a report a Super Admin later removed, so never offer them Restore there.
+  const wasEscalated = Boolean(selectedReport?.escalated_at || selectedReport?.escalation_reason);
+  const canRestore = selectedReport?.status === 'removed' && (isSuperAdmin || !wasEscalated);
 
   return (
     <div className="flex flex-col gap-6">
@@ -441,6 +482,8 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                   setActiveTab(tab);
                   setSelectedReportId(null);
                   setSelectedReport(null);
+                  setNotice(null);
+                  void fetchCounts();
                 }}
                 className={`flex items-center gap-2 px-3 py-2 rounded-card text-xs font-semibold transition-all ${
                   active
@@ -450,7 +493,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
               >
                 <span className="capitalize">{tab}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-pill text-[10px] font-bold ${
+                  className={`px-1.5 py-0.5 rounded-pill text-[10px] font-bold ${
                     active ? 'bg-white/20 text-white' : 'bg-line-soft text-ink'
                   }`}
                 >
@@ -461,6 +504,19 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
           })}
         </div>
       </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 p-3.5 rounded-card bg-brand-50 border border-brand-200 text-brand-900 text-xs"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <p className="leading-relaxed flex-1">{notice}</p>
+          <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {actionError && (
         <div
@@ -535,6 +591,8 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
           <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-ink-subtle pointer-events-none" />
           <input
             type="text"
+            maxLength={120}
+            aria-label="Search reports"
             placeholder="Search snippet, workspace, reporter…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -625,7 +683,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-line-soft/80 text-[11px] text-ink-muted">
                       <div className="flex items-center gap-1.5 truncate">
                         <span className="font-semibold text-ink truncate">{r.workspace.name}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-surface-faint text-ink-subtle uppercase">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-surface-faint text-ink-subtle uppercase">
                           {r.workspace.plan_key}
                         </span>
                       </div>
@@ -841,7 +899,7 @@ export function AdminReportsView({ adminMe }: AdminReportsViewProps): React.JSX.
                     )}
 
                     {/* Restore Content (only on removed reports) */}
-                    {selectedReport.status === 'removed' && (
+                    {canRestore && (
                       <button
                         type="button"
                         onClick={() => setRestoreDialogOpen(true)}

@@ -25,6 +25,10 @@ export interface AdminReportSummary {
   reason: string;
   snippet: string;
   snippet_truncated?: boolean;
+  note?: string | null;
+  author?: { id: string; name: string } | null;
+  escalated_at?: string | null;
+  decided_at?: string | null;
   workspace: {
     id: string;
     name: string;
@@ -63,15 +67,19 @@ export interface AdminReportDetail {
   reports_on_item: number;
   status: AdminReportStatus;
   created_at: string;
+  snippet_truncated?: boolean;
+  escalated_at?: string | null;
   escalation_reason?: string | null;
   escalated_by?: {
     id: string;
     name: string;
+    email?: string;
   } | null;
   decision_reason?: string | null;
   decided_by?: {
     id: string;
     name: string;
+    email?: string;
   } | null;
   decided_at?: string | null;
 }
