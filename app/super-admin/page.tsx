@@ -85,7 +85,7 @@ export default function SuperAdminPortal(): React.JSX.Element | null {
     return (
       <div className="min-h-screen bg-surface-subtle flex items-center justify-center p-6 font-body">
         <div role="alert" className="max-w-sm text-center space-y-3">
-          <p className="text-sm text-ink">We couldn&apos;t load the console. Check your connection and try again.</p>
+          <p className="text-sm text-ink">Something went wrong. Check your connection and try again.</p>
           <button
             type="button"
             onClick={() => {

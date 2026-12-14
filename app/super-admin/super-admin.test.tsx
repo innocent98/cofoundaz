@@ -294,6 +294,24 @@ describe('SuperAdminPortal (/super-admin)', { timeout: 25000 }, () => {
       expect(screen.getByRole('button', { name: 'Grant Credits' })).toBeEnabled();
     });
 
+    it('a credit whose outcome is unknown (500) reloads the history, locks the fields and keeps one request_id', async () => {
+      vi.mocked(adminApi.overrideCredit)
+        .mockRejectedValueOnce(apiError(500, { error: { code: 'INTERNAL', message: 'boom' } }))
+        .mockResolvedValueOnce({ replayed: true });
+      await openBilling();
+      fireEvent.click(screen.getByRole('button', { name: /Grant credit/ }));
+      fillDialog('Goodwill after a failed renewal');
+      fireEvent.click(screen.getByRole('button', { name: 'Grant Credits' }));
+      expect(await screen.findByText(/may already have gone through/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Credits to grant/)).toBeDisabled();
+      await waitFor(() => expect(adminApi.getSuperAdminBilling).toHaveBeenCalledTimes(2));
+      fillDialog('Goodwill after a failed renewal', '654321');
+      fireEvent.click(screen.getByRole('button', { name: 'Grant Credits' }));
+      await waitFor(() => expect(adminApi.overrideCredit).toHaveBeenCalledTimes(2));
+      const [first, second] = vi.mocked(adminApi.overrideCredit).mock.calls;
+      expect(second[1].request_id).toBe(first[1].request_id);
+    });
+
     it('a slow answer for a workspace you already left cannot replace the page', async () => {
       let resolveFirst: (v: adminApi.SuperAdminBillingDetail) => void = () => {};
       const other = { ...BILLING, workspace: { id: 'other-id', name: 'OtherCo' } };

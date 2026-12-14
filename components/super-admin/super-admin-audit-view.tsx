@@ -519,7 +519,7 @@ export function SuperAdminAuditView({
         )}
 
         {/* Load More Button */}
-        {nextCursor && (
+        {nextCursor && !isLoading && (
           <div className="p-4 border-t border-line text-center bg-surface-subtle">
             <button
               type="button"

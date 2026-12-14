@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   getSuperAdminFlags,
   getFlagImpact,
@@ -52,6 +52,8 @@ export function SuperAdminFlagsView({
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [workspaceSearchResults, setWorkspaceSearchResults] = useState<AdminWorkspaceRow[]>([]);
   const [isSearchingWorkspaces, setIsSearchingWorkspaces] = useState(false);
+
+  const editingKeyRef = useRef<string | null>(null);
 
   const loadFlags = async () => {
     setIsLoading(true);
@@ -156,13 +158,16 @@ export function SuperAdminFlagsView({
   // Open Edit Dialog
   const handleOpenEdit = (flag: FeatureFlagItem) => {
     setEditingFlag(flag);
+    editingKeyRef.current = flag.key;
     setEditName(flag.name);
     setEditDescription(flag.description || '');
     setEditStage((flag.stage as 'beta' | 'ga' | 'internal') || 'beta');
     // The API stores ids only: show names, looking each one up (an id that no longer resolves says so).
     const ids = flag.workspace_allowlist ?? [];
     setEditAllowList(ids.map((id) => ({ id, name: 'Loading...' })));
+    const openedKey = flag.key;
     void Promise.allSettled(ids.map((id) => getAdminWorkspace(id))).then((results) => {
+      if (editingKeyRef.current !== openedKey) return;
       setEditAllowList((prev) =>
         prev.map((item) => {
           const idx = ids.indexOf(item.id);
@@ -237,7 +242,7 @@ export function SuperAdminFlagsView({
       totp_code: string;
     } = { reason, totp_code };
 
-    if (editName !== editingFlag.name) changedPayload.name = editName;
+    if (editName.trim() !== editingFlag.name) changedPayload.name = editName.trim();
     if (editDescription !== editingFlag.description) changedPayload.description = editDescription;
     if (editStage !== editingFlag.stage) changedPayload.stage = editStage;
 

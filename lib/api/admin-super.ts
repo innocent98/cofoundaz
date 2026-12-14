@@ -1,5 +1,5 @@
 import { apiClient, ApiError, API_BASE } from './client';
-import { ensureSession, getAccessToken } from '@/lib/auth/session';
+import { ensureSession, getAccessToken, refreshSession } from '@/lib/auth/session';
 import type { StaffActionPayload } from './admin';
 
 // Super Admin console client. Every shape below is the one captured live in
@@ -261,7 +261,16 @@ export async function exportSuperAdminAuditCsv(
   const headers = new Headers();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const res = await fetch(`${API_BASE}/super-admin/audit/export?${query.toString()}`, { headers });
+  const url = `${API_BASE}/super-admin/audit/export?${query.toString()}`;
+  let res = await fetch(url, { headers });
+  if (res.status === 401) {
+    // Expired access token: renew once from the refresh cookie, like every other call does.
+    const renewed = await refreshSession();
+    if (renewed) {
+      headers.set('Authorization', `Bearer ${renewed}`);
+      res = await fetch(url, { headers });
+    }
+  }
   if (!res.ok) {
     let errData: unknown = null;
     try {

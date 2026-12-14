@@ -11,6 +11,7 @@ import {
   overrideComp,
   AdminWorkspaceRow,
   isHidden404,
+  ApiError,
   SuperAdminBillingDetail,
   SuperAdminInvoice,
   SuperAdminOverride,
@@ -68,6 +69,8 @@ export function SuperAdminBillingView({
   const [availablePlans, setAvailablePlans] = useState<Array<{ key: string; name: string }>>([]);
   const [compPlanKey, setCompPlanKey] = useState<string>('');
   const loadSeq = useRef(0);
+  // After a send whose outcome is unknown (timeout, 5xx), the fields lock so a retry cannot differ from the first try.
+  const [inputsLocked, setInputsLocked] = useState(false);
   const [compDays, setCompDays] = useState<string>('30');
   const compRequestIdRef = useRef<string>('');
 
@@ -200,6 +203,18 @@ export function SuperAdminBillingView({
         onAccessLost();
         return;
       }
+      // Outcome unknown (network, 5xx, reused request id): it may have gone through, so show the
+      // real history, lock the fields, and keep the same request_id for the retry.
+      const code = err instanceof ApiError
+        ? (err.data as { error?: { code?: string } } | null)?.error?.code
+        : undefined;
+      if (!(err instanceof ApiError) || err.status >= 500 || code === 'REQUEST_ID_REUSED') {
+        setInputsLocked(true);
+        await loadBilling(workspaceId, true);
+        throw new Error(
+          'This may already have gone through. Check Overrides History below before trying again; a retry here is safe (same request).'
+        );
+      }
       throw err;
     }
     showToast(result.replayed ? 'Already recorded: nothing was changed or doubled.' : doneMessage);
@@ -226,6 +241,7 @@ export function SuperAdminBillingView({
 
   // 1. Refund
   const handleOpenRefund = (invoice: SuperAdminInvoice) => {
+    setInputsLocked(false);
     setRefundInvoice(invoice);
     setRefundAmountNaira(String(invoice.refundable_minor / MINOR_PER_NAIRA));
     refundRequestIdRef.current = crypto.randomUUID();
@@ -263,6 +279,7 @@ export function SuperAdminBillingView({
 
   // 3. Credit
   const handleOpenCredit = () => {
+    setInputsLocked(false);
     setIsCreditModalOpen(true);
     setCreditAmount('500');
     creditRequestIdRef.current = crypto.randomUUID();
@@ -283,6 +300,7 @@ export function SuperAdminBillingView({
 
   // 4. Extend Trial
   const handleOpenTrial = () => {
+    setInputsLocked(false);
     setIsTrialModalOpen(true);
     setTrialDays('14');
     trialRequestIdRef.current = crypto.randomUUID();
@@ -303,6 +321,7 @@ export function SuperAdminBillingView({
 
   // 5. Comp Plan
   const handleOpenComp = () => {
+    setInputsLocked(false);
     setIsCompModalOpen(true);
     setCompPlanKey(availablePlans[0]?.key ?? '');
     setCompDays('30');
@@ -467,8 +486,8 @@ export function SuperAdminBillingView({
               <button
                 type="button"
                 onClick={handleOpenComp}
-                disabled={availablePlans.length === 0}
-                title={availablePlans.length === 0 ? 'The plan list could not be loaded' : undefined}
+                disabled={availablePlans.length === 0 || (['active', 'past_due'].includes(billing.subscription?.status ?? '') && !billing.subscription?.comped)}
+                title={availablePlans.length === 0 ? 'The plan list could not be loaded' : 'A paying workspace cannot be comped'}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line hover:bg-surface-subtle rounded-input text-xs font-medium text-ink transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Gift className="w-3.5 h-3.5 text-brand-600" />
@@ -688,6 +707,7 @@ export function SuperAdminBillingView({
               </label>
               <input
                 id="refund-amount-input"
+                disabled={inputsLocked}
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -733,6 +753,7 @@ export function SuperAdminBillingView({
               </label>
               <input
                 id="credit-amount-input"
+                disabled={inputsLocked}
                 type="number"
                 min="1"
                 max="100000"
@@ -764,6 +785,7 @@ export function SuperAdminBillingView({
               </label>
               <input
                 id="trial-days-input"
+                disabled={inputsLocked}
                 type="number"
                 min="1"
                 max="60"
@@ -795,6 +817,7 @@ export function SuperAdminBillingView({
               </label>
               <select
                 id="comp-plan-select"
+                disabled={inputsLocked}
                 value={compPlanKey}
                 onChange={(e) => setCompPlanKey(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -812,6 +835,7 @@ export function SuperAdminBillingView({
               </label>
               <input
                 id="comp-days-input"
+                disabled={inputsLocked}
                 type="number"
                 min="1"
                 max="365"
