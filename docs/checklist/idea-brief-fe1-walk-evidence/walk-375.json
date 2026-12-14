@@ -1,0 +1,289 @@
+[
+ {
+  "area": "dashboard",
+  "check": "card shows \"Idea clarity: N of 6 clear\" + areas to clarify",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "dashboard",
+  "check": "CTA is \"Start your idea brief\" before the brief exists, \"Open your Idea Brief\" after",
+  "w": 375,
+  "ok": true,
+  "note": "Start your idea brief"
+ },
+ {
+  "area": "layout",
+  "check": "dashboard: no horizontal page scroll",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "dashboard card: controls at least 44px",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "dashboard",
+  "check": "CTA opens the Idea Brief tab",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "tab",
+  "check": "\"Idea Brief\" is the first Business Builder tab and is current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "brief",
+  "check": "six areas in order with level badges",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "brief",
+  "check": "Problem seeded from onboarding: Rough, \"Not checked yet.\", \"From onboarding\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "brief",
+  "check": "empty area: Missing, the question once as hint, \"Not written yet.\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "brief: no horizontal page scroll",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "brief: controls at least 44px",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "edit",
+  "check": "Edit Alternatives -> \"Phone calls\" -> Save: Rough + floor hint + author",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "edit",
+  "check": "Cancel discards the draft",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "edit",
+  "check": "counter shows 1001 / 1000 and Save is disabled",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "edit",
+  "check": "saving a 12+ word Customer: Rough \"Not checked yet.\" (no green in slice A)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "edit",
+  "check": "whitespace-only text clears the area back to Missing",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "assumptions",
+  "check": "add two, remove one, set High risk, Save: list shows it",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "assumptions editor: controls at least 44px",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "conflict",
+  "check": "409: text kept, Save blocked, Reload latest, then Save succeeds",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "History lists versions newest first with Current badge",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "history drawer: controls at least 44px",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "Version 1 preview: onboarding text + level badges",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "Restore asks to confirm with the replace warning; Cancel backs out",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "Restore writes version 1 back as a NEW version",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "history",
+  "check": "Escape and the X both close the drawer",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "validation",
+  "check": "banner names the unclear areas, never blocks the hub",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "validation banner: controls at least 44px",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "validation: no horizontal page scroll",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "validation",
+  "check": "\"Clarify your idea\" opens the Idea Brief",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "validation",
+  "check": "\"Continue to Validation\" hides it, and it stays hidden after reload",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "validation",
+  "check": "snooze is stored per user + workspace for 7 days",
+  "w": 375,
+  "ok": true,
+  "note": "cf_idea_banner_dismissed:<id>:<id>"
+ },
+ {
+  "area": "tm",
+  "check": "dashboard card with \"Open your Idea Brief\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "tm",
+  "check": "edits an area; author shows the member name, never an e-mail",
+  "w": 375,
+  "ok": true,
+  "note": "Edited by A team member, just now"
+ },
+ {
+  "area": "tm",
+  "check": "Restore is offered in history",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "tm",
+  "check": "Validation banner shows for the team member too",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "dashboard card shows, with a link (mentor can open Business Builder)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "brief reads, \"View only\" note, no Edit controls",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "no suggest-mode banner on the Idea Brief tab",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "history preview works; no Restore button",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "mentor",
+  "check": "no author e-mail anywhere on the page",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "investor",
+  "check": "dashboard card shows the status without a link",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ }
+]

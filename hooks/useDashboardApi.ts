@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ApiError } from "@/lib/api/client";
+import { missionActionHref, parseIdeaClarity } from "@/lib/api/idea-brief";
 import {
   getDashboardSummary,
   getDashboardActivity,
@@ -325,6 +326,7 @@ export function mapSummary(payload: any): DashboardSummaryResponse {
             order: t.order ?? 0,
             completed: t.status === "done" || Boolean(t.completed),
             completedAt: t.completed_at ?? undefined,
+            actionHref: missionActionHref(t.action) ?? undefined,
           }))
         : [],
     };
@@ -385,6 +387,7 @@ export function mapSummary(payload: any): DashboardSummaryResponse {
     briefing: briefingState,
     kpis: mapKpis(payload.kpis),
     calibration: calibrationState,
+    ideaClarity: parseIdeaClarity(payload.idea_clarity),
     risks: risks.items,
     opportunities: opportunities.items,
     risksStatus: risks.status,

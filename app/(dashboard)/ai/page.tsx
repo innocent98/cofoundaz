@@ -6,6 +6,7 @@ import { Sparkles, Loader2, MessagesSquare, X, Archive } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAICoFounder } from '@/hooks/useAICoFounder';
+import { useReportedAiMessages } from '@/hooks/useReportedAiMessages';
 import { useAIConversationList } from '@/hooks/useAIConversationList';
 import { useAIAgents, useAISuggestions } from '@/hooks/useAIBench';
 import { ChatMessage } from '@/components/ai/chat-message';
@@ -44,6 +45,7 @@ function ChatViewContent() {
   const { items: suggestions } = useAISuggestions();
 
   const [chatInput, setChatInput] = useState('');
+  const { reportedIds, markReported } = useReportedAiMessages();
   const [sheetOpen, setSheetOpen] = useState(false);
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
@@ -190,6 +192,8 @@ function ChatViewContent() {
               isLatest={i === lastIdx}
               busy={isGenerating}
               handlers={{ onRegenerate: regenerate, onFeedback: setFeedback, onAction: runAction }}
+              isReported={reportedIds.has(msg.id)}
+              onReportSuccess={() => markReported(msg.id)}
             />
           ))}
         </div>

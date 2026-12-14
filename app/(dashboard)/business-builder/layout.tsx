@@ -37,7 +37,9 @@ export default function BusinessBuilderLayout({
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
+  // The Idea Brief is the first tab (Idea Clarity spec §2): the idea comes before the canvases.
   const tabs = [
+    { label: 'Idea Brief', path: '/business-builder/idea-brief' },
     { label: 'Overview', path: '/business-builder' },
     { label: 'Business Model', path: '/business-builder/business-model-canvas' },
     { label: 'Lean Canvas', path: '/business-builder/lean-canvas' },
@@ -66,7 +68,8 @@ export default function BusinessBuilderLayout({
           <ShellTopBar title="Business Builder" />
 
           {/* BC Suggest Mode Banner (business_consultant only) */}
-          {suggestMode && (
+          {/* The Idea Brief has no suggest flow (D-IDEA-2): consultants only read it there. */}
+          {suggestMode && !pathname.startsWith('/business-builder/idea-brief') && (
             <div role="status" className="bg-accent-xfdf4e3 border-b border-accent-200 px-4 md:px-8 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-accent-700">
               <span className="w-2 h-2 rounded-full bg-accent-500 animate-pulse" />
               <span>You&apos;re in suggest mode. The founder approves your edits.</span>
@@ -77,7 +80,9 @@ export default function BusinessBuilderLayout({
           <nav aria-label="Business Builder sections" className="border-b border-line-soft px-4 md:px-8 py-3 bg-surface-subtle">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               {tabs.map((tab) => {
-                const isActive = pathname === tab.path;
+                // The Idea Coach (/idea-brief/coach) lives under the Idea Brief tab.
+                const isActive =
+                  pathname === tab.path || (tab.path === '/business-builder/idea-brief' && pathname.startsWith(`${tab.path}/`));
                 return (
                   <Link
                     key={tab.label}

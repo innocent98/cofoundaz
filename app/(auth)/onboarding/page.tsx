@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { OnboardingWizard, OnboardingFormValues, CompleteTarget } from '@/ui/onboarding/onboarding-wizard'
@@ -21,6 +21,7 @@ import { readInvite } from '@/lib/auth/pending'
 import { syncActiveWorkspace } from '@/lib/auth/post-login'
 import { fetchStaffHome } from '@/lib/auth/staff'
 import { COUNTRIES } from '@/lib/countries'
+import { ideaCoachHref, shouldOfferIdeaCoach } from '@/lib/api/idea-brief'
 
 export default function OnboardingPage() {
   const router = useRouter()
@@ -31,6 +32,8 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [pendingInvite, setPendingInvite] = useState(false)
+  // Latest stage + one-liner, for the Idea Coach offer after completion (D-IDEA-1).
+  const ideaRef = useRef<{ stage: string; description: string }>({ stage: '', description: '' })
 
   useEffect(() => {
     async function loadState() {
@@ -50,6 +53,7 @@ export default function OnboardingPage() {
           return
         }
         setPendingInvite(state.pending_invite === true)
+        ideaRef.current = { stage: state.stage || '', description: state.description || '' }
         if (state.ai_panel) {
           setAiPanel(state.ai_panel)
         }
@@ -86,6 +90,8 @@ export default function OnboardingPage() {
   }, [router])
 
   async function handleSaveStep(step: number, data: Partial<OnboardingFormValues>) {
+    if (data.stage !== undefined) ideaRef.current.stage = data.stage || ''
+    if (data.description !== undefined) ideaRef.current.description = data.description || ''
     setSubmitting(true)
     setError(null)
     setFieldErrors({})
@@ -170,7 +176,10 @@ export default function OnboardingPage() {
       // it, so sync the active workspace id into the client before the dashboard
       // loads — otherwise every tenant-scoped call 422s on a missing X-Workspace-Id.
       await syncActiveWorkspace()
-      router.push(then === 'assessment' ? '/assessment' : '/dashboard')
+      if (then === 'assessment') router.push('/assessment')
+      else if (shouldOfferIdeaCoach(ideaRef.current.stage, ideaRef.current.description))
+        router.push(ideaCoachHref({ fromOnboarding: true }))
+      else router.push('/dashboard')
     } catch (err: unknown) {
       // 422 ONBOARDING_INCOMPLETE lists the still-missing fields — surface them.
       if (err instanceof ApiError) {

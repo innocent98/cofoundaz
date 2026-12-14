@@ -12,6 +12,7 @@ import { KPIStrip } from '@/components/dashboard/kpi-strip';
 import { CardError, CardSkeleton } from '@/components/dashboard/card-states';
 import { GreetingHeader, GreetingSkeleton } from '@/components/dashboard/greeting-header';
 import { CalibrationBanner } from '@/components/dashboard/calibration-banner';
+import { IdeaClarityCard } from '@/components/dashboard/idea-clarity-card';
 import { MfaBanner } from '@/components/dashboard/mfa-banner';
 import { HealthCard } from '@/components/dashboard/health-card';
 import { MissionCard } from '@/components/dashboard/mission-card';
@@ -97,6 +98,7 @@ export default function DashboardPage() {
 
         {!showSkeleton && <MfaBanner />}
         {!showSkeleton && <CalibrationBanner assessmentComplete={data?.calibration?.assessment_complete} />}
+        {!showSkeleton && <IdeaClarityCard clarity={data?.ideaClarity} canOpen={canSee('/business-builder', role)} />}
 
         {/* TOP CARDS ROW */}
         <section className={`grid grid-cols-1 gap-6 ${topCards === 1 ? '' : topCards === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'}`}>

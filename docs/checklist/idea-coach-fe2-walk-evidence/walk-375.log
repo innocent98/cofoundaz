@@ -1,0 +1,41 @@
+PASS [375] brief: "Start with the coach" link, Re-check and the three push buttons are shown to the founder
+PASS [375] layout: brief: no horizontal page scroll
+PASS [375] touch: brief: controls at least 44px
+PASS [375] re-check: Re-check: shows the job outcome (stub grades) — Checked. Levels and hints are up to date.
+PASS [375] mission: Today's Mission shows the Idea Coach nudge with a focus link — /business-builder/idea-brief/coach?focus=customer
+PASS [375] mission: the nudge opens the coach with that area chip preselected — customer
+PASS [375] coach: opens with the fixed opener (no AI wait) and the free-allowance note
+PASS [375] coach: 375: Chat / Brief toggle, one panel at a time
+PASS [375] layout: coach: no horizontal page scroll
+PASS [375] touch: coach: controls at least 44px
+PASS [375] coach: chip "Customer" + Send: reply arrives, the chip clears, the brief re-reads and marks the written area Updated — Customer
+PASS [375] coach: Cancel while the coach replies (or the stub finished first) — clicked Cancel
+PASS [375] coach: thumbs up on the latest reply
+PASS [375] suggestion: founder edits Customer, next coach turn arrives as "Coach suggests"
+PASS [375] suggestion: Dismiss keeps the founder's text
+PASS [375] suggestion: Accept asks first ("Keep mine" backs out), then "Replace my text" takes the coach's wording
+PASS [375] history: History opens from the coach view and closes
+PASS [375] coach: "Idea Brief" back link returns to the tab; the button now reads "Continue with the coach"
+PASS [375] push: Send to Lean Canvas: dry-run preview lists the items, Add sends, success links to the canvas — Add 2 items
+PASS [375] push: Send to Lean Canvas again: "Everything ... already on your Lean Canvas", no Add button; Close
+PASS [375] push: Send to Business Model Canvas: Cancel closes without writing, then Add works — versions before Add: 0
+PASS [375] push: brief changed under an open dialog: Add gets 409, the dialog says so and shows the updated list
+PASS [375] validation: Add to Validation: tick list → Preview → Add; "Open assumptions" shows it — 1 tick boxes
+PASS [375] validation: Add to Validation again: "These are already in Validation."; Cancel
+PASS [375] stage: the founder's save that clears the brief raises "Move to the Validation stage?"
+PASS [375] team member: sees the stage question with "Your founder can move the stage." and no buttons
+PASS [375] team member: push buttons, Re-check and "Start with the coach" are shown (team members write)
+PASS [375] team member: gets their own coach conversation and can send a message
+PASS [375] notification: "Your idea brief is clear. Ready to test it?" reaches the team member and opens the Idea Brief
+PASS [375] stage: founder: Yes moves the stage and offers the template; "Add to roadmap" applies it; Done closes — stage now validation, template applied
+PASS [375] mentor: brief: no coach link, Re-check or push buttons; "View only"
+PASS [375] mentor: coach URL: "for founders and team members", the brief only, no chat
+PASS [375] layout: mentor coach URL: no horizontal page scroll
+PASS [375] offer: finishing onboarding with "Do it later" lands on the coach offer (stage idea)
+PASS [375] touch: offer: controls at least 44px
+PASS [375] offer: "Skip to my dashboard" goes to the dashboard
+PASS [375] offer: "Start with the coach" opens the coach with the opener
+PASS [375] stage: 409 STAGE_ALREADY_CHANGED (stage changed in Settings first): "nothing to move"; Close
+PASS [375] stage: "Not now" closes the question for good
+
+39 of 39 pass at 375
