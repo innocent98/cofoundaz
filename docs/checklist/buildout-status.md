@@ -129,6 +129,7 @@ Paystack billing keys (+ yes/no on per-founder keys) · smoke-test subdomains (p
   - [x] FE #256, #263, #264, #266 merged to `develop` 2026-11-18 without review (FE head `821ddfa`)
   - [ ] Every-control re-walk **FAILED** 2026-11-18 (`admin-rewalk.md`: 114 rows, 85 pass, 25 fail, 3 blocked, 1 not run): 4 blockers (Support tab, founder Help thread + create, Super Admin Billing overrides crash), 3 high, fix list for Samuel; not for `main`/www until it passes
   - [ ] 2026-12-14 review of re-opened #275 / #276 / #277 (`admin-rewalk.md`, top section): **all three changes needed**. #275 small (profile workspace name blank, mocks not captures); #276 regresses D5/D12/D13/SO3 in its own portal shell + silent Help 422 + resolved-ticket `alert()`s; #277 founder Report action (D11) missing, moderator Restore on escalated → 403, duplicates #275. Merge order: #275 first, then #276/#277 rebased onto it. #278 not reviewed (no push since 2026-11-25)
+  - [x] Super Admin FE finished (supersedes #278) on `fix/super-admin-fe-finish`, 2026-12-14: 12 findings fixed, Opus clean, every-control walk PASS (`admin-rewalk.md`, SOP `super-admin-fe-finish.md`). Danger zone FE (maintenance, global sign-out, approvals) not built yet: `docs/fe-handoff/super-admin-danger-zone.md`
 
 ## Google sign-in / sign-up
 - [x] Four calls accepted 2026-11-02 (link by verified email, 2FA applies, onboarding + invite match, hide Apple)
