@@ -30,7 +30,6 @@ import {
   type AdminReportsCounts,
   type AdminReportSummary,
   type AdminReportDetail,
-  ApiError,
 } from '@/lib/api/admin-reports';
 import { type AdminMeResponse } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';

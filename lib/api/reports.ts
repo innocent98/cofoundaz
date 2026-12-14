@@ -58,12 +58,18 @@ export async function reportItem(payload: ReportItemPayload): Promise<void> {
  * GET /reports/mine
  */
 export async function myReports(): Promise<MyReportItem[]> {
-  const res = await apiClient<{ data?: MyReportItem[] } | MyReportItem[]>('/reports/mine');
+  const res = await apiClient<
+    { data?: { reports?: MyReportItem[] } | MyReportItem[] } | MyReportItem[]
+  >('/reports/mine');
   if (Array.isArray(res)) {
     return res;
   }
-  if (res && Array.isArray(res.data)) {
-    return res.data;
+  const data = res?.data;
+  if (Array.isArray(data)) {
+    return data;
+  }
+  if (data && Array.isArray(data.reports)) {
+    return data.reports;
   }
   return [];
 }
