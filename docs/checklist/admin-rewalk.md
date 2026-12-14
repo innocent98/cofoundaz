@@ -1,5 +1,66 @@
 # Admin Portal + Super Admin: every-control re-walk of the merged FE
 
+## 2026-12-14 finish pass: Super Admin (supersedes #278)
+
+Built on the merged Admin finishes (#288-#290). Samuel's #278 (`feature/super-admin-fe`, +4897/-1097, opened 2026-11-25, never reviewed) was
+finished on `fix/super-admin-fe-finish`; his commits are kept. Develop's `lib/api/admin.ts` and `staff-action-dialog.tsx` win; only the Super Admin wiring was re-applied.
+
+| Finding | Fix |
+|---|---|
+| 278-1 every view used undefined colour classes (366 violations; the guard test `ui/defined-colour-tokens.test.ts` failed) | all mapped to defined tokens; guard passes; toasts raised above modals |
+| 278-2 his copies of `staff-action-dialog.tsx` and `lib/api/admin.ts` were stale and conflicted with #288 | merged develop, kept develop's, extended the dialog (`children`, `isSubmitDisabled`, optional copy, scrolling panel) |
+| 278-3 types and tests were hand-written: `actor_id`, `owner`, `full_name` on `/admin/me`, `pending_refund_minor`, kind `extend_trial`, `invoice_number` at the override top level, a flag impact without key/total | types equal the captures; mocks are the captures copied verbatim into `test/fixtures/admin/{admin_billing,admin_flags,admin_staff}` |
+| 278-4 Audit: wrong action names, an email accepted as actor (API 422), bare dates (end day excluded), a request per keystroke, stale Reset, stale-cursor retry duplicated rows | real action options with prefix groups, UUID check, local-day ISO dates, Apply button, request-sequence guard, stale cursor refetches from the top |
+| 278-5 Billing: Pending always ₦0, empty trial details, "invoice" instead of its number, actions used the search pick not the loaded workspace, invalid amounts not gated, invented plan keys | `refund_pending_minor`, `details`, number from `details.invoice_number`, actions use `billing.workspace.id` with a load guard, kobo-exact and range validation |
+| 278-6 no hidden-404 handling mid-session | every load and mutation sends a hidden 404 to `/dashboard` (`onAccessLost`) |
+| 278-7 any probe error bounced to `/dashboard` | only a hidden 404 redirects; other errors show a retry card; 401 stays blank |
+| 278-8 Flags: allow-list showed ids, new key silently rewritten, no-op saves spent a code, description required | names via workspace lookup, key shows validation, no-op disabled, description optional |
+| 278-9 toasts under modals | `z-[70]` |
+| 278-10 Danger zone (maintenance, global sign-out, approvals) not present | **not in this PR**: separate brief `docs/fe-handoff/super-admin-danger-zone.md` |
+| 278-11 (found in the walk) cancelling Add Staff kept the draft, so reopening could start with no scope and a disabled submit | form resets on open (+ test) |
+| 278-12 (found in the walk) Comp plan could never be enabled: `GET /billing/plans` needs a workspace membership, staff get 422 | paid plan keys from the typed `PlanKey` (growth, scale); the API list replaces them if it ever serves staff |
+| Opus review | no High. M1 (unknown override outcome after a network error, 5xx or `REQUEST_ID_REUSED`: inputs lock, billing reloads, "check Overrides History") and L1-L5, L7 fixed. **L6 deferred:** dialogs have no focus trap or focus return, initial focus lands past the amount fields, export dialog has no initial focus, scope labels are not tied to their button group |
+
+### Every-control walk: `fix/super-admin-fe-finish`
+
+Scratch stack: API `develop` f06abb8d + this branch, throwaway accounts (two Super Admins, support/moderation/content Admins, a revoked Admin, founder, team member, and
+PaidCo / TrialCo / WalkCo workspaces). Driven with Playwright through the real login and authenticator screens. Stateful steps ran at 1440; at 375 every tab was opened and checked for
+page overflow. Evidence: `admin-rewalk-evidence/2026-12-14-sa-finish/`. The walk script ran in several parts; rows that failed on a script error (not the app) were re-run and the final result is shown.
+
+| # | Role | Control | Width | Result | Note |
+|---|---|---|---|---|---|
+| NS-1 | signed out | open `/super-admin` | 1440, 375 | PASS | lands on `/login`; no console text; only `/admin/me` called |
+| NS-2 | founder, team member | open `/super-admin` | 1440, 375 | PASS | lands on `/onboarding` (scratch accounts are not onboarded); no staff calls; no flash |
+| NS-3 | support, moderation, content Admin | open `/super-admin` | 1440, 375 | PASS | lands on `/dashboard`; only `/admin/me` called |
+| NS-4 | revoked Admin | open `/super-admin` | 1440, 375 | PASS | lands away; no staff calls |
+| SA-01 | Super Admin | banner, 6 tabs, overview total | 1440 | PASS | 5 workspaces |
+| SA-02 | Super Admin | own row and revoked row show no actions | 1440 | PASS | |
+| SA-03 | Super Admin | add unknown email | 1440 | PASS | API message "No account with that email..."; dialog open, still signed in |
+| SA-04 | Super Admin | add account without an authenticator | 1440 | PASS | `STAFF_MFA_REQUIRED` message |
+| SA-05 | Super Admin | Admin with no scope | 1440 | PASS | submit disabled |
+| SA-06 | Super Admin | reinstate a revoked account (invite again) | 1440 | PASS | row active; API 201 |
+| SA-07 | Super Admin | edit scopes, then revoke | 1440 | PASS | PATCH 200, revoke 200, row "Revoked" |
+| SA-08 | Super Admin | wrong code | 1440 | PASS | `STEP_UP_INVALID` 403, wait message, dialog stays, not signed out |
+| SA-09 to SA-15 | Super Admin | flags: list, bad key blocked, create, rollout 10% with impact, off then on keeps 10%, edit disabled until a change, allow-list shows names | 1440 | PASS | no raw ids shown |
+| SA-16 | Super Admin | Starter workspace shows "Starter, free"; grant 500 credits | 1440 | PASS | |
+| SA-17 | Super Admin | comp Growth 30 days on a free workspace | 1440 | PASS | after fix 278-12 (it failed before: Comp disabled) |
+| SA-18 | Super Admin | comp on a paying workspace | 1440 | PASS | button disabled |
+| SA-19 | Super Admin | partial refund ₦5,000 | 1440 | PASS | Pending ₦5,000, Refundable ₦19,000 |
+| SA-20 | Super Admin | refund above refundable | 1440 | PASS | submit disabled |
+| SA-21 | Super Admin | mark refund done | 1440 | PASS | |
+| SA-22 | Super Admin | extend trial: 90 blocked, 7 saves | 1440 | PASS | |
+| SA-23 | Super Admin | extend trial on a non-trialing workspace | 1440 | PASS | disabled |
+| SA-24 | Super Admin | audit prefix filter "billing." | 1440 | PASS | 4 rows, all `billing.*` (see `sa-audit-prefix.png`) |
+| SA-25 | Super Admin | actor filter given an email | 1440 | PASS | Apply disabled, hint asks for a uuid |
+| SA-26 | Super Admin | export CSV | 1440 | PASS | submit disabled without a reason; `audit-log.csv` downloaded |
+| SA-27 | Super Admin | `audit.exported` row | 1440 | PASS | |
+| SA-28 | Super Admin | Security tab | 1440 | PASS | read-only, no controls |
+| SA-M | Super Admin | all six tabs | 375 | PASS | no horizontal overflow |
+
+**Not walked live:** the Danger zone (not built); the 429 `TOO_MANY_ATTEMPTS` lockout (unit test only); Audit "Load more" (fewer than 25 rows exist); a real Paystack refund payout and the comp lapse timer; a mentor account (same non-staff hidden-404 path as the founder); stateful steps at 375.
+
+---
+
 ## 2026-12-14 finish pass: Users, Reports and the founder Report action (supersedes #277)
 
 Built on the merged Tickets finish (#289). #277's own copies of the shell and dialog were dropped; the Reports tab was re-wired into the Portal

@@ -11,13 +11,14 @@ copies of the shared dialog and `lib/api/admin.ts` conflicted with the merged Ad
 decided on 2026-12-14 that we finish outside PRs ourselves.
 
 ## How
-Ten findings (278-1..278-10), listed with their fixes at the top of `docs/checklist/admin-rewalk.md`. Key decisions:
+Twelve findings (278-1..278-12; the last two were found in the walk: the Add Staff draft kept after Cancel, and Comp plan disabled because staff get 422 from `/billing/plans`), listed with their fixes at the top of `docs/checklist/admin-rewalk.md`. Key decisions:
 - Develop's `lib/api/admin.ts` and `staff-action-dialog.tsx` win; the Super Admin calls live in `lib/api/admin-super.ts`
   and the dialog gained `children` and `isSubmitDisabled` (amount fields sit inside the step-up dialog).
 - Types equal the captured API bodies, and the mocks are those bodies copied verbatim into `test/fixtures/admin/`
   (`admin_billing`, `admin_flags`, `admin_staff`), so a wrong field name fails `tsc`.
 - A hidden 404 from any staff call mid-session sends the person to `/dashboard` (access was revoked); only
   `role === 'super_admin'` renders the console.
+- Comp plan's paid plan keys come from the typed `PlanKey` because `GET /billing/plans` needs a workspace membership; the API list replaces them if it ever serves staff.
 - Billing overrides carry one `request_id` per button press (reused on retry). If an override ends in an unknown
   outcome (network error, 5xx, `REQUEST_ID_REUSED`) the inputs lock, billing reloads and the person is told to check
   Overrides History (Opus finding M1).
