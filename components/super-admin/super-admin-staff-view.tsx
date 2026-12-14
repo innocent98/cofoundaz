@@ -8,6 +8,8 @@ import {
   revokeSuperAdminStaff,
   SuperAdminStaffMember,
   AdminMeResponse,
+  ApiError,
+  isHidden404,
 } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
@@ -15,6 +17,7 @@ import { UserPlus, AlertCircle, RefreshCw } from 'lucide-react';
 
 interface SuperAdminStaffViewProps {
   currentStaff: AdminMeResponse | null;
+  onAccessLost: () => void;
 }
 
 const AVAILABLE_SCOPES = [
@@ -23,7 +26,7 @@ const AVAILABLE_SCOPES = [
   { id: 'moderation', label: 'Moderation' },
 ];
 
-export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps): React.JSX.Element {
+export function SuperAdminStaffView({ currentStaff, onAccessLost }: SuperAdminStaffViewProps): React.JSX.Element {
   const [staff, setStaff] = useState<SuperAdminStaffMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +53,10 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
       const data = await getSuperAdminStaff();
       setStaff(data);
     } catch (err) {
+      if (isHidden404(err)) {
+        onAccessLost();
+        return;
+      }
       setError(formatApiErrorMessage(err, 'Failed to load staff list.'));
     } finally {
       setIsLoading(false);
@@ -85,17 +92,25 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
   };
 
   const isAddValid =
-    addEmail.trim().length > 0 &&
+    /^\S+@\S+\.\S+$/.test(addEmail.trim()) &&
     (addRole === 'super_admin' || addScopes.length > 0);
 
   const handleConfirmAdd = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
-    await addSuperAdminStaff({
-      email: addEmail.trim(),
-      role: addRole,
-      scopes: addRole === 'admin' ? addScopes : [],
-      reason,
-      totp_code,
-    });
+    try {
+      await addSuperAdminStaff({
+        email: addEmail.trim(),
+        role: addRole,
+        scopes: addRole === 'admin' ? addScopes : [],
+        reason,
+        totp_code,
+      });
+    } catch (err) {
+      if (isHidden404(err)) {
+        onAccessLost();
+        return;
+      }
+      throw err;
+    }
 
     showToast(`${addEmail.trim()} added.`);
     setIsAddModalOpen(false);
@@ -141,8 +156,14 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
         // ignore reload error
       }
     } catch (err: unknown) {
-      const msg = formatApiErrorMessage(err);
-      if (msg.includes('ALREADY_REVOKED') || (err as { status?: number }).status === 409) {
+      if (isHidden404(err)) {
+        onAccessLost();
+        return;
+      }
+      const code = (err instanceof ApiError
+        ? (err.data as { error?: { code?: string } } | null)?.error?.code
+        : undefined);
+      if (code === 'ALREADY_REVOKED') {
         showToast('That access was revoked. Add them again.');
         setEditingStaff(null);
         try {
@@ -164,10 +185,15 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
   const handleConfirmRevoke = async ({ reason, totp_code }: { reason: string; totp_code: string }) => {
     if (!revokingStaff) return;
 
-    await revokeSuperAdminStaff(revokingStaff.id, {
-      reason,
-      totp_code,
-    });
+    try {
+      await revokeSuperAdminStaff(revokingStaff.id, { reason, totp_code });
+    } catch (err) {
+      if (isHidden404(err)) {
+        onAccessLost();
+        return;
+      }
+      throw err;
+    }
 
     showToast('Access revoked.');
     setRevokingStaff(null);
@@ -184,7 +210,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 bg-neutral-900 text-surface text-sm font-medium rounded-input shadow-raised animate-in fade-in"
+          className="fixed bottom-6 right-6 z-[70] px-4 py-2.5 bg-neutral-900 text-surface text-sm font-medium rounded-input shadow-raised animate-in fade-in"
         >
           {toastMessage}
         </div>
@@ -193,8 +219,8 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
       {/* Header with Add Staff button */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-main">Platform Staff Access</h2>
-          <p className="text-xs text-subtle mt-0.5">
+          <h2 className="text-base font-semibold text-ink">Platform Staff Access</h2>
+          <p className="text-xs text-ink-muted mt-0.5">
             Manage Super Admins and scoped Support/Content administrators.
           </p>
         </div>
@@ -212,7 +238,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
       {error && (
         <div
           role="alert"
-          className="p-4 bg-danger-subtle/20 border border-danger-subtle rounded-card flex items-center justify-between text-sm text-danger-strong"
+          className="p-4 bg-danger-50 border border-danger-200 rounded-card flex items-center justify-between text-sm text-danger-700"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -221,7 +247,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
           <button
             type="button"
             onClick={loadStaff}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-neutral-subtle rounded-input text-main hover:bg-surface-raised font-medium transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line rounded-input text-ink hover:bg-surface-subtle font-medium transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Retry
@@ -230,7 +256,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
       )}
 
       {/* Staff Table Card */}
-      <div className="bg-surface border border-neutral-subtle rounded-card shadow-card overflow-hidden">
+      <div className="bg-surface border border-line rounded-card shadow-card overflow-hidden">
         {isLoading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((i) => (
@@ -238,13 +264,13 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
             ))}
           </div>
         ) : staff.length === 0 ? (
-          <div className="p-12 text-center text-sm text-subtle">
+          <div className="p-12 text-center text-sm text-ink-muted">
             No staff members found.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-surface-raised border-b border-neutral-subtle text-xs font-medium text-subtle uppercase tracking-wider">
+              <thead className="bg-surface-subtle border-b border-line text-xs font-medium text-ink-muted uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-5 py-3">Staff member</th>
                   <th scope="col" className="px-5 py-3">Role</th>
@@ -252,29 +278,27 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                   <th scope="col" className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-subtle">
+              <tbody className="divide-y divide-line">
                 {staff.map((member) => {
                   const isRevoked = Boolean(member.revoked_at);
-                  const isOwnRow =
-                    member.user_id === currentStaff?.user_id ||
-                    (currentStaff?.email && member.email === currentStaff.email);
+                  const isOwnRow = member.user_id === currentStaff?.user_id;
 
                   return (
-                    <tr key={member.id} className="hover:bg-surface-raised transition-colors">
+                    <tr key={member.id} className="hover:bg-surface-subtle transition-colors">
                       {/* Name & Email */}
                       <td className="px-5 py-3.5">
-                        <div className="font-medium text-main">
+                        <div className="font-medium text-ink">
                           {member.full_name || member.email}
                         </div>
                         {member.full_name && (
-                          <div className="text-xs text-subtle">{member.email}</div>
+                          <div className="text-xs text-ink-muted">{member.email}</div>
                         )}
                       </td>
 
                       {/* Role & Scopes */}
                       <td className="px-5 py-3.5">
                         {isRevoked ? (
-                          <span className="inline-block px-2 py-0.5 text-xs font-semibold bg-danger-subtle/30 text-danger-strong border border-danger-subtle rounded-pill">
+                          <span className="inline-block px-2 py-0.5 text-xs font-semibold bg-danger-50 text-danger-700 border border-danger-200 rounded-pill">
                             Revoked
                           </span>
                         ) : member.role === 'super_admin' ? (
@@ -286,7 +310,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                             {(member.scopes || []).map((scope) => (
                               <span
                                 key={scope}
-                                className="inline-block px-2 py-0.5 text-xs font-medium bg-surface-raised border border-neutral-subtle text-main rounded-pill capitalize"
+                                className="inline-block px-2 py-0.5 text-xs font-medium bg-surface-subtle border border-line text-ink rounded-pill capitalize"
                               >
                                 {scope}
                               </span>
@@ -296,7 +320,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                       </td>
 
                       {/* Last Access */}
-                      <td className="px-5 py-3.5 text-xs text-subtle tabular-nums">
+                      <td className="px-5 py-3.5 text-xs text-ink-muted tabular-nums">
                         {formatTimestamp(member.last_login_at)}
                       </td>
 
@@ -307,14 +331,14 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(member)}
-                              className="px-2.5 py-1 text-xs font-medium text-subtle hover:text-main bg-surface border border-neutral-subtle rounded-input hover:bg-surface-raised transition-colors"
+                              className="px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink bg-surface border border-line rounded-input hover:bg-surface-subtle transition-colors"
                             >
                               Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenRevoke(member)}
-                              className="px-2.5 py-1 text-xs font-medium text-danger-strong bg-danger-subtle/20 border border-danger-subtle rounded-input hover:bg-danger-subtle/40 transition-colors"
+                              className="px-2.5 py-1 text-xs font-medium text-danger-700 bg-danger-50 border border-danger-200 rounded-input hover:bg-danger-100 transition-colors"
                             >
                               Revoke
                             </button>
@@ -347,8 +371,8 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="add-staff-email" className="text-xs font-medium text-main">
-                Account email <span className="text-danger-strong">*</span>
+              <label htmlFor="add-staff-email" className="text-xs font-medium text-ink">
+                Account email <span className="text-danger-700">*</span>
               </label>
               <input
                 id="add-staff-email"
@@ -356,19 +380,19 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
                 placeholder="colleague@example.com"
-                className="w-full px-3 py-2 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full px-3 py-2 text-xs bg-surface-subtle border border-line rounded-input text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="add-staff-role" className="text-xs font-medium text-main">
+              <label htmlFor="add-staff-role" className="text-xs font-medium text-ink">
                 Role
               </label>
               <select
                 id="add-staff-role"
                 value={addRole}
                 onChange={(e) => setAddRole(e.target.value as 'admin' | 'super_admin')}
-                className="w-full px-3 py-2 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full px-3 py-2 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
                 <option value="admin">Admin (Scoped)</option>
                 <option value="super_admin">Super Admin</option>
@@ -377,8 +401,8 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
 
             {addRole === 'admin' && (
               <div className="space-y-2">
-                <label className="text-xs font-medium text-main">
-                  Scopes <span className="text-danger-strong">*</span> (select at least one)
+                <label className="text-xs font-medium text-ink">
+                  Scopes <span className="text-danger-700">*</span> (select at least one)
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {AVAILABLE_SCOPES.map((sc) => {
@@ -392,7 +416,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                         className={`p-2 rounded-input border text-xs font-medium text-center transition-colors ${
                           isChecked
                             ? 'bg-brand-50 border-brand-600 text-brand-700'
-                            : 'bg-surface-raised border-neutral-subtle text-subtle hover:text-main'
+                            : 'bg-surface-subtle border-line text-ink-muted hover:text-ink'
                         }`}
                       >
                         {sc.label}
@@ -419,14 +443,14 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
         >
           <div className="space-y-4">
             <div className="space-y-1">
-              <label htmlFor="edit-staff-role" className="text-xs font-medium text-main">
+              <label htmlFor="edit-staff-role" className="text-xs font-medium text-ink">
                 Role
               </label>
               <select
                 id="edit-staff-role"
                 value={editRole}
                 onChange={(e) => setEditRole(e.target.value as 'admin' | 'super_admin')}
-                className="w-full px-3 py-2 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full px-3 py-2 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
                 <option value="admin">Admin (Scoped)</option>
                 <option value="super_admin">Super Admin</option>
@@ -435,8 +459,8 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
 
             {editRole === 'admin' && (
               <div className="space-y-2">
-                <label className="text-xs font-medium text-main">
-                  Scopes <span className="text-danger-strong">*</span> (select at least one)
+                <label className="text-xs font-medium text-ink">
+                  Scopes <span className="text-danger-700">*</span> (select at least one)
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {AVAILABLE_SCOPES.map((sc) => {
@@ -450,7 +474,7 @@ export function SuperAdminStaffView({ currentStaff }: SuperAdminStaffViewProps):
                         className={`p-2 rounded-input border text-xs font-medium text-center transition-colors ${
                           isChecked
                             ? 'bg-brand-50 border-brand-600 text-brand-700'
-                            : 'bg-surface-raised border-neutral-subtle text-subtle hover:text-main'
+                            : 'bg-surface-subtle border-line text-ink-muted hover:text-ink'
                         }`}
                       >
                         {sc.label}

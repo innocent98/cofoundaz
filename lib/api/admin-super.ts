@@ -2,20 +2,26 @@ import { apiClient, ApiError, API_BASE } from './client';
 import { ensureSession, getAccessToken } from '@/lib/auth/session';
 import type { StaffActionPayload } from './admin';
 
+// Super Admin console client. Every shape below is the one captured live in
+// cofoundaz-api/docs/fe-integration-guide-admin-{staff,billing,flags}.md (fixtures: test/fixtures/admin/).
+
 // ============================================================================
 // Types
 // ============================================================================
 
+/** One row of `GET /super-admin/audit` (`data.entries[]`). Several fields are null on older rows. */
 export interface SuperAdminAuditItem {
   id: string;
+  created_at: string;
   action: string;
-  actor_id: string;
+  actor_user_id: string | null;
   actor_email: string | null;
-  entity_type: string;
-  entity_id: string;
+  workspace_id: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
   reason: string | null;
   details: Record<string, unknown> | null;
-  created_at: string;
+  ip: string | null;
 }
 
 export interface SuperAdminAuditResponse {
@@ -28,43 +34,48 @@ export interface SuperAdminStaffMember {
   user_id: string; // account user id
   email: string;
   full_name: string | null;
-  role: 'super_admin' | 'admin' | string;
-  scopes: string[]; // e.g. ['support', 'content', 'moderation']
+  role: 'super_admin' | 'admin';
+  scopes: string[];
   last_login_at: string | null;
   invited_by_email: string | null;
   revoked_at: string | null;
-  created_at?: string;
+  created_at: string;
 }
 
 export interface AddStaffPayload {
   email: string;
-  role: string;
-  scopes?: string[];
+  role: 'admin' | 'super_admin';
+  scopes: string[];
   reason: string;
   totp_code: string;
 }
 
 export interface EditStaffPayload {
-  role?: string;
-  scopes?: string[];
+  role: 'admin' | 'super_admin';
+  scopes: string[];
   reason: string;
   totp_code: string;
 }
 
 export interface FeatureFlagItem {
+  id: string;
   key: string;
   name: string;
   description: string;
-  stage: 'beta' | 'ga' | 'internal' | string;
+  stage: 'beta' | 'ga' | 'internal';
   enabled: boolean;
   rollout_pct: number;
+  workspace_allowlist: string[];
   affected_workspaces: number;
+  /** Not on the flag: copied from the list's `data.total_workspaces`. */
   total_workspaces: number;
-  workspace_allowlist?: string[];
-  workspace_ids?: string[];
+  created_at: string;
+  updated_at: string;
 }
 
 export interface FlagImpactResponse {
+  key: string;
+  total_workspaces: number;
   affected_now: number;
   affected_after: number;
 }
@@ -85,7 +96,6 @@ export interface UpdateFlagPayload {
   enabled?: boolean;
   rollout_pct?: number;
   workspace_allowlist?: string[];
-  workspace_ids?: string[];
   reason: string;
   totp_code: string;
 }
@@ -95,101 +105,106 @@ export interface SuperAdminPlan {
   name: string;
 }
 
+/** The same object a founder gets from `GET /billing/subscription`. */
 export interface SuperAdminSubscription {
-  plan: SuperAdminPlan | string;
+  plan: SuperAdminPlan;
+  interval: string;
   status: string;
   price_minor: number;
+  currency: string;
+  current_period_start: string | null;
   renews_at: string | null;
   ends_at: string | null;
+  trial_ends_at: string | null;
+  trial_available: boolean;
   comped: boolean;
+  cancel_at_period_end: boolean;
+  cancel_reason: string | null;
+  pending_change: unknown;
+  payment_issue: unknown;
+  enforcement: boolean;
 }
 
+/** `invoices[]` on the console read: the date is `paid_at` (the founder's list uses `date`). */
 export interface SuperAdminInvoice {
   id: string;
   number: string;
+  kind: string;
   description: string;
   amount_minor: number;
-  paid_at: string | null;
-  status: string;
   refunded_minor: number;
-  pending_refund_minor?: number;
+  refund_pending_minor: number;
   refundable_minor: number;
+  currency: string;
+  status: string;
+  paid_at: string | null;
 }
 
 export interface SuperAdminOverride {
   id: string;
-  kind: 'refund' | 'credit' | 'extend_trial' | 'comp' | string;
-  amount_minor?: number;
-  credits?: number;
-  days?: number;
-  plan_key?: string;
-  invoice_number?: string;
-  provider_refund?: 'pending' | 'done' | string;
+  request_id: string;
+  /** Captured values: refund, credit, trial, comp. */
+  kind: 'refund' | 'credit' | 'trial' | 'comp';
   reason: string;
-  actor_email: string;
+  actor_email: string | null;
+  invoice_id: string | null;
+  amount_minor: number | null;
+  credits: number | null;
+  days: number | null;
+  plan_key: string | null;
+  provider_refund: 'pending' | 'done' | null;
+  completed_at: string | null;
+  details: { invoice_number?: string } & Record<string, unknown>;
   created_at: string;
 }
 
 export interface SuperAdminBillingDetail {
-  workspace_id: string;
-  name?: string;
+  workspace: { id: string; name: string };
+  /** null for a workspace that never opened Billing: treat as Starter, free. */
   subscription: SuperAdminSubscription | null;
   invoices: SuperAdminInvoice[];
-  overrides: SuperAdminOverride[];
   credits_granted_total: number;
+  overrides: SuperAdminOverride[];
 }
 
-export interface RefundOverridePayload {
+/** Every override sends a `request_id` (one per button press) plus reason and a fresh code. */
+interface OverrideEnvelope {
+  request_id: string;
+  reason: string;
+  totp_code: string;
+}
+
+export interface RefundOverridePayload extends OverrideEnvelope {
   invoice_id: string;
   amount_minor: number;
-  request_id: string;
-  reason: string;
-  totp_code: string;
 }
-
-export interface CreditOverridePayload {
+export interface CreditOverridePayload extends OverrideEnvelope {
   credits: number;
-  request_id: string;
-  reason: string;
-  totp_code: string;
 }
-
-export interface ExtendTrialOverridePayload {
+export interface ExtendTrialOverridePayload extends OverrideEnvelope {
   days: number;
-  request_id: string;
-  reason: string;
-  totp_code: string;
 }
-
-export interface CompOverridePayload {
+export interface CompOverridePayload extends OverrideEnvelope {
   plan_key: string;
   days: number;
-  request_id: string;
-  reason: string;
-  totp_code: string;
+}
+
+/** `replayed: true` means the server already had this `request_id` and changed nothing. */
+export interface OverrideResult {
+  replayed: boolean;
 }
 
 // ============================================================================
-// API Calls: Audit & Overview
+// Audit
 // ============================================================================
-
-/**
- * Fetch recent privileged actions for Super Admin overview: GET /super-admin/audit?limit=5
- */
-export async function getSuperAdminAuditRecent(): Promise<SuperAdminAuditItem[]> {
-  const res = await getSuperAdminAudit({ limit: 5 });
-  return res.items;
-}
 
 export interface SuperAdminAuditParams {
   actor_id?: string;
-  actor?: string;
   action?: string;
   workspace_id?: string;
+  /** ISO datetimes. */
   date_from?: string;
   date_to?: string;
-  start_date?: string;
-  end_date?: string;
   cursor?: string;
   limit?: number;
 }
@@ -197,83 +212,49 @@ export interface SuperAdminAuditParams {
 export interface ExportAuditParams {
   reason: string;
   actor_id?: string;
-  actor?: string;
   action?: string;
   workspace_id?: string;
   date_from?: string;
   date_to?: string;
-  start_date?: string;
-  end_date?: string;
 }
 
-/**
- * Fetch audit log: GET /super-admin/audit
- */
-export async function getSuperAdminAudit(
-  params: SuperAdminAuditParams = {}
-): Promise<SuperAdminAuditResponse> {
+function auditFilterQuery(params: Omit<SuperAdminAuditParams, 'cursor' | 'limit'>): URLSearchParams {
   const query = new URLSearchParams();
-  const actorId = params.actor_id ?? params.actor;
-  if (actorId?.trim()) query.set('actor_id', actorId.trim());
+  if (params.actor_id?.trim()) query.set('actor_id', params.actor_id.trim());
   if (params.action && params.action !== 'all') query.set('action', params.action);
   if (params.workspace_id?.trim()) query.set('workspace_id', params.workspace_id.trim());
-  const dateFrom = params.date_from ?? params.start_date;
-  if (dateFrom) query.set('date_from', dateFrom);
-  const dateTo = params.date_to ?? params.end_date;
-  if (dateTo) query.set('date_to', dateTo);
-  if (params.cursor) query.set('cursor', params.cursor);
-  if (params.limit) query.set('limit', String(params.limit));
-
-  const qs = query.toString();
-  const endpoint = qs ? `/super-admin/audit?${qs}` : '/super-admin/audit';
-
-  try {
-    const res = await apiClient<{
-      data?: { items?: SuperAdminAuditItem[]; entries?: SuperAdminAuditItem[]; next_cursor?: string | null };
-      items?: SuperAdminAuditItem[];
-      entries?: SuperAdminAuditItem[];
-      meta?: { next_cursor?: string | null };
-      next_cursor?: string | null;
-    }>(endpoint);
-
-    const items =
-      res.data?.items ??
-      res.data?.entries ??
-      res.items ??
-      res.entries ??
-      [];
-    const next_cursor =
-      res.data?.next_cursor ??
-      res.meta?.next_cursor ??
-      res.next_cursor ??
-      null;
-
-    return { items, next_cursor };
-  } catch (err) {
-    // A bad cursor (422) refetches from the start
-    if (params.cursor && err instanceof ApiError && err.status === 422) {
-      return getSuperAdminAudit({ ...params, cursor: undefined });
-    }
-    throw err;
-  }
+  if (params.date_from) query.set('date_from', params.date_from);
+  if (params.date_to) query.set('date_to', params.date_to);
+  return query;
 }
 
-/**
- * Export audit log CSV: authenticated fetch to /super-admin/audit/export
- */
+/** `GET /super-admin/audit`: entries in `data.entries`, the cursor in `meta.next_cursor`. */
+export async function getSuperAdminAudit(
+  params: SuperAdminAuditParams = {},
+  options?: { signal?: AbortSignal }
+): Promise<SuperAdminAuditResponse> {
+  const query = auditFilterQuery(params);
+  if (params.cursor) query.set('cursor', params.cursor);
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  const res = await apiClient<{
+    data: { entries: SuperAdminAuditItem[] };
+    meta?: { next_cursor?: string | null } | null;
+  }>(qs ? `/super-admin/audit?${qs}` : '/super-admin/audit', { signal: options?.signal });
+  return { items: res.data?.entries ?? [], next_cursor: res.meta?.next_cursor ?? null };
+}
+
+export async function getSuperAdminAuditRecent(): Promise<SuperAdminAuditItem[]> {
+  return (await getSuperAdminAudit({ limit: 5 })).items;
+}
+
+/** `GET /super-admin/audit/export`: an authenticated fetch, saved as a Blob (the token is a header). */
 export async function exportSuperAdminAuditCsv(
   params: ExportAuditParams
 ): Promise<{ blob: Blob; filename: string }> {
-  const query = new URLSearchParams();
-  query.set('reason', params.reason);
-  const actorId = params.actor_id ?? params.actor;
-  if (actorId?.trim()) query.set('actor_id', actorId.trim());
-  if (params.action && params.action !== 'all') query.set('action', params.action);
-  if (params.workspace_id?.trim()) query.set('workspace_id', params.workspace_id.trim());
-  const dateFrom = params.date_from ?? params.start_date;
-  if (dateFrom) query.set('date_from', dateFrom);
-  const dateTo = params.date_to ?? params.end_date;
-  if (dateTo) query.set('date_to', dateTo);
+  const { reason, ...filters } = params;
+  const query = auditFilterQuery(filters);
+  query.set('reason', reason);
 
   await ensureSession();
   const token = getAccessToken();
@@ -290,45 +271,22 @@ export async function exportSuperAdminAuditCsv(
     }
     throw new ApiError(res.status, res.statusText, errData);
   }
-  const blob = await res.blob();
-  return { blob, filename: 'audit-log.csv' };
+  return { blob: await res.blob(), filename: 'audit-log.csv' };
 }
 
 // ============================================================================
-// API Calls: Staff Access
+// Staff access
 // ============================================================================
 
-/**
- * List staff members: GET /super-admin/staff
- */
 export async function getSuperAdminStaff(): Promise<SuperAdminStaffMember[]> {
-  const res = await apiClient<{
-    data?: { staff?: SuperAdminStaffMember[] } | SuperAdminStaffMember[];
-    staff?: SuperAdminStaffMember[];
-  } | SuperAdminStaffMember[]>('/super-admin/staff');
-
-  if (Array.isArray(res)) return res;
-  if ('staff' in res && Array.isArray(res.staff)) return res.staff;
-  if ('data' in res) {
-    if (Array.isArray(res.data)) return res.data;
-    if (res.data && 'staff' in res.data && Array.isArray(res.data.staff)) return res.data.staff;
-  }
-  return [];
+  const res = await apiClient<{ data: SuperAdminStaffMember[] }>('/super-admin/staff');
+  return res.data ?? [];
 }
 
-/**
- * Add staff member: POST /super-admin/staff
- */
 export async function addSuperAdminStaff(payload: AddStaffPayload): Promise<void> {
-  await apiClient('/super-admin/staff', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  await apiClient('/super-admin/staff', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-/**
- * Edit staff member: PATCH /super-admin/staff/{id}
- */
 export async function editSuperAdminStaff(id: string, payload: EditStaffPayload): Promise<void> {
   await apiClient(`/super-admin/staff/${encodeURIComponent(id)}`, {
     method: 'PATCH',
@@ -336,9 +294,6 @@ export async function editSuperAdminStaff(id: string, payload: EditStaffPayload)
   });
 }
 
-/**
- * Revoke staff member: POST /super-admin/staff/{id}/revoke
- */
 export async function revokeSuperAdminStaff(id: string, payload: StaffActionPayload): Promise<void> {
   await apiClient(`/super-admin/staff/${encodeURIComponent(id)}/revoke`, {
     method: 'POST',
@@ -347,181 +302,81 @@ export async function revokeSuperAdminStaff(id: string, payload: StaffActionPayl
 }
 
 // ============================================================================
-// API Calls: Feature Flags
+// Feature flags
 // ============================================================================
 
-/**
- * List feature flags: GET /super-admin/flags
- */
+/** `GET /super-admin/flags`: `total_workspaces` sits next to `flags[]`, so it is copied onto each flag. */
 export async function getSuperAdminFlags(): Promise<FeatureFlagItem[]> {
   const res = await apiClient<{
-    data?: { flags?: FeatureFlagItem[]; total_workspaces?: number } | FeatureFlagItem[];
-    flags?: FeatureFlagItem[];
-    items?: FeatureFlagItem[];
-    total_workspaces?: number;
-  } | FeatureFlagItem[]>('/super-admin/flags');
-
-  let flags: FeatureFlagItem[] = [];
-  let rootTotalWorkspaces: number | undefined;
-
-  if (Array.isArray(res)) {
-    flags = res;
-  } else if ('flags' in res && Array.isArray(res.flags)) {
-    flags = res.flags;
-    rootTotalWorkspaces = res.total_workspaces;
-  } else if ('items' in res && Array.isArray(res.items)) {
-    flags = res.items;
-    rootTotalWorkspaces = res.total_workspaces;
-  } else if ('data' in res) {
-    if (Array.isArray(res.data)) {
-      flags = res.data;
-    } else if (res.data && 'flags' in res.data && Array.isArray(res.data.flags)) {
-      flags = res.data.flags;
-      rootTotalWorkspaces = res.data.total_workspaces ?? res.total_workspaces;
-    }
-  }
-
-  if (rootTotalWorkspaces !== undefined) {
-    return flags.map((f) => ({
-      ...f,
-      total_workspaces: f.total_workspaces ?? rootTotalWorkspaces!,
-    }));
-  }
-
-  return flags;
+    data: { flags: Omit<FeatureFlagItem, 'total_workspaces'>[]; total_workspaces: number };
+  }>('/super-admin/flags');
+  const total = res.data?.total_workspaces ?? 0;
+  return (res.data?.flags ?? []).map((f) => ({ ...f, total_workspaces: total }));
 }
 
-/**
- * Get impact before toggling or changing rollout %: GET /super-admin/flags/{key}/impact
- */
 export async function getFlagImpact(
   key: string,
   enabled: boolean,
   rollout_pct: number
 ): Promise<FlagImpactResponse> {
-  const query = new URLSearchParams({
-    enabled: String(enabled),
-    rollout_pct: String(rollout_pct),
-  });
-  const res = await apiClient<{ data?: FlagImpactResponse } | FlagImpactResponse>(
+  const query = new URLSearchParams({ enabled: String(enabled), rollout_pct: String(rollout_pct) });
+  const res = await apiClient<{ data: FlagImpactResponse }>(
     `/super-admin/flags/${encodeURIComponent(key)}/impact?${query.toString()}`
   );
-  if ('data' in res && res.data) {
-    return res.data;
-  }
-  return res as FlagImpactResponse;
+  return res.data;
 }
 
-/**
- * Create new feature flag: POST /super-admin/flags
- */
 export async function createSuperAdminFlag(payload: CreateFlagPayload): Promise<void> {
-  await apiClient('/super-admin/flags', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  await apiClient('/super-admin/flags', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-/**
- * Update feature flag (sends only changed fields): PATCH /super-admin/flags/{key}
- */
+/** Sends only the fields that changed (never `key`, never null). */
 export async function updateSuperAdminFlag(key: string, payload: UpdateFlagPayload): Promise<void> {
-  const bodyPayload: Record<string, unknown> = { ...payload };
-  if (payload.workspace_allowlist !== undefined) {
-    bodyPayload.workspace_allowlist = payload.workspace_allowlist;
-  } else if (payload.workspace_ids !== undefined) {
-    bodyPayload.workspace_allowlist = payload.workspace_ids;
-  }
-  delete bodyPayload.workspace_ids;
-
   await apiClient(`/super-admin/flags/${encodeURIComponent(key)}`, {
     method: 'PATCH',
-    body: JSON.stringify(bodyPayload),
-  });
-}
-
-// ============================================================================
-// API Calls: Billing Overrides
-// ============================================================================
-
-/**
- * Get workspace billing details: GET /super-admin/billing/{workspace_id}
- */
-export async function getSuperAdminBilling(workspaceId: string): Promise<SuperAdminBillingDetail> {
-  const res = await apiClient<{ data?: SuperAdminBillingDetail } | SuperAdminBillingDetail>(
-    `/super-admin/billing/${encodeURIComponent(workspaceId)}`
-  );
-  if ('data' in res && res.data) {
-    return res.data;
-  }
-  return res as SuperAdminBillingDetail;
-}
-
-/**
- * Record a refund: POST /super-admin/billing/{workspace_id}/refund
- */
-export async function overrideRefund(
-  workspaceId: string,
-  payload: RefundOverridePayload
-): Promise<void> {
-  await apiClient(`/super-admin/billing/${encodeURIComponent(workspaceId)}/refund`, {
-    method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-/**
- * Mark refund done: POST /super-admin/billing/{workspace_id}/refunds/{override_id}/complete
- */
-export async function overrideCompleteRefund(
+// ============================================================================
+// Billing overrides
+// ============================================================================
+
+export async function getSuperAdminBilling(
+  workspaceId: string,
+  options?: { signal?: AbortSignal }
+): Promise<SuperAdminBillingDetail> {
+  const res = await apiClient<{ data: SuperAdminBillingDetail }>(
+    `/super-admin/billing/${encodeURIComponent(workspaceId)}`,
+    { signal: options?.signal }
+  );
+  return res.data;
+}
+
+async function postOverride(path: string, body: unknown): Promise<OverrideResult> {
+  const res = await apiClient<{ data?: { replayed?: boolean } }>(`/super-admin/billing/${path}`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return { replayed: res?.data?.replayed === true };
+}
+
+const ws = (id: string) => encodeURIComponent(id);
+
+export const overrideRefund = (workspaceId: string, payload: RefundOverridePayload) =>
+  postOverride(`${ws(workspaceId)}/refund`, payload);
+
+export const overrideCompleteRefund = (
   workspaceId: string,
   overrideId: string,
   payload: StaffActionPayload
-): Promise<void> {
-  await apiClient(
-    `/super-admin/billing/${encodeURIComponent(workspaceId)}/refunds/${encodeURIComponent(overrideId)}/complete`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
-  );
-}
+) => postOverride(`${ws(workspaceId)}/refunds/${encodeURIComponent(overrideId)}/complete`, payload);
 
-/**
- * Grant AI credits: POST /super-admin/billing/{workspace_id}/credit
- */
-export async function overrideCredit(
-  workspaceId: string,
-  payload: CreditOverridePayload
-): Promise<void> {
-  await apiClient(`/super-admin/billing/${encodeURIComponent(workspaceId)}/credit`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
+export const overrideCredit = (workspaceId: string, payload: CreditOverridePayload) =>
+  postOverride(`${ws(workspaceId)}/credit`, payload);
 
-/**
- * Extend trial: POST /super-admin/billing/{workspace_id}/extend-trial
- */
-export async function overrideExtendTrial(
-  workspaceId: string,
-  payload: ExtendTrialOverridePayload
-): Promise<void> {
-  await apiClient(`/super-admin/billing/${encodeURIComponent(workspaceId)}/extend-trial`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
+export const overrideExtendTrial = (workspaceId: string, payload: ExtendTrialOverridePayload) =>
+  postOverride(`${ws(workspaceId)}/extend-trial`, payload);
 
-/**
- * Comp plan: POST /super-admin/billing/{workspace_id}/comp
- */
-export async function overrideComp(
-  workspaceId: string,
-  payload: CompOverridePayload
-): Promise<void> {
-  await apiClient(`/super-admin/billing/${encodeURIComponent(workspaceId)}/comp`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
+export const overrideComp = (workspaceId: string, payload: CompOverridePayload) =>
+  postOverride(`${ws(workspaceId)}/comp`, payload);

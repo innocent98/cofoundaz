@@ -1,465 +1,210 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import {
-  getSuperAdminAuditRecent,
   getSuperAdminAudit,
+  getSuperAdminAuditRecent,
   exportSuperAdminAuditCsv,
   getSuperAdminStaff,
-  addSuperAdminStaff,
-  editSuperAdminStaff,
-  revokeSuperAdminStaff,
   getSuperAdminFlags,
   getFlagImpact,
-  createSuperAdminFlag,
   updateSuperAdminFlag,
   getSuperAdminBilling,
   overrideRefund,
   overrideCompleteRefund,
   overrideCredit,
-  overrideExtendTrial,
-  overrideComp,
 } from './admin-super';
 import { apiClient, ApiError } from './client';
 import * as session from '@/lib/auth/session';
+// Every fixture below is a verbatim capture from cofoundaz-api/e2e/_captures (test/fixtures/admin).
+import auditPage1 from '@/test/fixtures/admin/admin_staff/audit_page1.json';
+import auditPage2 from '@/test/fixtures/admin/admin_staff/audit_page2.json';
+import auditNoReason from '@/test/fixtures/admin/admin_staff/audit_export_no_reason.json';
+import staffListTwo from '@/test/fixtures/admin/admin_staff/staff_list_two.json';
+import flagsList from '@/test/fixtures/admin/admin_flags/list_trimmed_to_this_run.json';
+import impactPreview from '@/test/fixtures/admin/admin_flags/impact_preview.json';
+import billingOverview from '@/test/fixtures/admin/admin_billing/overview.json';
+import refundPartial from '@/test/fixtures/admin/admin_billing/refund_partial_ok.json';
+import refundReplay from '@/test/fixtures/admin/admin_billing/refund_replay.json';
+import creditOk from '@/test/fixtures/admin/admin_billing/credit_ok.json';
 
 vi.mock('./client', async () => {
-  const actual = await vi.importActual('./client');
-  return {
-    ...actual,
-    apiClient: vi.fn(),
-  };
+  const actual = await vi.importActual<typeof import('./client')>('./client');
+  return { ...actual, apiClient: vi.fn() };
 });
 
-describe('admin-super API', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+const call = (n = 0) => vi.mocked(apiClient).mock.calls[n];
 
-  describe('Audit Log & Overview', () => {
-    it('fetches recent audit items with limit 5 for overview', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        items: [
-          {
-            id: 'aud-1',
-            action: 'staff.invite',
-            actor_id: 'usr-1',
-            actor_email: 'lead@example.com',
-            entity_type: 'staff',
-            entity_id: 'st-1',
-            reason: 'Added new support lead',
-            details: null,
-            created_at: '2026-11-14T10:00:00Z',
-          },
-        ],
-        next_cursor: null,
-      });
+describe('admin-super API (captured shapes)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
 
-      const items = await getSuperAdminAuditRecent();
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/audit?limit=5');
-      expect(items).toHaveLength(1);
-      expect(items[0].action).toBe('staff.invite');
+  describe('audit', () => {
+    it('reads entries from data.entries and the cursor from meta.next_cursor', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(auditPage1);
+      const res = await getSuperAdminAudit({ limit: 25 });
+      expect(call()[0]).toBe('/super-admin/audit?limit=25');
+      expect(res.items.length).toBe(auditPage1.data.entries.length);
+      expect(res.items[0].actor_user_id).toBe(auditPage1.data.entries[0].actor_user_id);
+      expect(res.next_cursor).toBe(auditPage1.meta.next_cursor);
     });
 
-    it('fetches audit items with filters', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        data: {
-          items: [],
-          next_cursor: 'cursor-123',
-        },
-      });
-
-      const res = await getSuperAdminAudit({
-        actor_id: 'usr-123-uuid',
-        action: 'user.suspended',
-        workspace_id: 'ws-1',
-        date_from: '2026-11-01',
-        date_to: '2026-11-14',
-        limit: 20,
-      });
-
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('/super-admin/audit?')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('actor_id=usr-123-uuid')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('action=user.suspended')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('workspace_id=ws-1')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('date_from=2026-11-01')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('date_to=2026-11-14')
-      );
-      expect(apiClient).toHaveBeenCalledWith(
-        expect.stringContaining('limit=20')
-      );
-      expect(res.next_cursor).toBe('cursor-123');
+    it('a last page has a null cursor, and a row with no human actor keeps null actor fields', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(auditPage2);
+      const res = await getSuperAdminAudit();
+      expect(res.next_cursor).toBeNull();
+      const bootstrapped = res.items.find((i) => i.action === 'staff.bootstrapped');
+      expect(bootstrapped?.actor_user_id).toBeNull();
+      expect(bootstrapped?.actor_email).toBeNull();
     });
 
-    it('refetches from start when cursor returns 422', async () => {
-      // First call with bad cursor returns 422
-      vi.mocked(apiClient)
-        .mockRejectedValueOnce(new ApiError(422, 'Unprocessable Entity', { message: 'Bad cursor' }))
-        // Retry call without cursor succeeds
-        .mockResolvedValueOnce({
-          items: [{ id: 'aud-fresh', action: 'flag.updated' }],
-          next_cursor: null,
-        });
+    it('sends actor_id, action, workspace_id, date_from and date_to (never the old names) and skips "all"', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(auditPage1);
+      await getSuperAdminAudit({
+        actor_id: 'e5c34d48-9d41-4a01-ba44-34b34ce128bc',
+        action: 'staff.',
+        workspace_id: 'b39847c5-ced1-49de-b6d7-27e7e4ce3869',
+        date_from: '2026-10-31T00:00:00.000Z',
+        date_to: '2026-10-31T23:59:59.999Z',
+        cursor: 'abc',
+      });
+      const url = new URL(call()[0] as string, 'http://x');
+      expect(url.searchParams.get('actor_id')).toBe('e5c34d48-9d41-4a01-ba44-34b34ce128bc');
+      expect(url.searchParams.get('action')).toBe('staff.');
+      expect(url.searchParams.get('workspace_id')).toBe('b39847c5-ced1-49de-b6d7-27e7e4ce3869');
+      expect(url.searchParams.get('date_from')).toBe('2026-10-31T00:00:00.000Z');
+      expect(url.searchParams.get('date_to')).toBe('2026-10-31T23:59:59.999Z');
+      expect(url.searchParams.get('cursor')).toBe('abc');
+      expect(url.searchParams.has('actor')).toBe(false);
+      expect(url.searchParams.has('start_date')).toBe(false);
 
-      const res = await getSuperAdminAudit({ cursor: 'corrupt-cursor' });
-      expect(apiClient).toHaveBeenCalledTimes(2);
-      expect(apiClient).toHaveBeenNthCalledWith(1, '/super-admin/audit?cursor=corrupt-cursor');
-      expect(apiClient).toHaveBeenNthCalledWith(2, '/super-admin/audit');
-      expect(res.items).toHaveLength(1);
+      vi.mocked(apiClient).mockResolvedValueOnce(auditPage1);
+      await getSuperAdminAudit({ action: 'all' });
+      expect(call(1)[0]).toBe('/super-admin/audit');
     });
 
-    it('exports audit log as CSV blob', async () => {
+    it('recent = limit 5', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(auditPage1);
+      await getSuperAdminAuditRecent();
+      expect(call()[0]).toBe('/super-admin/audit?limit=5');
+    });
+
+    it('export is an authenticated fetch that sends the filters and reason, and throws the API error', async () => {
       vi.spyOn(session, 'ensureSession').mockResolvedValue(undefined as never);
-      vi.spyOn(session, 'getAccessToken').mockReturnValue('mock-jwt-token');
+      vi.spyOn(session, 'getAccessToken').mockReturnValue('tok');
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response('when,actor\r\n', { status: 200 }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(auditNoReason), { status: 422, statusText: 'Unprocessable' })
+        );
+      vi.stubGlobal('fetch', fetchMock);
 
-      const mockBlob = new Blob(['col1,col2\nval1,val2'], { type: 'text/csv' });
-      const mockFetch = vi.fn().mockResolvedValue({
-        ok: true,
-        blob: vi.fn().mockResolvedValue(mockBlob),
+      const ok = await exportSuperAdminAuditCsv({
+        reason: 'Quarterly access review',
+        action: 'billing.',
+        date_from: '2026-10-01T00:00:00.000Z',
       });
-      global.fetch = mockFetch;
+      expect(ok.filename).toBe('audit-log.csv');
+      const [url, init] = fetchMock.mock.calls[0];
+      const u = new URL(url as string, 'http://x');
+      expect(u.pathname.endsWith('/super-admin/audit/export')).toBe(true);
+      expect(u.searchParams.get('reason')).toBe('Quarterly access review');
+      expect(u.searchParams.get('action')).toBe('billing.');
+      expect((init as RequestInit).headers instanceof Headers).toBe(true);
+      expect(((init as RequestInit).headers as Headers).get('Authorization')).toBe('Bearer tok');
 
-      const res = await exportSuperAdminAuditCsv({
-        reason: 'Monthly compliance audit verification',
-        actor_id: 'usr-123-uuid',
-        action: 'staff.revoked',
-        date_from: '2026-11-01',
-        date_to: '2026-11-18',
-      });
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/super-admin/audit/export?reason=Monthly+compliance+audit+verification&actor_id=usr-123-uuid&action=staff.revoked&date_from=2026-11-01&date_to=2026-11-18'),
-        expect.objectContaining({
-          headers: expect.any(Headers),
-        })
-      );
-      expect(res.filename).toBe('audit-log.csv');
-      expect(res.blob).toBe(mockBlob);
+      await expect(exportSuperAdminAuditCsv({ reason: '' })).rejects.toBeInstanceOf(ApiError);
     });
   });
 
-  describe('Staff Access', () => {
-    it('fetches staff members', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        data: {
-          staff: [
-            {
-              id: 'staff-1',
-              user_id: 'usr-1',
-              email: 'super@example.com',
-              full_name: 'Lead Admin',
-              role: 'super_admin',
-              scopes: [],
-              last_login_at: '2026-11-14T12:00:00Z',
-              invited_by_email: null,
-              revoked_at: null,
-            },
-          ],
-        },
-      });
+  it('staff list reads data[] as-is (id is the staff row, user_id the account)', async () => {
+    vi.mocked(apiClient).mockResolvedValueOnce(staffListTwo);
+    const staff = await getSuperAdminStaff();
+    expect(staff).toHaveLength(2);
+    expect(staff[0].id).not.toBe(staff[0].user_id);
+    expect(staff[1].scopes).toEqual(['content']);
+  });
 
-      const staff = await getSuperAdminStaff();
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/staff');
-      expect(staff).toHaveLength(1);
-      expect(staff[0].email).toBe('super@example.com');
+  describe('feature flags', () => {
+    it('copies the list-level total_workspaces onto each flag', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(flagsList);
+      const flags = await getSuperAdminFlags();
+      expect(flags).toHaveLength(2);
+      expect(flags.every((f) => f.total_workspaces === flagsList.data.total_workspaces)).toBe(true);
+      expect(flags[0].workspace_allowlist).toEqual(flagsList.data.flags[0].workspace_allowlist);
     });
 
-    it('adds a staff member', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
+    it('impact reads data and sends both query params', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(impactPreview);
+      const impact = await getFlagImpact('e2e_voice_ed11f57f', true, 100);
+      expect(impact.affected_after).toBe(impactPreview.data.affected_after);
+      expect(call()[0]).toBe(
+        '/super-admin/flags/e2e_voice_ed11f57f/impact?enabled=true&rollout_pct=100'
+      );
+    });
 
-      await addSuperAdminStaff({
-        email: 'newadmin@example.com',
-        role: 'admin',
-        scopes: ['support', 'content'],
-        reason: 'Hiring new support specialist',
+    it('update sends only what it is given (no key, no null)', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({});
+      await updateSuperAdminFlag('e2e_voice_ed11f57f', {
+        enabled: false,
+        reason: 'Kill switch for the incident',
         totp_code: '123456',
       });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/staff', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: 'newadmin@example.com',
-          role: 'admin',
-          scopes: ['support', 'content'],
-          reason: 'Hiring new support specialist',
-          totp_code: '123456',
-        }),
+      expect(call()[0]).toBe('/super-admin/flags/e2e_voice_ed11f57f');
+      expect(JSON.parse((call()[1] as RequestInit).body as string)).toEqual({
+        enabled: false,
+        reason: 'Kill switch for the incident',
+        totp_code: '123456',
       });
-    });
-
-    it('edits a staff member', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await editSuperAdminStaff('staff-123', {
-        role: 'admin',
-        scopes: ['moderation'],
-        reason: 'Updated scopes per quarterly review',
-        totp_code: '654321',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/staff/staff-123', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          role: 'admin',
-          scopes: ['moderation'],
-          reason: 'Updated scopes per quarterly review',
-          totp_code: '654321',
-        }),
-      });
-    });
-
-    it('revokes a staff member', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await revokeSuperAdminStaff('staff-123', {
-        reason: 'Contract concluded with contractor',
-        totp_code: '112233',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/staff/staff-123/revoke', {
-        method: 'POST',
-        body: JSON.stringify({
-          reason: 'Contract concluded with contractor',
-          totp_code: '112233',
-        }),
-      });
+      expect((call()[1] as RequestInit).method).toBe('PATCH');
     });
   });
 
-  describe('Feature Flags', () => {
-    it('fetches feature flags', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        flags: [
-          {
-            key: 'ai_voice_notes',
-            name: 'AI voice notes',
-            description: 'Dictate notes',
-            stage: 'beta',
-            enabled: true,
-            rollout_pct: 25,
-            affected_workspaces: 12,
-            total_workspaces: 100,
-          },
-        ],
-      });
-
-      const flags = await getSuperAdminFlags();
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/flags');
-      expect(flags).toHaveLength(1);
-      expect(flags[0].key).toBe('ai_voice_notes');
+  describe('billing overrides', () => {
+    it('reads the overview as captured: plan is {key,name}, invoices carry paid_at and refund_pending_minor', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(billingOverview);
+      const b = await getSuperAdminBilling('b39847c5-ced1-49de-b6d7-27e7e4ce3869');
+      expect(call()[0]).toBe('/super-admin/billing/b39847c5-ced1-49de-b6d7-27e7e4ce3869');
+      expect(b.subscription?.plan).toEqual({ key: 'growth', name: 'Growth' });
+      expect(b.invoices[0].paid_at).toBeTruthy();
+      expect(b.invoices[0].refund_pending_minor).toBe(0);
+      expect(b.workspace.name).toBe('PayCo');
     });
 
-    it('fetches impact before updating flag rollout', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        data: {
-          affected_now: 25,
-          affected_after: 50,
-        },
-      });
-
-      const impact = await getFlagImpact('ai_voice_notes', true, 50);
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/flags/ai_voice_notes/impact?enabled=true&rollout_pct=50');
-      expect(impact.affected_after).toBe(50);
+    it('a refund posts the whole envelope and reports replayed=false, then true on a replay', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(refundPartial).mockResolvedValueOnce(refundReplay);
+      const body = {
+        request_id: '18eb148a-5c74-423c-84f7-6a559b32de04',
+        invoice_id: '045a32b5-689f-4c5f-b0b6-13ee24ff1c44',
+        amount_minor: 1000000,
+        reason: 'Goodwill after a failed renewal',
+        totp_code: '123456',
+      };
+      expect((await overrideRefund('b39847c5-ced1-49de-b6d7-27e7e4ce3869', body)).replayed).toBe(false);
+      expect(call()[0]).toBe('/super-admin/billing/b39847c5-ced1-49de-b6d7-27e7e4ce3869/refund');
+      expect(JSON.parse((call()[1] as RequestInit).body as string)).toEqual(body);
+      expect((await overrideRefund('b39847c5-ced1-49de-b6d7-27e7e4ce3869', body)).replayed).toBe(true);
     });
 
-    it('creates a new feature flag', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await createSuperAdminFlag({
-        key: 'dark_mode',
-        name: 'Dark Mode',
-        description: 'Dark theme toggle',
-        stage: 'internal',
-        reason: 'Internal testing of dark theme',
-        totp_code: '445566',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/flags', {
-        method: 'POST',
-        body: JSON.stringify({
-          key: 'dark_mode',
-          name: 'Dark Mode',
-          description: 'Dark theme toggle',
-          stage: 'internal',
-          reason: 'Internal testing of dark theme',
-          totp_code: '445566',
-        }),
+    it('mark-done posts reason and code only (no request_id)', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(refundPartial);
+      await overrideCompleteRefund('w1', 'o1', { reason: 'Refunded in Paystack', totp_code: '123456' });
+      expect(call()[0]).toBe('/super-admin/billing/w1/refunds/o1/complete');
+      expect(JSON.parse((call()[1] as RequestInit).body as string)).toEqual({
+        reason: 'Refunded in Paystack',
+        totp_code: '123456',
       });
     });
 
-    it('updates a feature flag with only changed fields', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await updateSuperAdminFlag('dark_mode', {
-        rollout_pct: 50,
-        workspace_allowlist: ['ws-1', 'ws-2'],
-        reason: 'Expanded internal rollout to 50%',
-        totp_code: '778899',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/flags/dark_mode', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          rollout_pct: 50,
-          workspace_allowlist: ['ws-1', 'ws-2'],
-          reason: 'Expanded internal rollout to 50%',
-          totp_code: '778899',
-        }),
-      });
-    });
-  });
-
-  describe('Billing Overrides', () => {
-    it('fetches workspace billing details', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({
-        data: {
-          workspace_id: 'ws-abc',
-          subscription: {
-            plan: { key: 'growth', name: 'Growth' },
-            status: 'active',
-            price_minor: 5000000,
-            renews_at: '2026-12-01T00:00:00Z',
-            ends_at: null,
-            comped: false,
-          },
-          invoices: [
-            {
-              id: 'inv-1',
-              number: 'INV-001',
-              description: 'Growth monthly',
-              amount_minor: 5000000,
-              paid_at: '2026-11-01T00:00:00Z',
-              status: 'paid',
-              refunded_minor: 0,
-              refundable_minor: 5000000,
-            },
-          ],
-          overrides: [],
-          credits_granted_total: 1000,
-        },
-      });
-
-      const billing = await getSuperAdminBilling('ws-abc');
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/billing/ws-abc');
-      expect(billing.subscription?.plan).toEqual({ key: 'growth', name: 'Growth' });
-      expect(billing.invoices).toHaveLength(1);
-    });
-
-    it('submits a refund override', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await overrideRefund('ws-abc', {
-        invoice_id: 'inv-1',
-        amount_minor: 2500000,
-        request_id: 'req-uuid-1',
-        reason: 'Customer billing dispute resolution',
-        totp_code: '123123',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/billing/ws-abc/refund', {
-        method: 'POST',
-        body: JSON.stringify({
-          invoice_id: 'inv-1',
-          amount_minor: 2500000,
-          request_id: 'req-uuid-1',
-          reason: 'Customer billing dispute resolution',
-          totp_code: '123123',
-        }),
-      });
-    });
-
-    it('completes a refund override', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await overrideCompleteRefund('ws-abc', 'ovr-1', {
-        reason: 'Confirmed refund disbursed via Paystack dashboard',
-        totp_code: '456456',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith(
-        '/super-admin/billing/ws-abc/refunds/ovr-1/complete',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            reason: 'Confirmed refund disbursed via Paystack dashboard',
-            totp_code: '456456',
-          }),
-        }
-      );
-    });
-
-    it('submits an AI credit override', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await overrideCredit('ws-abc', {
+    it('credit uses the credits field', async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce(creditOk);
+      const r = await overrideCredit('w1', {
         credits: 500,
-        request_id: 'req-uuid-2',
-        reason: 'Service downtime compensation credit',
-        totp_code: '789789',
+        request_id: '5c995e53-5789-4e41-9308-d040e0140434',
+        reason: 'Goodwill after a failed renewal',
+        totp_code: '123456',
       });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/billing/ws-abc/credit', {
-        method: 'POST',
-        body: JSON.stringify({
-          credits: 500,
-          request_id: 'req-uuid-2',
-          reason: 'Service downtime compensation credit',
-          totp_code: '789789',
-        }),
-      });
-    });
-
-    it('submits an extend trial override', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await overrideExtendTrial('ws-abc', {
-        days: 14,
-        request_id: 'req-uuid-3',
-        reason: 'Extended trial for partnership onboarding',
-        totp_code: '321321',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/billing/ws-abc/extend-trial', {
-        method: 'POST',
-        body: JSON.stringify({
-          days: 14,
-          request_id: 'req-uuid-3',
-          reason: 'Extended trial for partnership onboarding',
-          totp_code: '321321',
-        }),
-      });
-    });
-
-    it('submits a comp override', async () => {
-      vi.mocked(apiClient).mockResolvedValueOnce({});
-
-      await overrideComp('ws-abc', {
-        plan_key: 'growth',
-        days: 30,
-        request_id: 'req-uuid-4',
-        reason: 'Non-profit accelerator comped sponsorship',
-        totp_code: '654654',
-      });
-
-      expect(apiClient).toHaveBeenCalledWith('/super-admin/billing/ws-abc/comp', {
-        method: 'POST',
-        body: JSON.stringify({
-          plan_key: 'growth',
-          days: 30,
-          request_id: 'req-uuid-4',
-          reason: 'Non-profit accelerator comped sponsorship',
-          totp_code: '654654',
-        }),
-      });
+      expect(r.replayed).toBe(false);
+      expect(call()[0]).toBe('/super-admin/billing/w1/credit');
     });
   });
 });

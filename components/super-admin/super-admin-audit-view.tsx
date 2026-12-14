@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getSuperAdminAudit,
   exportSuperAdminAuditCsv,
+  isHidden404,
+  ApiError,
   SuperAdminAuditItem,
 } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
@@ -16,7 +18,57 @@ import {
   X,
 } from 'lucide-react';
 
-export function SuperAdminAuditView(): React.JSX.Element {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Action names as the API writes them. A name ending in a dot filters by prefix (`staff.` matches
+// staff.invited, staff.revoked, ...).
+const ACTION_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'staff.', label: 'All staff changes (staff.)' },
+  { value: 'staff.invited', label: 'staff.invited' },
+  { value: 'staff.updated', label: 'staff.updated' },
+  { value: 'staff.revoked', label: 'staff.revoked' },
+  { value: 'staff.reinstated', label: 'staff.reinstated' },
+  { value: 'flag.', label: 'All feature flag changes (flag.)' },
+  { value: 'flag.created', label: 'flag.created' },
+  { value: 'flag.updated', label: 'flag.updated' },
+  { value: 'billing.', label: 'All billing changes (billing.)' },
+  { value: 'billing.refund.issued', label: 'billing.refund.issued' },
+  { value: 'billing.refund.completed', label: 'billing.refund.completed' },
+  { value: 'billing.credit.applied', label: 'billing.credit.applied' },
+  { value: 'billing.trial.extended', label: 'billing.trial.extended' },
+  { value: 'billing.comp.granted', label: 'billing.comp.granted' },
+  { value: 'user.', label: 'All user actions (user.)' },
+  { value: 'user.suspended', label: 'user.suspended' },
+  { value: 'user.unsuspended', label: 'user.unsuspended' },
+  { value: 'approval.', label: 'Approvals (approval.)' },
+  { value: 'maintenance.', label: 'Maintenance (maintenance.)' },
+  { value: 'platform.global_signout', label: 'platform.global_signout' },
+  { value: 'audit.exported', label: 'audit.exported' },
+];
+
+interface AppliedFilters {
+  actor: string;
+  action: string;
+  workspace: string;
+  from: string; // yyyy-mm-dd
+  to: string; // yyyy-mm-dd
+}
+
+const EMPTY_FILTERS: AppliedFilters = { actor: '', action: 'all', workspace: '', from: '', to: '' };
+
+/** The API wants ISO datetimes: a day picked in the browser covers that whole local day. */
+function toDateFrom(day: string): string | undefined {
+  return day ? new Date(`${day}T00:00:00`).toISOString() : undefined;
+}
+function toDateTo(day: string): string | undefined {
+  return day ? new Date(`${day}T23:59:59.999`).toISOString() : undefined;
+}
+
+export function SuperAdminAuditView({
+  onAccessLost,
+}: {
+  onAccessLost: () => void;
+}): React.JSX.Element {
   const [items, setItems] = useState<SuperAdminAuditItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,11 +77,15 @@ export function SuperAdminAuditView(): React.JSX.Element {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Filters State
+  // Draft values live in the form; only Apply (or Clear) copies them into `applied`, which drives
+  // the list and the export.
   const [filterActor, setFilterActor] = useState('');
   const [filterAction, setFilterAction] = useState('all');
   const [filterWorkspace, setFilterWorkspace] = useState('');
   const [filterStartDate, setFilterStartDate] = useState('');
   const [filterEndDate, setFilterEndDate] = useState('');
+  const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
+  const loadSeq = useRef(0);
 
   // Row Expand State
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
@@ -47,6 +103,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
 
   const loadAudit = useCallback(
     async (cursor?: string) => {
+      const seq = ++loadSeq.current;
       if (cursor) {
         setIsLoadingMore(true);
       } else {
@@ -54,31 +111,49 @@ export function SuperAdminAuditView(): React.JSX.Element {
       }
       setError(null);
 
-      try {
-        const res = await getSuperAdminAudit({
-          actor_id: filterActor,
-          action: filterAction,
-          workspace_id: filterWorkspace,
-          date_from: filterStartDate,
-          date_to: filterEndDate,
-          cursor,
+      const run = (c?: string) =>
+        getSuperAdminAudit({
+          actor_id: applied.actor,
+          action: applied.action,
+          workspace_id: applied.workspace,
+          date_from: toDateFrom(applied.from),
+          date_to: toDateTo(applied.to),
+          cursor: c,
           limit: 25,
         });
 
-        if (cursor) {
-          setItems((prev) => [...prev, ...res.items]);
-        } else {
-          setItems(res.items);
+      try {
+        let append = Boolean(cursor);
+        let res;
+        try {
+          res = await run(cursor);
+        } catch (err) {
+          // A stale page link (422) starts the list again from the top.
+          if (cursor && err instanceof ApiError && err.status === 422) {
+            append = false;
+            res = await run();
+          } else {
+            throw err;
+          }
         }
+        if (seq !== loadSeq.current) return; // a newer request replaced this one
+        setItems((prev) => (append ? [...prev, ...res.items] : res.items));
         setNextCursor(res.next_cursor);
       } catch (err) {
+        if (seq !== loadSeq.current) return;
+        if (isHidden404(err)) {
+          onAccessLost();
+          return;
+        }
         setError(formatApiErrorMessage(err, 'Failed to load audit logs.'));
       } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
+        if (seq === loadSeq.current) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+        }
       }
     },
-    [filterActor, filterAction, filterWorkspace, filterStartDate, filterEndDate]
+    [applied, onAccessLost]
   );
 
   useEffect(() => {
@@ -87,9 +162,21 @@ export function SuperAdminAuditView(): React.JSX.Element {
     });
   }, [loadAudit]);
 
+  const actorInvalid = filterActor.trim() !== '' && !UUID_RE.test(filterActor.trim());
+  const workspaceInvalid = filterWorkspace.trim() !== '' && !UUID_RE.test(filterWorkspace.trim());
+  const rangeInvalid = Boolean(filterStartDate && filterEndDate && filterStartDate > filterEndDate);
+  const filtersInvalid = actorInvalid || workspaceInvalid || rangeInvalid;
+
   const handleApplyFilters = (e: React.FormEvent) => {
     e.preventDefault();
-    void loadAudit();
+    if (filtersInvalid) return;
+    setApplied({
+      actor: filterActor.trim(),
+      action: filterAction,
+      workspace: filterWorkspace.trim(),
+      from: filterStartDate,
+      to: filterEndDate,
+    });
   };
 
   const handleResetFilters = () => {
@@ -98,9 +185,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
     setFilterWorkspace('');
     setFilterStartDate('');
     setFilterEndDate('');
-    queueMicrotask(() => {
-      void loadAudit();
-    });
+    setApplied(EMPTY_FILTERS);
   };
 
   const handleToggleRow = (id: string) => {
@@ -134,11 +219,11 @@ export function SuperAdminAuditView(): React.JSX.Element {
     try {
       const { blob, filename } = await exportSuperAdminAuditCsv({
         reason: trimmedReason,
-        actor_id: filterActor,
-        action: filterAction,
-        workspace_id: filterWorkspace,
-        date_from: filterStartDate,
-        date_to: filterEndDate,
+        actor_id: applied.actor,
+        action: applied.action,
+        workspace_id: applied.workspace,
+        date_from: toDateFrom(applied.from),
+        date_to: toDateTo(applied.to),
       });
 
       // Trigger download
@@ -154,13 +239,13 @@ export function SuperAdminAuditView(): React.JSX.Element {
       showToast('audit-log.csv downloaded.');
       setIsExportModalOpen(false);
       setExportReason('');
-      // Refetch audit log to show the new audit.exported row
-      try {
-        await loadAudit();
-      } catch {
-        // ignore reload error
-      }
+      // Refetch audit log to show the new audit.exported row (a failed reload only shows the list's error)
+      await loadAudit();
     } catch (err) {
+      if (isHidden404(err)) {
+        onAccessLost();
+        return;
+      }
       setExportError(formatApiErrorMessage(err, 'Failed to export audit log.'));
     } finally {
       setIsExporting(false);
@@ -173,7 +258,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 bg-neutral-900 text-surface text-sm font-medium rounded-input shadow-raised animate-in fade-in"
+          className="fixed bottom-6 right-6 z-[70] px-4 py-2.5 bg-neutral-900 text-surface text-sm font-medium rounded-input shadow-raised animate-in fade-in"
         >
           {toastMessage}
         </div>
@@ -182,8 +267,8 @@ export function SuperAdminAuditView(): React.JSX.Element {
       {/* Header with Export Button */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-main">Audit Explorer</h2>
-          <p className="text-xs text-subtle mt-0.5">
+          <h2 className="text-base font-semibold text-ink">Audit Explorer</h2>
+          <p className="text-xs text-ink-muted mt-0.5">
             Immutable log of all staff mutations, permission elevations, and overrides.
           </p>
         </div>
@@ -194,7 +279,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
             setExportReason('');
             setExportError(null);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface border border-neutral-subtle rounded-input text-xs font-medium text-main hover:bg-surface-raised transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface border border-line rounded-input text-xs font-medium text-ink hover:bg-surface-subtle transition-colors"
         >
           <Download className="w-4 h-4 text-brand-600" />
           Export CSV
@@ -204,55 +289,48 @@ export function SuperAdminAuditView(): React.JSX.Element {
       {/* Filter Controls Card */}
       <form
         onSubmit={handleApplyFilters}
-        className="p-4 bg-surface border border-neutral-subtle rounded-card shadow-card space-y-3"
+        className="p-4 bg-surface border border-line rounded-card shadow-card space-y-3"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* Actor Filter */}
           <div>
-            <label htmlFor="filter-actor" className="text-xs font-medium text-subtle block mb-1">
-              Actor ID
+            <label htmlFor="filter-actor" className="text-xs font-medium text-ink-muted block mb-1">
+              Actor account ID
             </label>
             <input
               id="filter-actor"
               type="text"
               value={filterActor}
               onChange={(e) => setFilterActor(e.target.value)}
-              placeholder="Actor UUID or email..."
-              className="w-full px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand-500"
+              placeholder="Account id (uuid)"
+              aria-invalid={actorInvalid}
+              className="w-full px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
 
           {/* Action Filter */}
           <div>
-            <label htmlFor="filter-action" className="text-xs font-medium text-subtle block mb-1">
+            <label htmlFor="filter-action" className="text-xs font-medium text-ink-muted block mb-1">
               Action
             </label>
             <select
               id="filter-action"
               value={filterAction}
               onChange={(e) => setFilterAction(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
               <option value="all">All actions</option>
-              <option value="staff.invited">staff.invited</option>
-              <option value="staff.updated">staff.updated</option>
-              <option value="staff.revoked">staff.revoked</option>
-              <option value="staff.reinstated">staff.reinstated</option>
-              <option value="flag.created">flag.created</option>
-              <option value="flag.updated">flag.updated</option>
-              <option value="billing.refunded">billing.refunded</option>
-              <option value="billing.credited">billing.credited</option>
-              <option value="billing.trial_extended">billing.trial_extended</option>
-              <option value="billing.comped">billing.comped</option>
-              <option value="user.suspended">user.suspended</option>
-              <option value="user.unsuspended">user.unsuspended</option>
-              <option value="audit.exported">audit.exported</option>
+              {ACTION_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
             </select>
           </div>
 
           {/* Workspace Filter */}
           <div>
-            <label htmlFor="filter-workspace" className="text-xs font-medium text-subtle block mb-1">
+            <label htmlFor="filter-workspace" className="text-xs font-medium text-ink-muted block mb-1">
               Workspace ID
             </label>
             <input
@@ -260,14 +338,15 @@ export function SuperAdminAuditView(): React.JSX.Element {
               type="text"
               value={filterWorkspace}
               onChange={(e) => setFilterWorkspace(e.target.value)}
-              placeholder="ws-..."
-              className="w-full px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand-500"
+              placeholder="Workspace id (uuid)"
+              aria-invalid={workspaceInvalid}
+              className="w-full px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
 
           {/* Date Range: Start Date */}
           <div>
-            <label htmlFor="filter-start-date" className="text-xs font-medium text-subtle block mb-1">
+            <label htmlFor="filter-start-date" className="text-xs font-medium text-ink-muted block mb-1">
               Start Date
             </label>
             <input
@@ -275,13 +354,13 @@ export function SuperAdminAuditView(): React.JSX.Element {
               type="date"
               value={filterStartDate}
               onChange={(e) => setFilterStartDate(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
 
           {/* Date Range: End Date */}
           <div>
-            <label htmlFor="filter-end-date" className="text-xs font-medium text-subtle block mb-1">
+            <label htmlFor="filter-end-date" className="text-xs font-medium text-ink-muted block mb-1">
               End Date
             </label>
             <input
@@ -289,23 +368,32 @@ export function SuperAdminAuditView(): React.JSX.Element {
               type="date"
               value={filterEndDate}
               onChange={(e) => setFilterEndDate(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full px-3 py-1.5 text-xs bg-surface-subtle border border-line rounded-input text-ink focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
         </div>
 
+        {(actorInvalid || workspaceInvalid || rangeInvalid) && (
+          <p role="alert" className="text-xs text-danger-700">
+            {rangeInvalid
+              ? 'The start date is after the end date.'
+              : 'Actor and workspace filters need the full id (a uuid), not a name or email.'}
+          </p>
+        )}
+
         {/* Filter Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-subtle">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
           <button
             type="button"
             onClick={handleResetFilters}
-            className="px-3 py-1.5 text-xs font-medium text-subtle hover:text-main rounded-input transition-colors"
+            className="px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink rounded-input transition-colors"
           >
             Clear filters
           </button>
           <button
             type="submit"
-            className="px-3.5 py-1.5 bg-brand-strong text-surface text-xs font-medium rounded-input hover:bg-brand-600 transition-colors"
+            disabled={filtersInvalid}
+            className="px-3.5 py-1.5 bg-brand-strong text-white text-xs font-medium rounded-input hover:bg-brand-hover transition-colors disabled:opacity-50"
           >
             Apply filters
           </button>
@@ -316,7 +404,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
       {error && (
         <div
           role="alert"
-          className="p-4 bg-danger-subtle/20 border border-danger-subtle rounded-card flex items-center justify-between text-sm text-danger-strong"
+          className="p-4 bg-danger-50 border border-danger-200 rounded-card flex items-center justify-between text-sm text-danger-700"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -325,7 +413,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
           <button
             type="button"
             onClick={() => loadAudit()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-neutral-subtle rounded-input text-main hover:bg-surface-raised font-medium transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line rounded-input text-ink hover:bg-surface-subtle font-medium transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Retry
@@ -334,7 +422,7 @@ export function SuperAdminAuditView(): React.JSX.Element {
       )}
 
       {/* Table Card */}
-      <div className="bg-surface border border-neutral-subtle rounded-card shadow-card overflow-hidden">
+      <div className="bg-surface border border-line rounded-card shadow-card overflow-hidden">
         {isLoading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4, 5].map((i) => (
@@ -342,13 +430,13 @@ export function SuperAdminAuditView(): React.JSX.Element {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="p-12 text-center text-sm text-subtle">
+          <div className="p-12 text-center text-sm text-ink-muted">
             Nothing matches that search.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-raised border-b border-neutral-subtle text-subtle uppercase font-medium tracking-wider">
+              <thead className="bg-surface-subtle border-b border-line text-ink-muted uppercase font-medium tracking-wider">
                 <tr>
                   <th scope="col" className="w-8 px-3 py-3" />
                   <th scope="col" className="px-4 py-3">When</th>
@@ -358,54 +446,64 @@ export function SuperAdminAuditView(): React.JSX.Element {
                   <th scope="col" className="px-4 py-3">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-subtle">
+              <tbody className="divide-y divide-line">
                 {items.map((item) => {
                   const isExpanded = Boolean(expandedRows[item.id]);
                   return (
                     <React.Fragment key={item.id}>
                       <tr
-                        onClick={() => handleToggleRow(item.id)}
-                        className="hover:bg-surface-raised cursor-pointer transition-colors"
+                        onClick={item.details ? () => handleToggleRow(item.id) : undefined}
+                        className={`hover:bg-surface-subtle transition-colors ${item.details ? 'cursor-pointer' : ''}`}
                       >
-                        <td className="px-3 py-3 text-subtle">
+                        <td className="px-3 py-3 text-ink-muted">
                           {item.details ? (
-                            isExpanded ? (
-                              <ChevronDown className="w-4 h-4 text-brand-600" />
-                            ) : (
-                              <ChevronRight className="w-4 h-4 text-subtle" />
-                            )
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${item.action}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleRow(item.id);
+                              }}
+                            >
+                              {isExpanded ? (
+                                <ChevronDown className="w-4 h-4 text-brand-600" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-ink-muted" />
+                              )}
+                            </button>
                           ) : null}
                         </td>
-                        <td className="px-4 py-3 text-subtle whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-3 text-ink-muted whitespace-nowrap tabular-nums">
                           {formatTimestamp(item.created_at)}
                         </td>
-                        <td className="px-4 py-3 font-medium text-main">
-                          {item.actor_email || item.actor_id || '-'}
+                        <td className="px-4 py-3 font-medium text-ink">
+                          {item.actor_email || (item.actor_user_id ? 'Unknown account' : 'System')}
                         </td>
                         <td className="px-4 py-3">
                           <span className="inline-block px-2 py-0.5 font-semibold text-[11px] bg-brand-50 text-brand-700 border border-brand-200 rounded-pill">
                             {item.action}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-subtle font-body text-[11px] max-w-xs truncate">
+                        <td className="px-4 py-3 text-ink-muted font-body text-[11px] max-w-xs truncate">
                           {item.entity_type
                             ? `${item.entity_type}:${item.entity_id || '-'}`
                             : '-'}
                         </td>
-                        <td className="px-4 py-3 text-subtle max-w-xs truncate">
+                        <td className="px-4 py-3 text-ink-muted max-w-xs truncate">
                           {item.reason || '-'}
                         </td>
                       </tr>
 
                       {/* Expanded Row with Readable JSON */}
                       {isExpanded && item.details && (
-                        <tr className="bg-surface-raised/60">
-                          <td colSpan={6} className="px-6 py-4">
+                        <tr className="bg-surface-subtle/60">
+                          <td colSpan={6} className="px-6 py-4 max-w-0">
                             <div className="space-y-1.5">
-                              <span className="text-xs font-semibold text-main">
+                              <span className="text-xs font-semibold text-ink">
                                 Details Payload:
                               </span>
-                              <pre className="p-3 bg-surface border border-neutral-subtle rounded-input text-[11px] font-body text-main overflow-x-auto whitespace-pre-wrap break-all leading-relaxed">
+                              <pre className="p-3 bg-surface border border-line rounded-input text-[11px] font-body text-ink overflow-x-auto whitespace-pre-wrap break-all leading-relaxed">
                                 {JSON.stringify(item.details, null, 2)}
                               </pre>
                             </div>
@@ -422,12 +520,12 @@ export function SuperAdminAuditView(): React.JSX.Element {
 
         {/* Load More Button */}
         {nextCursor && (
-          <div className="p-4 border-t border-neutral-subtle text-center bg-surface-raised">
+          <div className="p-4 border-t border-line text-center bg-surface-subtle">
             <button
               type="button"
               disabled={isLoadingMore}
               onClick={() => loadAudit(nextCursor)}
-              className="px-4 py-2 bg-surface border border-neutral-subtle rounded-input text-xs font-medium text-main hover:bg-surface-raised transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-surface border border-line rounded-input text-xs font-medium text-ink hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
               {isLoadingMore ? 'Loading more...' : 'Load more'}
             </button>
@@ -442,18 +540,22 @@ export function SuperAdminAuditView(): React.JSX.Element {
           role="dialog"
           aria-modal="true"
           aria-labelledby="audit-export-dialog-title"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !isExporting) setIsExportModalOpen(false);
+          }}
         >
-          <div className="relative w-full max-w-md bg-surface border border-neutral-subtle rounded-modal shadow-raised overflow-hidden">
+          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line rounded-modal shadow-raised">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-subtle bg-surface-raised">
-              <h2 id="audit-export-dialog-title" className="text-base font-semibold text-main">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface-subtle">
+              <h2 id="audit-export-dialog-title" className="text-base font-semibold text-ink">
                 Export Audit Log
               </h2>
               <button
                 type="button"
                 onClick={() => setIsExportModalOpen(false)}
                 disabled={isExporting}
-                className="text-subtle hover:text-main p-1 rounded-[6px]"
+                aria-label="Close dialog"
+                className="text-ink-muted hover:text-ink p-1 rounded-[6px]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -462,30 +564,30 @@ export function SuperAdminAuditView(): React.JSX.Element {
             {/* Form */}
             <form onSubmit={handleConfirmExport} className="p-6 space-y-4">
               <div className="p-3 bg-brand-50 border border-brand-200 rounded-input text-xs text-brand-800 font-medium">
-                Max 5,000 rows exported. The export writes its own permanent audit row.
+                Max 5,000 rows, newest first, using the filters you applied above. The export writes its own permanent audit row.
               </div>
 
               {exportError && (
                 <div
                   role="alert"
-                  className="p-3 bg-danger-subtle/30 border border-danger-subtle text-danger-strong text-xs rounded-input"
+                  className="p-3 bg-danger-50 border border-danger-200 text-danger-700 text-xs rounded-input"
                 >
                   {exportError}
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-medium text-subtle">
-                  <label htmlFor="audit-export-reason" className="text-main">
-                    Reason for export <span className="text-danger-strong">*</span>
+                <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                  <label htmlFor="audit-export-reason" className="text-ink">
+                    Reason for export <span className="text-danger-700">*</span>
                   </label>
                   <span
                     className={`tabular-nums ${
                       trimmedReason.length > 500
-                        ? 'text-danger-strong font-bold'
+                        ? 'text-danger-700 font-bold'
                         : trimmedReason.length < 10
-                        ? 'text-muted'
-                        : 'text-success-strong'
+                        ? 'text-ink-subtle'
+                        : 'text-success-700'
                     }`}
                   >
                     {trimmedReason.length} / 500 chars (min 10)
@@ -498,23 +600,23 @@ export function SuperAdminAuditView(): React.JSX.Element {
                   onChange={(e) => setExportReason(e.target.value)}
                   placeholder="Explain why this audit log export is being performed..."
                   disabled={isExporting}
-                  className="w-full px-3 py-2 text-xs bg-surface-raised border border-neutral-subtle rounded-input text-main placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none"
+                  className="w-full px-3 py-2 text-xs bg-surface-subtle border border-line rounded-input text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-subtle">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsExportModalOpen(false)}
                   disabled={isExporting}
-                  className="px-3.5 py-2 text-xs font-medium text-subtle hover:text-main rounded-input transition-colors"
+                  className="px-3.5 py-2 text-xs font-medium text-ink-muted hover:text-ink rounded-input transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!isExportReasonValid || isExporting}
-                  className="px-4 py-2 bg-brand-strong text-surface text-xs font-medium rounded-input hover:bg-brand-600 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-strong text-white text-xs font-medium rounded-input hover:bg-brand-600 transition-colors disabled:opacity-50"
                 >
                   {isExporting ? 'Exporting...' : 'Download audit-log.csv'}
                 </button>
