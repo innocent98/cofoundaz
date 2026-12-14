@@ -4,6 +4,7 @@ import React from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useValidationOverview } from '@/hooks/useValidationOverview';
 import { RiskiestNudge } from '@/components/validation/RiskiestNudge';
+import { IdeaClarityBanner } from '@/components/validation/IdeaClarityBanner';
 
 export default function ValidationOverview() {
   const { overview, loading, error, refetch } = useValidationOverview();
@@ -44,6 +45,8 @@ export default function ValidationOverview() {
         </div>
       ) : overview ? (
         <>
+          <IdeaClarityBanner clarity={overview.idea_clarity} />
+
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
             {stats.map((s, i) => (
               <div

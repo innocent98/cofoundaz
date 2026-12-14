@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ArrowDown, ArrowUp, Clock, MoreHorizontal } from 'lucide-react';
 import type { MissionTask } from '@/hooks/useMissionApi';
 import { MilestoneChip } from './milestone-chip';
@@ -157,6 +158,11 @@ export function MissionTaskCard({
             </div>
 
             {task.reason && <p className="text-xs text-ink-muted leading-relaxed mt-1 mb-3">Why: {task.reason}</p>}
+            {task.actionHref && !done && (
+              <Link href={task.actionHref} className="inline-flex items-center min-h-11 md:min-h-0 mb-3 text-xs font-bold text-brand-strong hover:underline">
+                Open the Idea Coach
+              </Link>
+            )}
 
             <div className="flex items-center gap-2 flex-wrap">
               {task.milestone ? (

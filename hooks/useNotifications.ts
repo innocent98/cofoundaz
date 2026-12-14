@@ -83,6 +83,7 @@ export function notificationHref(type: string, data: Record<string, unknown> | n
   if (type.startsWith('legal.')) return legalNotificationHref(type, data);
   if (type.startsWith('analytics.')) return analyticsNotificationHref(type, data);
   if (type === 'dashboard.briefing.ready') return '/dashboard';
+  if (type === 'idea_brief.all_clear') return '/business-builder/idea-brief';
   if (type === 'learning.course.completed') return '/academy/certificates';
   if (type === 'learning.course.recommended') {
     return typeof data?.course_id === 'string' ? `/academy/courses/${encodeURIComponent(data.course_id)}` : '/academy';

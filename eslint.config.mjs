@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Walk-evidence scripts under docs/ are records of a live walk, not app code.
+    "docs/**",
   ]),
 ]);
 

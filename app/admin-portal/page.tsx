@@ -10,11 +10,12 @@ import {
   Search,
   RotateCcw,
   Shield,
-  ShieldAlert,
   HelpCircle,
   ChevronRight,
   X,
   CheckCircle2,
+  LifeBuoy,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   getAdminMe,
@@ -36,13 +37,15 @@ import {
   type AdminUserRow,
   type AdminUserDetail,
   ApiError,
-} from '@/lib/api/admin-users';
+} from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
+import { AdminSupportView } from '@/components/admin/admin-support-view';
 import { AdminReportsView } from '@/components/admin/admin-reports-view';
+import { getAdminSupportAttention, type AdminAttentionResponse } from '@/lib/api/admin-tickets';
 
-type AdminTab = 'Dashboard' | 'Workspaces' | 'Users' | 'Reports';
-type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing';
+type AdminTab = 'Dashboard' | 'Workspaces' | 'Users' | 'Support' | 'Reports';
+type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
 type ActivityFilter = 'all' | 'active' | 'dormant';
 type WorkspaceStageFilter = 'all' | 'idea' | 'validation' | 'build' | 'launch' | 'growth' | 'scale';
 type WorkspaceBillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
@@ -123,6 +126,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const [me, setMe] = useState<AdminMeResponse | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isNotStaff, setIsNotStaff] = useState(false);
+  const [probeFailed, setProbeFailed] = useState(false);
 
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('Dashboard');
@@ -163,18 +167,23 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   // Staff Probe on entry
   const checkStaffAccess = useCallback(async () => {
     setAuthLoading(true);
+    setProbeFailed(false);
     try {
       const data = await getAdminMe();
       setMe(data);
       setAuthLoading(false);
     } catch (err: unknown) {
       if (isHidden404(err)) {
+        // Not staff: redirect to /dashboard immediately with no message
         setIsNotStaff(true);
         routerRef.current.replace('/dashboard');
         return;
       }
-      setIsNotStaff(true);
-      routerRef.current.replace('/dashboard');
+      // A 401 is handled by apiClient, which is already sending the person to /login: stay blank.
+      if (err instanceof ApiError && err.status === 401) return;
+      // A 500 or a network error says nothing about who this is: offer a retry.
+      setProbeFailed(true);
+      setAuthLoading(false);
     }
   }, []);
 
@@ -184,12 +193,17 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     });
   }, [checkStaffAccess]);
 
+  // ============================================================================
   // TAB 1: Dashboard KPIs State
+  // ============================================================================
   const [kpis, setKpis] = useState<DashboardKpisResponse | null>(null);
   const [kpisLoading, setKpisLoading] = useState(false);
   const [kpisError, setKpisError] = useState<string | null>(null);
+  const [attention, setAttention] = useState<AdminAttentionResponse | null>(null);
 
+  // ============================================================================
   // TAB 2: Workspaces State
+  // ============================================================================
   const [workspaces, setWorkspaces] = useState<AdminWorkspaceRow[]>([]);
   const [workspacesLoading, setWorkspacesLoading] = useState(false);
   const [workspacesError, setWorkspacesError] = useState<string | null>(null);
@@ -205,7 +219,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const workspacesAbortRef = useRef<AbortController | null>(null);
   const workspacesReqIdRef = useRef(0);
 
-  // Workspace Detail Modal
+  // Workspace Detail Drawer
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   const [workspaceDetail, setWorkspaceDetail] = useState<AdminWorkspaceDetail | null>(null);
   const [workspaceDetailLoading, setWorkspaceDetailLoading] = useState(false);
@@ -213,7 +227,9 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const workspaceDetailAbortRef = useRef<AbortController | null>(null);
   const workspaceDetailReqIdRef = useRef(0);
 
+  // ============================================================================
   // TAB 3: Users State
+  // ============================================================================
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
@@ -229,7 +245,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const usersAbortRef = useRef<AbortController | null>(null);
   const usersReqIdRef = useRef(0);
 
-  // User Profile Modal & Actions
+  // User Profile Drawer & Actions
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [userDetail, setUserDetail] = useState<AdminUserDetail | null>(null);
   const [userDetailLoading, setUserDetailLoading] = useState(false);
@@ -254,6 +270,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     onConfirm: async () => {},
   });
 
+  // Abort any in-flight requests on unmount
   useEffect(() => {
     return () => {
       workspacesAbortRef.current?.abort();
@@ -263,6 +280,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     };
   }, []);
 
+  // Handle mid-session hidden 404 revokes (never triggers on enveloped 404s like USER_NOT_FOUND)
   const handlePotentialRevoke = useCallback((err: unknown) => {
     if (isHidden404(err)) {
       setIsNotStaff(true);
@@ -277,12 +295,19 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     return false;
   }, []);
 
+  // Dashboard KPIs Fetch
   const fetchKpis = useCallback(async () => {
     setKpisLoading(true);
     setKpisError(null);
     try {
       const data = await getAdminKpis();
       setKpis(data);
+      // Non-critical: the "needs attention" card simply stays hidden if this fails.
+      try {
+        setAttention(await getAdminSupportAttention());
+      } catch (attentionErr) {
+        if (handlePotentialRevoke(attentionErr)) return;
+      }
     } catch (err) {
       if (handlePotentialRevoke(err)) return;
       setKpisError(formatApiErrorMessage(err, 'Could not load dashboard KPIs.'));
@@ -299,6 +324,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     }
   }, [authLoading, me, activeTab, fetchKpis]);
 
+  // Workspaces Fetch (with AbortController & monotonic request ID stale-response guard)
   const fetchWorkspaces = useCallback(
     async (cursor?: string | null, isLoadMore = false) => {
       workspacesAbortRef.current?.abort();
@@ -391,6 +417,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     [handlePotentialRevoke]
   );
 
+  // Users Fetch (with AbortController & monotonic request ID stale-response guard)
   const fetchUsers = useCallback(
     async (cursor?: string | null, isLoadMore = false) => {
       usersAbortRef.current?.abort();
@@ -483,6 +510,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     [handlePotentialRevoke]
   );
 
+  // Trigger Suspend Action
   const triggerSuspend = (user: AdminUserDetail) => {
     setActionDialogProps({
       isOpen: true,
@@ -498,16 +526,13 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           throw err;
         }
         showToast(`${user.email} is suspended.`);
-        try {
-          await openUserProfile(user.id);
-          void fetchUsers();
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after suspend', reloadErr);
-        }
+        await openUserProfile(user.id);
+        void fetchUsers();
       },
     });
   };
 
+  // Trigger Unsuspend Action
   const triggerUnsuspend = (user: AdminUserDetail) => {
     setActionDialogProps({
       isOpen: true,
@@ -523,16 +548,13 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           throw err;
         }
         showToast(`${user.email} can sign in again.`);
-        try {
-          await openUserProfile(user.id);
-          void fetchUsers();
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after unsuspend', reloadErr);
-        }
+        await openUserProfile(user.id);
+        void fetchUsers();
       },
     });
   };
 
+  // Trigger Password Reset Action
   const triggerPasswordReset = (user: AdminUserDetail) => {
     setActionDialogProps({
       isOpen: true,
@@ -549,15 +571,12 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         }
         showToast('Reset email sent.');
         setCooldowns((prev) => ({ ...prev, [`reset_${user.id}`]: 60 }));
-        try {
-          await openUserProfile(user.id);
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after password reset', reloadErr);
-        }
+        await openUserProfile(user.id);
       },
     });
   };
 
+  // Trigger Resend Verification Action
   const triggerResendVerification = (user: AdminUserDetail) => {
     setActionDialogProps({
       isOpen: true,
@@ -574,15 +593,12 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         }
         showToast('Verification email sent.');
         setCooldowns((prev) => ({ ...prev, [`verify_${user.id}`]: 60 }));
-        try {
-          await openUserProfile(user.id);
-        } catch (reloadErr) {
-          console.error('Failed to reload profile after resend verification', reloadErr);
-        }
+        await openUserProfile(user.id);
       },
     });
   };
 
+  // Close modals on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !actionDialogProps.isOpen) {
@@ -599,7 +615,28 @@ export default function AdminPortalPage(): React.JSX.Element | null {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [actionDialogProps.isOpen, selectedUserId, selectedWorkspaceId]);
 
-  if (isNotStaff || authLoading || !me) {
+  // If not staff or currently redirecting, render null (no flash of 404 or console)
+  if (isNotStaff) {
+    return null;
+  }
+
+  // Loading staff access verification: render null (no flash of console or text before verifying)
+  if (probeFailed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p role="alert" className="text-sm text-ink">We couldn&apos;t load this page.</p>
+        <button
+          type="button"
+          onClick={() => void checkStaffAccess()}
+          className="px-4 py-2 text-sm font-semibold rounded-input bg-surface border border-line text-ink hover:bg-surface-subtle"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (authLoading || !me) {
     return null;
   }
 
@@ -610,7 +647,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
 
   return (
     <div className="min-h-screen bg-surface-subtle flex flex-col font-body text-ink">
-      {/* Toast Notification Banner */}
+      {/* Toast Notification Banner (z-[70] so it renders above modal overlays) */}
       {toastMessage && (
         <div
           role="status"
@@ -668,6 +705,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           aria-label="Admin Navigation"
           className="w-full md:w-56 flex-shrink-0 bg-surface border border-line rounded-card p-2.5 h-fit space-y-1"
         >
+          {/* Dashboard Tab (Always visible) */}
           <button
             type="button"
             role="tab"
@@ -683,6 +721,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             <span>Dashboard</span>
           </button>
 
+          {/* Workspaces Tab (Needs support scope or super_admin) */}
           {hasSupportScope && (
             <button
               type="button"
@@ -700,6 +739,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             </button>
           )}
 
+          {/* Users Tab (Needs support scope or super_admin) */}
           {hasSupportScope && (
             <button
               type="button"
@@ -717,6 +757,25 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             </button>
           )}
 
+          {/* Support Tab (Needs support scope or super_admin) */}
+          {hasSupportScope && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'Support'}
+              onClick={() => setActiveTab('Support')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-input transition-colors text-left ${
+                activeTab === 'Support'
+                  ? 'bg-brand-600 text-white shadow-card'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
+              }`}
+            >
+              <LifeBuoy className="w-4 h-4" />
+              <span>Support</span>
+            </button>
+          )}
+
+          {/* Reports Tab (Needs moderation scope or super_admin) */}
           {hasModerationScope && (
             <button
               type="button"
@@ -737,9 +796,12 @@ export default function AdminPortalPage(): React.JSX.Element | null {
 
         {/* Content Pane */}
         <main className="flex-1 min-w-0">
-          {/* TAB 1: DASHBOARD */}
+          {/* ================================================================ */}
+          {/* TAB 1: DASHBOARD                                                 */}
+          {/* ================================================================ */}
           {activeTab === 'Dashboard' && (
             <section className="space-y-6">
+              {/* Header */}
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-xl font-bold text-ink tracking-tight">Platform Overview</h1>
@@ -756,6 +818,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </button>
               </div>
 
+              {/* Error State */}
               {kpisError && (
                 <div className="p-4 bg-danger-50 border border-danger-200 rounded-card flex items-center justify-between text-xs text-danger-700">
                   <span>{kpisError}</span>
@@ -769,7 +832,42 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               )}
 
+              {/* Needs Attention Card */}
+              {attention?.tickets && (attention.tickets.open > 0 || attention.tickets.breached > 0) && (
+                <div className="bg-surface border border-line p-4 rounded-card shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-modal bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                      <LifeBuoy className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-ink">Needs attention</h4>
+                      <p className="text-xs text-ink-muted">
+                        <span className="font-semibold text-ink">{attention.tickets.open}</span> support{' '}
+                        {attention.tickets.open === 1 ? 'ticket' : 'tickets'} open
+                        {attention.tickets.breached > 0 && (
+                          <span className="text-danger-700 font-semibold ml-1.5">
+                            ({attention.tickets.breached} overdue)
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  {hasSupportScope && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('Support')}
+                      className="px-3.5 py-1.5 bg-brand-600 text-white rounded-input text-xs font-semibold hover:bg-brand-hover shadow-card transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start md:self-auto"
+                    >
+                      <span>View Support</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* KPI Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* 1. Total Workspaces */}
                 <div className="bg-surface border border-line p-4 rounded-card flex flex-col justify-between relative group shadow-card">
                   <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                     <span>Total workspaces</span>
@@ -794,6 +892,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                   </div>
                 </div>
 
+                {/* 2. Activation Rate */}
                 <div className="bg-surface border border-line p-4 rounded-card flex flex-col justify-between relative group shadow-card">
                   <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                     <span>Activation rate</span>
@@ -832,6 +931,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                   </div>
                 </div>
 
+                {/* 3. Paid Conversion */}
                 <div className="bg-surface border border-line p-4 rounded-card flex flex-col justify-between relative group shadow-card">
                   <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                     <span>Paid conversion</span>
@@ -866,6 +966,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                   </div>
                 </div>
 
+                {/* 4. MRR */}
                 <div className="bg-surface border border-line p-4 rounded-card flex flex-col justify-between relative group shadow-card">
                   <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                     <span>MRR</span>
@@ -894,6 +995,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               </div>
 
+              {/* Chart: Signups and Activations (Last 30 Days) */}
               <div className="bg-surface border border-line p-5 rounded-card shadow-card">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-4 border-b border-line">
                   <div>
@@ -925,6 +1027,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   ) : (
                     <div className="space-y-4">
+                      {/* Responsive SVG/HTML Bar Chart */}
                       <div className="h-56 w-full flex items-end gap-1.5 md:gap-2 px-1 pt-4 pb-2 border-b border-line overflow-x-auto">
                         {(() => {
                           const series = kpis.signups_series;
@@ -942,11 +1045,14 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                                 key={item.date}
                                 className="flex-1 min-w-[20px] flex flex-col items-center justify-end h-full group relative"
                               >
+                                {/* Tooltip */}
                                 <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col bg-neutral-900 text-white text-[10px] p-2 rounded-input shadow-raised z-20 whitespace-nowrap pointer-events-none">
                                   <span className="font-bold">{item.date}</span>
                                   <span>Signups: {item.signups}</span>
                                   <span>Activations: {item.activations}</span>
                                 </div>
+
+                                {/* Bars */}
                                 <div className="w-full flex items-end justify-center gap-0.5 h-full">
                                   <div
                                     style={{ height: `${signupHeight}%` }}
@@ -974,7 +1080,9 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             </section>
           )}
 
-          {/* TAB 2: WORKSPACES */}
+          {/* ================================================================ */}
+          {/* TAB 2: WORKSPACES (Read-Only)                                     */}
+          {/* ================================================================ */}
           {activeTab === 'Workspaces' && (
             <section className="space-y-4">
               {!hasSupportScope ? (
@@ -983,6 +1091,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               ) : (
                 <>
+                  {/* Search and Filters Header */}
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                       <h1 className="text-xl font-bold text-ink tracking-tight">Workspaces</h1>
@@ -992,6 +1101,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* Search box */}
                       <div className="relative min-w-[200px] flex-1 md:w-64">
                         <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
@@ -1007,14 +1117,17 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                             }
                           }}
                           placeholder="Search workspace..."
-                          className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle"
+                          className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle"
                         />
                       </div>
 
+                      {/* Stage Filter */}
                       <select
                         value={workspaceStageFilter}
-                        onChange={(e) => setWorkspaceStageFilter(e.target.value as WorkspaceStageFilter)}
-                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
+                        onChange={(e) => {
+                          setWorkspaceStageFilter(e.target.value as WorkspaceStageFilter);
+                        }}
+                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink"
                       >
                         <option value="all">All stages</option>
                         <option value="idea">Idea</option>
@@ -1025,10 +1138,13 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         <option value="scale">Scale</option>
                       </select>
 
+                      {/* Billing Filter */}
                       <select
                         value={workspaceBillingFilter}
-                        onChange={(e) => setWorkspaceBillingFilter(e.target.value as WorkspaceBillingFilter)}
-                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
+                        onChange={(e) => {
+                          setWorkspaceBillingFilter(e.target.value as WorkspaceBillingFilter);
+                        }}
+                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink"
                       >
                         <option value="all">All billing</option>
                         <option value="active">Active</option>
@@ -1048,6 +1164,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Error State */}
                   {workspacesError && (
                     <div className="p-3 bg-danger-50 border border-danger-200 rounded-card flex items-center justify-between text-xs text-danger-700">
                       <span>{workspacesError}</span>
@@ -1061,6 +1178,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   )}
 
+                  {/* Workspaces Table */}
                   <div className="bg-surface border border-line rounded-card overflow-hidden shadow-card">
                     <div className="overflow-x-auto w-full">
                       <table className="w-full text-left text-xs border-collapse">
@@ -1147,6 +1265,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                       </table>
                     </div>
 
+                    {/* Pagination Load More */}
                     {workspacesNextCursor && (
                       <div className="p-3 border-t border-line text-center bg-surface-subtle">
                         <button
@@ -1165,7 +1284,9 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             </section>
           )}
 
-          {/* TAB 3: USERS */}
+          {/* ================================================================ */}
+          {/* TAB 3: USERS                                                      */}
+          {/* ================================================================ */}
           {activeTab === 'Users' && (
             <section className="space-y-4">
               {!hasSupportScope ? (
@@ -1174,6 +1295,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               ) : (
                 <>
+                  {/* Search and Filters */}
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                       <h1 className="text-xl font-bold text-ink tracking-tight">Users</h1>
@@ -1183,6 +1305,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* Search box */}
                       <div className="relative min-w-[200px] flex-1 md:w-64">
                         <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
@@ -1198,14 +1321,17 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                             }
                           }}
                           placeholder="Search users by name or email..."
-                          className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle"
+                          className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle"
                         />
                       </div>
 
+                      {/* Activity Filter */}
                       <select
                         value={userActivityFilter}
-                        onChange={(e) => setUserActivityFilter(e.target.value as ActivityFilter)}
-                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink"
+                        onChange={(e) => {
+                          setUserActivityFilter(e.target.value as ActivityFilter);
+                        }}
+                        className="px-2.5 py-1.5 text-xs bg-surface border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink"
                       >
                         <option value="all">All activity</option>
                         <option value="active">Active</option>
@@ -1222,12 +1348,15 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Filter Chips (Billing Status) */}
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {(['all', 'active', 'past_due', 'trialing'] as BillingFilter[]).map((tab) => (
+                    {(['all', 'active', 'past_due', 'trialing', 'free', 'canceled'] as BillingFilter[]).map((tab) => (
                       <button
                         key={tab}
                         type="button"
-                        onClick={() => setUserBillingFilter(tab)}
+                        onClick={() => {
+                          setUserBillingFilter(tab);
+                        }}
                         className={`px-3 py-1 text-xs font-medium rounded-pill capitalize transition-colors ${
                           userBillingFilter === tab
                             ? 'bg-brand-600 text-white shadow-card'
@@ -1239,6 +1368,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     ))}
                   </div>
 
+                  {/* Error State */}
                   {usersError && (
                     <div className="p-3 bg-danger-50 border border-danger-200 rounded-card flex items-center justify-between text-xs text-danger-700">
                       <span>{usersError}</span>
@@ -1252,6 +1382,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   )}
 
+                  {/* Users Table */}
                   <div className="bg-surface border border-line rounded-card overflow-hidden shadow-card">
                     <div className="overflow-x-auto w-full">
                       <table className="w-full text-left text-xs border-collapse">
@@ -1366,6 +1497,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                       </table>
                     </div>
 
+                    {/* Pagination Load More */}
                     {usersNextCursor && (
                       <div className="p-3 border-t border-line text-center bg-surface-subtle">
                         <button
@@ -1384,7 +1516,24 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             </section>
           )}
 
-          {/* TAB 4: REPORTED ISSUES */}
+          {/* ================================================================ */}
+          {/* TAB 4: SUPPORT TICKETS                                           */}
+          {/* ================================================================ */}
+          {activeTab === 'Support' && (
+            <section className="space-y-4">
+              {!hasSupportScope ? (
+                <div className="p-8 bg-surface border border-line rounded-card text-center">
+                  <p className="text-sm font-medium text-ink">You don&apos;t have access to this section.</p>
+                </div>
+              ) : (
+                <AdminSupportView adminMe={me} onPotentialRevoke={handlePotentialRevoke} />
+              )}
+            </section>
+          )}
+
+          {/* ================================================================ */}
+          {/* TAB 5: REPORTS (moderation)                                      */}
+          {/* ================================================================ */}
           {activeTab === 'Reports' && (
             <section className="space-y-4">
               {!hasModerationScope ? (
@@ -1392,14 +1541,16 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                   <p className="text-sm font-medium text-ink">You don&apos;t have access to this section.</p>
                 </div>
               ) : (
-                <AdminReportsView adminMe={me} />
+                <AdminReportsView adminMe={me} onPotentialRevoke={handlePotentialRevoke} />
               )}
             </section>
           )}
         </main>
       </div>
 
-      {/* MODAL 1: WORKSPACE DETAIL */}
+      {/* ==================================================================== */}
+      {/* MODAL 1: WORKSPACE DETAIL                                            */}
+      {/* ==================================================================== */}
       {selectedWorkspaceId && (
         <div
           role="dialog"
@@ -1415,6 +1566,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             className="w-full max-w-2xl bg-surface border border-line rounded-modal shadow-raised overflow-hidden max-h-[90vh] flex flex-col font-body"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header */}
             <div className="px-6 py-4 border-b border-line bg-surface-subtle flex items-center justify-between">
               <div>
                 <h2 id="workspace-detail-title" className="text-base font-bold text-ink">
@@ -1435,6 +1587,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
               </button>
             </div>
 
+            {/* Body */}
             <div className="p-6 overflow-y-auto space-y-6">
               {workspaceDetailLoading ? (
                 <div className="py-12 flex flex-col items-center justify-center text-ink-subtle gap-2">
@@ -1447,13 +1600,12 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               ) : workspaceDetail ? (
                 <>
+                  {/* Meta stats */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 bg-surface-subtle rounded-card border border-line text-xs">
                     <div>
                       <span className="text-ink-subtle block">Owner</span>
                       <span className="font-semibold text-ink truncate block">
-                        {workspaceDetail.owner_name && workspaceDetail.owner_email
-                          ? `${workspaceDetail.owner_name} (${workspaceDetail.owner_email})`
-                          : workspaceDetail.owner_name || workspaceDetail.owner_email || '-'}
+                        {workspaceDetail.owner_email || '-'}
                       </span>
                     </div>
                     <div>
@@ -1479,6 +1631,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Subscription section */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Subscription</h3>
                     {workspaceDetail.subscription ? (
@@ -1517,6 +1670,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     )}
                   </div>
 
+                  {/* Members section */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">
                       Members ({workspaceDetail.members.length})
@@ -1553,6 +1707,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Connected Integrations section */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">
                       Connected Integrations
@@ -1576,6 +1731,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Explicit Usage Meters */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Usage Meters</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -1615,7 +1771,9 @@ export default function AdminPortalPage(): React.JSX.Element | null {
         </div>
       )}
 
-      {/* MODAL 2: USER PROFILE & ACTIONS */}
+      {/* ==================================================================== */}
+      {/* MODAL 2: USER PROFILE & ACTIONS                                      */}
+      {/* ==================================================================== */}
       {selectedUserId && (
         <div
           role="dialog"
@@ -1631,6 +1789,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
             className="w-full max-w-2xl bg-surface border border-line rounded-modal shadow-raised overflow-hidden max-h-[90vh] flex flex-col font-body"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Header */}
             <div className="px-6 py-4 border-b border-line bg-surface-subtle flex items-center justify-between">
               <div>
                 <h2 id="user-profile-title" className="text-base font-bold text-ink">
@@ -1651,6 +1810,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
               </button>
             </div>
 
+            {/* Body */}
             <div className="p-6 overflow-y-auto space-y-6">
               {userDetailLoading ? (
                 <div className="py-12 flex flex-col items-center justify-center text-ink-subtle gap-2">
@@ -1663,6 +1823,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               ) : userDetail ? (
                 <>
+                  {/* Account overview card */}
                   <div className="p-4 bg-surface-subtle rounded-card border border-line space-y-3">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                       <div>
@@ -1706,9 +1867,11 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Staff Actions Bar */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Actions</h3>
                     <div className="p-4 bg-surface border border-line rounded-card flex flex-wrap gap-2.5">
+                      {/* Suspend */}
                       <button
                         type="button"
                         disabled={!userDetail.can.suspend}
@@ -1718,6 +1881,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         Suspend user
                       </button>
 
+                      {/* Unsuspend */}
                       <button
                         type="button"
                         disabled={!userDetail.can.unsuspend}
@@ -1727,6 +1891,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         Unsuspend
                       </button>
 
+                      {/* Password reset */}
                       {(() => {
                         const cd = cooldowns[`reset_${userDetail.id}`];
                         const isDisabled = !userDetail.can.reset_password || (cd != null && cd > 0);
@@ -1742,6 +1907,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         );
                       })()}
 
+                      {/* Resend verification */}
                       {(() => {
                         const cd = cooldowns[`verify_${userDetail.id}`];
                         const isDisabled = !userDetail.can.resend_verification || (cd != null && cd > 0);
@@ -1759,6 +1925,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Workspaces Section */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">
                       Workspaces ({userDetail.workspaces.length})
@@ -1768,7 +1935,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                         userDetail.workspaces.map((w) => (
                           <div key={w.workspace_id} className="p-3 flex items-center justify-between">
                             <div>
-                              <div className="font-semibold text-ink">{w.workspace_name}</div>
+                              <div className="font-semibold text-ink">{w.name}</div>
                               <div className="text-[11px] text-ink-subtle">Role: {formatRole(w.role)}</div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1791,6 +1958,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                     </div>
                   </div>
 
+                  {/* Recent Sessions */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">Recent Sessions</h3>
                     <div className="border border-line rounded-card divide-y divide-line text-xs">

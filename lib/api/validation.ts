@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { parseIdeaClarity, type IdeaClaritySummary } from './idea-brief';
 
 // Validation Hub (Module 09). apiClient auto-injects Bearer + X-Workspace-Id, so
 // these member routes need no extra headers. Grows slice by slice.
@@ -191,6 +192,8 @@ export interface ValidationOverview {
   responses_collected: number;
   /** null when nothing is untested: hide the nudge. */
   riskiest_untested: RiskiestAssumption | null;
+  /** Idea Brief clarity (guide idea-brief §2.4); null when absent. Drives the L6 banner. */
+  idea_clarity: IdeaClaritySummary | null;
 }
 
 export async function getValidationOverview(): Promise<ValidationOverview> {
@@ -206,6 +209,7 @@ export async function getValidationOverview(): Promise<ValidationOverview> {
     live_experiments: d?.live_experiments ?? 0,
     responses_collected: d?.responses_collected ?? 0,
     riskiest_untested: d?.riskiest_untested ?? null,
+    idea_clarity: parseIdeaClarity(d?.idea_clarity),
   };
 }
 

@@ -34,6 +34,8 @@ function StaffActionDialogModal({
   const [isTooManyAttempts, setIsTooManyAttempts] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // State updates lag behind a fast Enter + click; the ref blocks the second send.
+  const submittingRef = useRef(false);
   const reasonInputRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -61,7 +63,8 @@ function StaffActionDialogModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || submittingRef.current) return;
+    submittingRef.current = true;
 
     setError(null);
     setIsSubmitting(true);
@@ -82,8 +85,8 @@ function StaffActionDialogModal({
         const code = data?.error?.code;
 
         if (err.status === 403) {
-          if (code === 'STEP_UP_INVALID' || !code) {
-            setError('That code was already used or isn\'t right. Wait for the next code and try again.');
+          if (code === 'STEP_UP_INVALID') {
+            setError("That code was already used or isn't right. Wait for the next code and try again.");
           } else {
             setError(formatApiErrorMessage(err, 'Permission denied.'));
           }
@@ -93,7 +96,7 @@ function StaffActionDialogModal({
         if (err.status === 429) {
           if (code === 'TOO_MANY_ATTEMPTS') {
             setIsTooManyAttempts(true);
-            setError(formatApiErrorMessage(err, 'Too many attempts. Please try again later.'));
+            setError(formatApiErrorMessage(err, 'Too many attempts. Try again in 15 minutes.'));
             return;
           }
         }
@@ -103,6 +106,7 @@ function StaffActionDialogModal({
         setError(formatApiErrorMessage(err, 'An unexpected error occurred. Please try again.'));
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -188,7 +192,7 @@ function StaffActionDialogModal({
               onChange={(e) => setReason(e.target.value)}
               disabled={isSubmitting || isTooManyAttempts}
               placeholder="Explain why this action is being taken (10-500 characters)..."
-              className="w-full px-3.5 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle resize-none disabled:opacity-60"
+              className="w-full px-3.5 py-2 text-sm bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle resize-none disabled:opacity-60"
             />
           </div>
 
@@ -214,7 +218,7 @@ function StaffActionDialogModal({
               disabled={isSubmitting || isTooManyAttempts}
               placeholder="000000"
               autoComplete="one-time-code"
-              className="w-full px-3.5 py-2 text-center text-lg tracking-[0.3em] tabular-nums font-bold font-body bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-500 text-ink placeholder:text-ink-subtle disabled:opacity-60"
+              className="w-full px-3.5 py-2 text-center text-lg tracking-[0.3em] tabular-nums font-bold font-body bg-surface-subtle border border-line rounded-input focus:outline-none focus:ring-1 focus:ring-brand-strong text-ink placeholder:text-ink-subtle disabled:opacity-60"
             />
           </div>
 
@@ -234,7 +238,7 @@ function StaffActionDialogModal({
               className={`px-4 py-2 text-sm font-medium rounded-input text-white transition-all shadow-card flex items-center justify-center gap-2 ${
                 actionButtonVariant === 'danger'
                   ? 'bg-danger hover:bg-danger-700 disabled:bg-danger/40'
-                  : 'bg-brand-600 hover:bg-brand-700 disabled:bg-brand-600/40'
+                  : 'bg-brand-600 hover:bg-brand-hover disabled:bg-brand-600/40'
               } disabled:cursor-not-allowed`}
             >
               {isSubmitting ? (
