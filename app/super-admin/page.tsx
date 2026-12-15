@@ -10,6 +10,7 @@ import {
   Users,
   Shield,
   FileText,
+  AlertTriangle,
   Lock,
   Menu,
   X,
@@ -20,6 +21,7 @@ import { SuperAdminFlagsView } from '@/components/super-admin/super-admin-flags-
 import { SuperAdminBillingView } from '@/components/super-admin/super-admin-billing-view';
 import { SuperAdminStaffView } from '@/components/super-admin/super-admin-staff-view';
 import { SuperAdminAuditView } from '@/components/super-admin/super-admin-audit-view';
+import { SuperAdminDangerView } from '@/components/super-admin/super-admin-danger-view';
 import { SuperAdminSecurityView } from '@/components/super-admin/super-admin-security-view';
 
 type SuperAdminTab =
@@ -28,7 +30,8 @@ type SuperAdminTab =
   | 'Billing overrides'
   | 'Staff access'
   | 'Audit log'
-  | 'Security';
+  | 'Security'
+  | 'Danger zone';
 
 export default function SuperAdminPortal(): React.JSX.Element | null {
   const router = useRouter();
@@ -114,6 +117,7 @@ export default function SuperAdminPortal(): React.JSX.Element | null {
     { tab: 'Staff access', label: 'Staff access', icon: Users },
     { tab: 'Audit log', label: 'Audit log', icon: FileText },
     { tab: 'Security', label: 'Security', icon: Shield },
+    { tab: 'Danger zone', label: 'Danger zone', icon: AlertTriangle },
   ];
 
   return (
@@ -223,6 +227,7 @@ export default function SuperAdminPortal(): React.JSX.Element | null {
           {activeTab === 'Staff access' && <SuperAdminStaffView currentStaff={currentStaff} onAccessLost={onAccessLost} />}
           {activeTab === 'Audit log' && <SuperAdminAuditView onAccessLost={onAccessLost} />}
           {activeTab === 'Security' && <SuperAdminSecurityView />}
+          {activeTab === 'Danger zone' && <SuperAdminDangerView currentStaff={currentStaff} onAccessLost={onAccessLost} />}
         </main>
       </div>
     </div>
