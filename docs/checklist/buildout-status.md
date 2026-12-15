@@ -26,7 +26,7 @@ separate stream.
 - [x] **Idea Clarity**: API A/B/C + FE 1/2 merged and live; real-model check passed 2026-12-08; push preview warns on Rough areas (#286)
 - [x] Env files re-encrypted (API #267); prod env vars set and checked by name
 - [ ] **Legal slice 2 FE** (Advisor Requests screens): API merged (#270), FE guide `cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md`; no FE yet
-- [ ] **Super Admin danger zone FE** (maintenance mode, global sign-out, second approver): API #209 merged, brief `docs/fe-handoff/super-admin-danger-zone.md`; not built
+- [x] **Super Admin danger zone FE** (maintenance mode, global sign-out, second approver) plus app-wide maintenance banner: PR `feature/super-admin-danger-zone-fe` (2026-12-15), walk `docs/checklist/super-admin-danger-zone-fe-walk.md`
 - [ ] **Production API launch** (API `main` still the 2026-09-21 release; walk-through `docs/deployment/PROD_API_LAUNCH.md` with Adebayo)
 - [ ] **Worker-job audit**: other scheduled jobs whose service code commits internally may have the #269 SAVEPOINT bug
 - [ ] **Real-model re-runs**: AI Co-Founder, Investor Readiness (walked on the stub model only)
