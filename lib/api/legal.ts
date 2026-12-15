@@ -221,17 +221,17 @@ export async function uploadComplianceProof(id: string, file: File): Promise<Com
 }
 
 /**
- * Downloads the proof with the bearer token (a plain link cannot send it) and hands the
- * browser a blob download named by Content-Disposition. Throws ApiError on a non-2xx
- * answer: 404 when there is no proof (or the file is gone). Returns the file name used.
+ * Fetches `path` (under the API base) with the bearer token, which a plain link cannot send,
+ * and hands the browser a blob download named by Content-Disposition. Throws ApiError on a
+ * non-2xx answer. Returns the file name used.
  */
-export async function downloadComplianceProof(id: string): Promise<string> {
+async function downloadAuthed(path: string, fallbackName: string): Promise<string> {
   const token = await accessTokenForRequest();
   const workspaceId = typeof window !== 'undefined' ? localStorage.getItem('cf_workspace_id') : null;
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (workspaceId) headers['X-Workspace-Id'] = workspaceId;
-  const res = await fetch(`${API_BASE}/legal/compliance-items/${id}/proof`, { headers });
+  const res = await fetch(`${API_BASE}${path}`, { headers });
   if (!res.ok) {
     let data: unknown = null;
     try {
@@ -242,7 +242,7 @@ export async function downloadComplianceProof(id: string): Promise<string> {
     throw new ApiError(res.status, res.statusText, data);
   }
   const cd = res.headers.get('Content-Disposition') ?? '';
-  const name = /filename="?([^";]+)"?/i.exec(cd)?.[1] ?? 'proof-of-filing';
+  const name = /filename="?([^";]+)"?/i.exec(cd)?.[1] ?? fallbackName;
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -253,4 +253,154 @@ export async function downloadComplianceProof(id: string): Promise<string> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   return name;
+}
+
+/** 404 when there is no proof (or the file is gone). */
+export function downloadComplianceProof(id: string): Promise<string> {
+  return downloadAuthed(`/legal/compliance-items/${id}/proof`, 'proof-of-filing');
+}
+
+// ---------------------------------------------------------------- advisor requests (slice 2)
+// Shapes copied from cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md. One
+// route, two shapes: founder and team member get the full one (user ids, comment_count), the
+// named legal advisor gets a narrow one with no user id anywhere. Statuses are lowercase.
+
+export type AdvisorRequestStatus = 'requested' | 'in_review' | 'returned' | 'cancelled';
+
+export interface RequestAttachment {
+  kind: 'document' | 'file';
+  id: string;
+  title: string;
+}
+
+export interface ReturnedFile {
+  id: string;
+  filename: string;
+}
+
+/** Founder and team member shape. `note` and `returned_*` are absent from the list rows. */
+export interface WriterAdvisorRequest {
+  id: string;
+  subject: string;
+  note?: string | null;
+  status: AdvisorRequestStatus;
+  comment_count: number;
+  attachment: RequestAttachment;
+  advisor: { id: string; name: string };
+  returned_file?: ReturnedFile | null;
+  returned_at?: string | null;
+  cancelled_at?: string | null;
+  created_by: { id: string; name: string };
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** Legal advisor shape: only their own requests, `requested_by` is a name only. */
+export interface AdvisorSideRequest {
+  id: string;
+  subject: string;
+  note: string | null;
+  status: AdvisorRequestStatus;
+  attachment: RequestAttachment;
+  returned_file: ReturnedFile | null;
+  returned_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+  requested_by: { name: string };
+}
+
+export type AdvisorRequest = WriterAdvisorRequest | AdvisorSideRequest;
+
+export function isWriterRequest(r: AdvisorRequest): r is WriterAdvisorRequest {
+  return 'advisor' in r;
+}
+
+export interface AdvisorRequestInput {
+  subject: string;
+  advisor_user_id: string;
+  note?: string;
+  document_id?: string;
+  file_id?: string;
+}
+
+export async function listAdvisorRequests(status?: AdvisorRequestStatus | ''): Promise<AdvisorRequest[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return unwrap(await apiClient<Envelope<{ advisor_requests: AdvisorRequest[] }>>(`/legal/advisor-requests${qs}`)).advisor_requests;
+}
+
+export async function getAdvisorRequest(id: string): Promise<AdvisorRequest> {
+  return unwrap(await apiClient<Envelope<AdvisorRequest>>(`/legal/advisor-requests/${encodeURIComponent(id)}`));
+}
+
+export async function createAdvisorRequest(input: AdvisorRequestInput): Promise<WriterAdvisorRequest> {
+  return unwrap(await apiClient<Envelope<WriterAdvisorRequest>>('/legal/advisor-requests', { method: 'POST', body: json(input) }));
+}
+
+export async function cancelAdvisorRequest(id: string): Promise<WriterAdvisorRequest> {
+  return unwrap(
+    await apiClient<Envelope<WriterAdvisorRequest>>(`/legal/advisor-requests/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+  );
+}
+
+export interface RequestComment {
+  id: string;
+  body: string;
+  /** The advisor's shape carries a name only; the founder's also carries the user id. */
+  author: { id?: string; name: string };
+  removed_by_moderation: boolean;
+  created_at: string;
+  edited_at: string | null;
+  resolved_at: string | null;
+  is_mine: boolean;
+}
+
+export const REQUEST_COMMENT_MAX = 5000;
+
+export async function listRequestComments(id: string): Promise<RequestComment[]> {
+  return unwrap(
+    await apiClient<Envelope<{ comments: RequestComment[] }>>(`/legal/advisor-requests/${encodeURIComponent(id)}/comments`),
+  ).comments;
+}
+
+/** The advisor's first comment moves the request to in_review server-side: refetch the request after. */
+export async function addRequestComment(id: string, body: string): Promise<RequestComment> {
+  return unwrap(
+    await apiClient<Envelope<RequestComment>>(`/legal/advisor-requests/${encodeURIComponent(id)}/comments`, {
+      method: 'POST',
+      body: json({ body }),
+    }),
+  );
+}
+
+export const REVIEWED_DRAFT_MAX_BYTES = 15 * 1024 * 1024;
+export const REVIEWED_DRAFT_ACCEPT = '.pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.txt,.csv,.md';
+const REVIEWED_DRAFT_EXT = REVIEWED_DRAFT_ACCEPT.split(',');
+
+/** Same allowlist and 15 MB cap as Documents. The server decides by the file's own bytes; this only saves a round trip. */
+export function reviewedDraftProblem(file: File): string | null {
+  if (file.size === 0) return 'That file is empty.';
+  if (file.size > REVIEWED_DRAFT_MAX_BYTES) return 'The reviewed draft exceeds the 15 MB limit.';
+  const name = file.name.toLowerCase();
+  if (!REVIEWED_DRAFT_EXT.some((ext) => name.endsWith(ext))) {
+    return 'Use a PDF, Word, Excel, PowerPoint, PNG, JPEG, text, CSV or Markdown file.';
+  }
+  return null;
+}
+
+/** The named advisor only (a founder gets 403). Returns the request, now `returned`. */
+export async function uploadReviewedDraft(id: string, file: File): Promise<AdvisorSideRequest> {
+  const form = new FormData();
+  form.append('file', file);
+  return unwrap(
+    await apiClient<Envelope<AdvisorSideRequest>>(`/legal/advisor-requests/${encodeURIComponent(id)}/reviewed-draft`, {
+      method: 'POST',
+      body: form,
+    }),
+  );
+}
+
+/** Downloads the attached document (a rich document comes back as a PDF). 404 means "not available". */
+export function downloadRequestDocument(id: string): Promise<string> {
+  return downloadAuthed(`/legal/advisor-requests/${encodeURIComponent(id)}/document`, 'document');
 }
