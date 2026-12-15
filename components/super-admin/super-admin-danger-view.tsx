@@ -82,6 +82,7 @@ export function SuperAdminDangerView({
     filterRef.current = filter;
   }, [filter]);
   const listSeq = useRef(0);
+  const overviewSeq = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const me = currentStaff?.user_id ?? null;
@@ -110,10 +111,13 @@ export function SuperAdminDangerView({
   );
 
   const loadOverview = useCallback(async () => {
+    const seq = ++overviewSeq.current;
     setOverviewError(null);
     try {
-      setOverview(await getDangerZone());
+      const data = await getDangerZone();
+      if (seq === overviewSeq.current) setOverview(data);
     } catch (err) {
+      if (seq !== overviewSeq.current) return;
       handleLoadError(err, setOverviewError, 'Failed to load the danger zone.');
     }
   }, [handleLoadError]);
@@ -162,6 +166,7 @@ export function SuperAdminDangerView({
       setRequests((prev) => [...prev, ...page.requests]);
       setNextCursor(page.next_cursor);
     } catch (err) {
+      if (seq !== listSeq.current) return;
       handleLoadError(err, setListError, 'Failed to load more requests.');
     } finally {
       setLoadingMore(false);
@@ -323,7 +328,7 @@ export function SuperAdminDangerView({
     );
   } else if (dialog?.kind === 'decide') {
     const { verb, req } = dialog;
-    const label = verb === 'approve' ? 'Approve' : verb === 'reject' ? 'Reject' : 'Cancel request';
+    const label = verb === 'approve' ? 'Approve' : verb === 'reject' ? 'Reject' : 'Withdraw request';
     const copy =
       verb === 'approve'
         ? req.action === 'global_signout'

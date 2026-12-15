@@ -3,7 +3,7 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { getPlatformStatus } from '@/lib/api/admin-danger';
-import { getMaintenance, msUntilNextCheck, setMaintenance, subscribeMaintenance } from '@/lib/maintenance';
+import { getMaintenance, lastBlockedTime, msUntilNextCheck, retryAfterActive, setMaintenance, subscribeMaintenance } from '@/lib/maintenance';
 
 const POLL_MS = 60_000;
 const OFF = { enabled: false, message: null } as const;
@@ -23,11 +23,16 @@ export function MaintenanceBanner(): React.JSX.Element | null {
 
     const check = async () => {
       ctrl?.abort();
-      ctrl = new AbortController();
-      const m = await getPlatformStatus(ctrl.signal);
-      if (stopped || ctrl.signal.aborted) return;
+      const mine = new AbortController();
+      ctrl = mine;
+      const startedAt = Date.now();
+      const m = await getPlatformStatus(mine.signal);
+      if (stopped || mine.signal.aborted) return;
       // A failed status check says nothing: keep whatever is showing.
-      if (m) setMaintenance({ enabled: m.enabled, message: m.message });
+      if (!m) return;
+      // A save was refused while this check was in flight: the check may predate maintenance, so it cannot switch the banner off.
+      if (!m.enabled && lastBlockedTime() >= startedAt) return;
+      setMaintenance({ enabled: m.enabled, message: m.message });
     };
     const schedule = () => {
       if (stopped) return;
@@ -40,7 +45,7 @@ export function MaintenanceBanner(): React.JSX.Element | null {
       );
     };
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void check();
+      if (document.visibilityState === 'visible' && !retryAfterActive()) void check();
     };
 
     void check();
@@ -64,7 +69,7 @@ export function MaintenanceBanner(): React.JSX.Element | null {
     >
       <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
       <span className="min-w-0 break-words">
-        {state.message || 'Cofoundaz is being upgraded. Your work is safe.'} You can still read everything. Saving is paused.
+        {state.message || 'Cofoundaz is being upgraded. Your work is safe.'}
       </span>
     </div>
   );

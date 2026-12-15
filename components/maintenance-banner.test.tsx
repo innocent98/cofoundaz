@@ -56,4 +56,20 @@ describe('MaintenanceBanner', () => {
     expect(getMaintenance().enabled).toBe(true);
     expect(screen.getByTestId('maintenance-banner')).toBeInTheDocument();
   });
+
+  it('a status check that started before a blocked save cannot hide the banner', async () => {
+    let release: (r: Response) => void = () => {};
+    fetchMock.mockImplementation(() => new Promise<Response>((res) => (release = res)));
+    render(<MaintenanceBanner />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5);
+    });
+    act(() => reportMaintenanceBlocked('Back soon'));
+    await act(async () => {
+      release(json(statusOff));
+      await vi.advanceTimersByTimeAsync(5);
+    });
+    expect(screen.getByTestId('maintenance-banner')).toBeInTheDocument();
+  });
 });

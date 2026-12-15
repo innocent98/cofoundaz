@@ -28,7 +28,14 @@ export function subscribeMaintenance(listener: () => void): () => void {
 }
 
 /** A 503 `MAINTENANCE_MODE` came back from a write: show the banner now with the API's message. */
+let lastBlockedAt = 0;
+/** When the last blocked save was reported (ms). A status poll started before this must not switch the banner off. */
+export function lastBlockedTime(): number {
+  return lastBlockedAt;
+}
+
 export function reportMaintenanceBlocked(message: string | null): void {
+  lastBlockedAt = Date.now();
   setMaintenance({ enabled: true, message });
 }
 
@@ -37,11 +44,15 @@ let notBefore = 0;
 export function noteRetryAfter(seconds: number): void {
   if (Number.isFinite(seconds) && seconds > 0) notBefore = Date.now() + seconds * 1000;
 }
+export function retryAfterActive(): boolean {
+  return Date.now() < notBefore;
+}
 export function msUntilNextCheck(): number {
   return Math.max(0, notBefore - Date.now());
 }
 export function resetMaintenanceForTests(): void {
   snapshot = OFF;
   notBefore = 0;
+  lastBlockedAt = 0;
   listeners.clear();
 }

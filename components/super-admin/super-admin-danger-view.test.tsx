@@ -152,7 +152,7 @@ describe('SuperAdminDangerView', () => {
     mount(A);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     fill();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel request' }).at(-1)!);
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw request' }));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(PENDING[0].id, { reason: 'Because the incident needs it', totp_code: '123456' }));
     expect(await screen.findByText('Request cancelled.')).toBeInTheDocument();
   });
