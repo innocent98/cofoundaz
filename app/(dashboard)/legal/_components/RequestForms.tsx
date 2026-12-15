@@ -72,8 +72,11 @@ export function NewRequestDrawer({
     return map;
   }, [options]);
 
+  const clearError = (key: string) => setFieldErrors((e) => (e[key] ? { ...e, [key]: "" } : e));
+
   const pickTarget = (value: string) => {
     setTarget(value);
+    clearError("target");
     // Offer a subject from the document until the user writes their own.
     if (!subjectTouched) setSubject(value ? `Review of ${titleOf.get(value) ?? ""}`.trim().slice(0, SUBJECT_MAX) : "");
   };
@@ -174,7 +177,10 @@ export function NewRequestDrawer({
             </select>
           </Field>
           <Field label="Legal advisor" htmlFor="request-advisor" error={fieldErrors.advisor_user_id}>
-            <select id="request-advisor" value={advisorId} onChange={(e) => setAdvisorId(e.target.value)} className={inputCls} disabled={noAdvisors}>
+            <select id="request-advisor" value={advisorId} onChange={(e) => {
+                setAdvisorId(e.target.value);
+                clearError("advisor_user_id");
+              }} className={inputCls} disabled={noAdvisors}>
               <option value="">Choose an advisor</option>
               {options.advisors.map((a) => (
                 <option key={a.user_id} value={a.user_id}>
@@ -191,6 +197,7 @@ export function NewRequestDrawer({
               onChange={(e) => {
                 setSubject(e.target.value);
                 setSubjectTouched(true);
+                clearError("subject");
               }}
               placeholder="e.g. Please check clause 7 before we sign"
               className={inputCls}

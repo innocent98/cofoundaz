@@ -158,6 +158,13 @@ describe('ReviewedDraftDialog', () => {
     expect(api.uploadReviewedDraft).not.toHaveBeenCalled();
   });
 
+  it('asks for a file before uploading anything', () => {
+    render(<ReviewedDraftDialog request={request} onClose={vi.fn()} onReturned={vi.fn()} onGone={vi.fn()} onRefresh={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Return draft' }));
+    expect(screen.getByText('Choose a file first.')).toBeInTheDocument();
+    expect(api.uploadReviewedDraft).not.toHaveBeenCalled();
+  });
+
   it('hands a 404 to onGone', async () => {
     api.uploadReviewedDraft.mockRejectedValue(new ApiError(404, 'Not Found', { error: { code: 'NOT_FOUND', message: 'Not found.' } }));
     const onGone = vi.fn().mockResolvedValue(undefined);

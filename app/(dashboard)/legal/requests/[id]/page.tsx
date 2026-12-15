@@ -122,7 +122,9 @@ export default function AdvisorRequestPage() {
                 <h1 className="text-3xl font-display font-semibold text-neutral-900 break-words">{r.subject}</h1>
                 <p className="text-sm text-neutral-600">{counterpartyLine(r)}</p>
               </div>
-              <StatusChip label={REQUEST_STATUS_LABEL[r.status]} className={REQUEST_STATUS_CLASS[r.status]} />
+              <div className="shrink-0 self-start">
+                <StatusChip label={REQUEST_STATUS_LABEL[r.status]} className={REQUEST_STATUS_CLASS[r.status]} />
+              </div>
             </div>
 
             {r.status === "returned" && r.returned_file && (
@@ -132,18 +134,12 @@ export default function AdvisorRequestPage() {
                     ? returnedCopy(r.advisor.name, r.attachment.title, r.comment_count)
                     : `You returned ${r.attachment.title}${r.returned_at ? ` on ${formatTimestamp(r.returned_at)}` : ""}.`}
                 </p>
-                <p className="text-sm text-neutral-700 break-words">
-                  Reviewed draft: {r.returned_file.filename}
-                  {writer && (
-                    <>
-                      {" "}
-                      <Link href="/documents" className="font-semibold text-brand-800 hover:underline">
-                        Open it in Documents
-                      </Link>
-                      .
-                    </>
-                  )}
-                </p>
+                <p className="text-sm text-neutral-700 break-words">Reviewed draft: {r.returned_file.filename}</p>
+                {writer && (
+                  <Link href="/documents" className="inline-flex items-center max-md:min-h-11 text-sm font-semibold text-brand-800 hover:underline">
+                    Open it in Documents
+                  </Link>
+                )}
               </div>
             )}
             {r.status === "cancelled" && (
@@ -197,6 +193,7 @@ export default function AdvisorRequestPage() {
                 title="Cancel this request?"
                 body={`${writer ? advisorDisplayName(r.advisor.name).replace("Your legal advisor", "The advisor") : "The advisor"} will lose access to ${r.attachment.title} and can't comment or return a draft. The thread stays readable. A cancelled request can't be reopened; raise a new one instead.`}
                 confirmLabel="Cancel request"
+                cancelLabel="Keep request"
                 danger
                 busy={cancelBusy}
                 onConfirm={() => void cancel()}
