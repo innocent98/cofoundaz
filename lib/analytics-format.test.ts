@@ -81,8 +81,8 @@ describe('metricState', () => {
 
 describe('labels', () => {
   it('formats a period', () => {
-    expect(periodLabel({ from: '2026-10-15', to: '2026-11-13' })).toBe('15 Oct – 13 Nov 2026');
-    expect(periodLabel({ from: '2025-12-15', to: '2026-01-13' })).toBe('15 Dec 2025 – 13 Jan 2026');
+    expect(periodLabel({ from: '2026-10-15', to: '2026-11-13' })).toBe('15 Oct to 13 Nov 2026');
+    expect(periodLabel({ from: '2025-12-15', to: '2026-01-13' })).toBe('15 Dec 2025 to 13 Jan 2026');
   });
   it('says "as of" with only the time today', () => {
     const now = new Date('2026-11-13T18:00:00Z');

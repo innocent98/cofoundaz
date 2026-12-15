@@ -6,6 +6,7 @@ import type {
   QaError,
   QaFocus,
   QaIntensity,
+  QaScorecard,
   Signal,
 } from '@/lib/api/readiness';
 
@@ -217,4 +218,10 @@ export function majorInputToMinor(text: string): number | null {
   const n = Number(t);
   if (!Number.isFinite(n) || n <= 0) return Number.NaN;
   return Math.round(n * 100);
+}
+
+/** True when the scorecard has one answer, or strongest and weakest point at the same answer. */
+export function isSingleAnswerCard(card: Pick<QaScorecard, 'answers' | 'strongest' | 'weakest'>): boolean {
+  if (card.answers.length === 1) return true;
+  return card.strongest !== null && card.weakest !== null && card.strongest.i === card.weakest.i;
 }
