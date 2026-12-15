@@ -9,6 +9,7 @@ import {
   deleteAdminCannedResponse,
   type AdminCannedResponse,
 } from '@/lib/api/admin-tickets';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { formatApiErrorMessage } from '@/lib/api/client';
 
 export interface CannedResponsesDialogProps {
@@ -65,6 +66,8 @@ export function CannedResponsesDialog({
       });
     }
   }, [isOpen, fetchResponses]);
+
+  const dialogRef = useDialogFocus(isOpen, saving ? undefined : onClose);
 
   if (!isOpen) return null;
 
@@ -148,6 +151,7 @@ export function CannedResponsesDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="canned-responses-dialog-title"
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150 font-body"
     >
       <div

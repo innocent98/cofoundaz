@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { MessageSquare, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { useWorkspace } from "@/components/workspace-context";
 import { useQaSession } from "@/hooks/useQaSession";
-import type { QaFocus, QaIntensity, QaRating, QaScorecard, QaSession, QaSessionSummary } from "@/lib/api/readiness";
-import { FOCUS_OPTIONS, INTENSITY_OPTIONS, focusLabel, intensityLabel, qaErrorCopy } from "@/lib/readiness-format";
+import type { QaAnswer, QaFocus, QaIntensity, QaRating, QaScorecard, QaSession, QaSessionSummary } from "@/lib/api/readiness";
+import { FOCUS_OPTIONS, INTENSITY_OPTIONS, focusLabel, intensityLabel, isSingleAnswerCard, qaErrorCopy } from "@/lib/readiness-format";
 import { formatDay, LoadFailed, LoadingBlock, ReadOnlyNote } from "../_components/states";
 
 const RATING_STYLE: Record<QaRating, string> = {
@@ -317,6 +317,8 @@ function Scorecard({ q, session }: { q: Q; session: QaSession }) {
     );
   }
   const purged = card.text_purged === true;
+  // One answer (or strongest = weakest): show it once instead of twice.
+  const single: (QaAnswer & { model_answer?: string | null }) | null = isSingleAnswerCard(card) ? (card.weakest ?? card.strongest) : null;
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12 max-w-4xl mx-auto pt-4">
@@ -336,7 +338,25 @@ function Scorecard({ q, session }: { q: Q; session: QaSession }) {
 
       {purged && <ReadOnlyNote>The words from this session were removed after 90 days. Only the ratings are kept.</ReadOnlyNote>}
 
-      {!purged && (
+      {!purged && single && (
+        <div className="bg-white rounded-modal border border-neutral-200 shadow-card p-6 space-y-4">
+          <h3 className="font-semibold text-sm text-neutral-900 flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-neutral-600" />
+            Your answer
+          </h3>
+          <p className="text-xs text-neutral-500">{single.question}</p>
+          <div className="bg-neutral-xf0f3f0 p-4 rounded-card text-sm text-neutral-800 italic">&quot;{single.answer}&quot;</div>
+          <p className="text-xs text-neutral-600 font-medium">{single.feedback}</p>
+          {single.model_answer && (
+            <div className="mt-4 border-t border-neutral-100 pt-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block mb-2">Model answer</span>
+              <p className="text-sm text-neutral-700">{single.model_answer}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!purged && !single && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <div className="bg-white rounded-modal border border-neutral-200 shadow-card p-6 space-y-4">
             <h3 className="font-semibold text-sm text-neutral-900 flex items-center gap-2">

@@ -100,3 +100,40 @@ describe('apiClient 401 handling', () => {
     expect(new Headers(fetchMock.mock.calls[1][1].headers).get('Authorization')).toBe('Bearer renewed')
   })
 });
+
+describe('apiClient 503 MAINTENANCE_MODE', () => {
+  const fetchMock = vi.fn();
+  beforeEach(async () => {
+    setSession({ access_token: 'tok' });
+    vi.stubGlobal('fetch', fetchMock);
+    (await import('@/lib/maintenance')).resetMaintenanceForTests();
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+    clearSession();
+  });
+
+  it('shows the banner state, rejects with the API message, and never signs out, refreshes or retries', async () => {
+    const { default: blocked } = await import('@/test/fixtures/admin/admin_danger_zone/write_blocked_503.json');
+    const { getMaintenance } = await import('@/lib/maintenance');
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(blocked), { status: 503, headers: { 'Content-Type': 'application/json', 'Retry-After': '60' } }),
+    );
+    const { formatApiErrorMessage, ApiError } = await import('./client');
+    const err = (await apiClient('/journal', { method: 'POST', body: '{}' }).catch((e) => e)) as InstanceType<typeof ApiError>;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(503);
+    expect(formatApiErrorMessage(err)).toBe(blocked.error.message);
+    expect(getMaintenance()).toEqual({ enabled: true, message: blocked.error.message });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getAccessToken()).toBe('tok');
+  });
+
+  it('a 503 that is not MAINTENANCE_MODE does not raise the banner', async () => {
+    const { getMaintenance } = await import('@/lib/maintenance');
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: { code: 'UPSTREAM', message: 'x' } }), { status: 503 }));
+    await apiClient('/journal').catch(() => undefined);
+    expect(getMaintenance().enabled).toBe(false);
+  });
+});

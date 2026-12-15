@@ -39,6 +39,7 @@ import {
   ApiError,
 } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
 import { AdminSupportView } from '@/components/admin/admin-support-view';
 import { AdminReportsView } from '@/components/admin/admin-reports-view';
@@ -252,6 +253,14 @@ export default function AdminPortalPage(): React.JSX.Element | null {
   const [userDetailError, setUserDetailError] = useState<string | null>(null);
   const userDetailAbortRef = useRef<AbortController | null>(null);
   const userDetailReqIdRef = useRef(0);
+  const workspaceDialogRef = useDialogFocus(Boolean(selectedWorkspaceId), () => {
+    setSelectedWorkspaceId(null);
+    setWorkspaceDetail(null);
+  });
+  const userDialogRef = useDialogFocus(Boolean(selectedUserId), () => {
+    setSelectedUserId(null);
+    setUserDetail(null);
+  });
 
   // Staff Action Dialog State
   const [actionDialogProps, setActionDialogProps] = useState<{
@@ -1556,6 +1565,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           role="dialog"
           aria-modal="true"
           aria-labelledby="workspace-detail-title"
+          ref={workspaceDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in"
           onClick={() => {
             setSelectedWorkspaceId(null);
@@ -1779,6 +1789,7 @@ export default function AdminPortalPage(): React.JSX.Element | null {
           role="dialog"
           aria-modal="true"
           aria-labelledby="user-profile-title"
+          ref={userDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in"
           onClick={() => {
             setSelectedUserId(null);

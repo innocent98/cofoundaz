@@ -4,10 +4,10 @@
 > *"Read `cofoundaz/docs/HANDOFF-master.md` and continue as the lead. Start with §0a. No half-built pages; ask me only for
 > genuine product calls."*
 >
-> If the lead-29 handoff PR hasn't merged yet, read this file from its branch:
-> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead29-handoff:docs/HANDOFF-master.md`
+> If the lead-30 handoff PR hasn't merged yet, read this file from its branch:
+> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead30-handoff:docs/HANDOFF-master.md`
 
-Last updated: **2026-12-07 ~21:00 WAT (lead session 29, handing over to lead 30, which lead 29 starts itself)**. Lead 29 is session `local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`. Lead 28 was session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
+Last updated: **2026-12-15 ~14:30 WAT (lead session 30, handing over to lead 31, which lead 30 starts itself)**. Lead 30 is Claude Code session `213bfa11-f0d1-46b9-acbe-23334827312f` (started by lead 29). Lead 29 is session `local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`. Lead 28 was session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
 (`docs/checklist/*-prd-gaps.md`, `*-rewalk.md`), SOPs (`docs/sop/` in both repos), FE guides
 (`cofoundaz-api/docs/fe-integration-guide-*.md`), design specs (`docs/superpowers/specs/`), the master checklists
 (`cofoundaz-api/docs/checklist/PROJECT_CHECKLIST.md`, `docs/checklist/buildout-status.md`), and memory.
@@ -18,7 +18,61 @@ Last updated: **2026-12-07 ~21:00 WAT (lead session 29, handing over to lead 30,
 
 ### 0a. Open PRs and in-flight sessions
 
-**Lead 29 handover to lead 30 (2026-12-07 ~21:00 WAT).** Lead 29 (`local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`) grew too large. It starts lead 30, then caps (it relays only).
+**Lead 30 handover to lead 31 (2026-12-15 ~14:30 WAT).** Lead 30 grew too large. It starts lead 31, then caps (relays only).
+
+**Heads (all verified 2026-12-15):**
+- API develop `f06abb8d`, single alembic head **`0113_legal_advisor_requests`** (re-chained: 0112 → 0114 → 0113). Develop CI green; staging deploy green, health 200. **Production API unchanged** (API main `892a9325`, the 2026-09-21 release at 0027).
+- FE develop `cfefbd5`; FE main `47437c6` (release #293). **main = develop in app code** (only docs PR #294 after it). www + stage both call the staging API.
+- **No open PRs in either repo. No sub-sessions running.** Only `main` + `develop` branches remain; only the main checkouts remain (no worktrees but this handoff's).
+
+**Adebayo's standing decision 2026-12-14:** we **finish outside contributors' PRs ourselves** (memory `fix-outside-prs-ourselves`): branch from their head (keeps their commits), push our own `fix/...` branch, PR to develop that supersedes theirs, close theirs with a thank-you note. Still reviewed (Opus on access/money/uploads) and walked before merge; he still says "merge #N".
+
+**Merged in lead 30 (each verified: whole CI, attribution, branch name; Opus where security-relevant):**
+
+| PR | What | Commit |
+|---|---|---|
+| API #266 | Develop red fixed: date-bomb tests (billing e2e fixed `paid_at`; marketplace weekday order) | `b5e6ec06` |
+| API #264 | Idea Brief slice C (push to canvas/Validation, stage suggestion, mission nudge; 0114). Opus: M1-M3, L4-L6 fixed | `ebb00e4f` |
+| API #267 | Re-encrypted `.env.staging.enc` / `.env.production.enc` (69 vars each; prod checked by name only, must-stay-off flags off) | `646ff06e` |
+| FE #283 | Lead-29 handoff | `54f4514` |
+| FE #284 | Idea Coach FE 2 (coach split view, onboarding offer, confirm-first pushes, stage question) | `352146b` |
+| FE #285 | Release → www (Idea Clarity live for testers) | `be4c86e` |
+| FE #286 | Push preview warns when a pushed area is still Rough (D-IDEA-5: adding stays allowed) | `654b40c` |
+| FE #287 | Admin re-walk review of Samuel #275-#277 (docs) | `e48d7e1` |
+| API #270 | **Legal slice 2 Advisor Requests** finished by us (supersedes Victoria #254/#265): 0113 re-chained after 0114; 404 not 403 on request routes; upload before lock; comment cleanup. Opus: no High/Medium | `fed0aa19` |
+| API #268 | Reinstated staff land on the console, not `/onboarding` (staff-owned unstarted draft hidden; kept, not deleted). Opus: one Medium fixed | `7659d88f` |
+| API #269 | `marketplace.timers` ran inside the worker SAVEPOINT and failed **every minute since 2026-11-12** (stalled staging holds, refunds, auto-release); now `manages_transactions=True`, tests through the runner | `f06abb8d` |
+| FE #288 / #289 / #290 | Admin Portal / Tickets / Users + Reports + founder Report action (D11), finished by us (supersede Samuel #275/#276/#277). Walks 67/67, 59/59, 35/35; captured-body fixtures | `b3d80d2`, `861b057`, `cf403a4` |
+| FE #292 | Super Admin finished by us (supersedes #278): 12 findings fixed, ~90 captured fixtures, Opus no High | `7bba6dc` |
+| FE #291, #293 | Releases → www (merge commits). CD production green; www, /admin-portal, /super-admin 200 | `01e2fa1`, `47437c6` |
+| FE #294 | Build-out checklist brought up to date (snapshot 2026-12-14) | `cfefbd5` |
+
+**Tester feedback (2026-12-02): DONE.** AI chat clarifies first (#257) and Idea Clarity (API A/B/C, FE 1/2, Rough warning) are live on www; real-model check on stage passed 2026-12-08 (`side-session-notes/local_d3b542c7…/lead30-real-model-check-2026-12-08.md`). African funders: not built, by Adebayo's choice. Tester note drafted for Adebayo 2026-12-08.
+
+**Closed as superseded (thank-you note on each):** API #254, #265 (Victoria); FE #275, #276, #277, #278 (Samuel). Their branches deleted on Adebayo's "clean all"; every deleted branch's SHA is in `side-session-notes/local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94/deleted-branches-2026-12-14.txt` for restore.
+
+**Next for lead 31 (in order):**
+1. **Legal slice 2 FE (Advisor Requests): Adebayo asked to start it 2026-12-15.** Start it in a sub-session first thing. API merged (#270); FE guide `cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md` (real captures); decisions D-LEG-9..18 (memory `legal-decisions`; gap rows in `docs/checklist/legal-prd-gaps.md`; Victoria's original brief `docs/fe-handoff/MESSAGE-to-victoria-legal-slice2.md`). Branch `feature/legal-advisor-requests-fe`; founder asks a named legal_advisor member to review a document, advisor comments + returns a reviewed draft; other roles get 404. Every-control walk (founder, legal advisor, TM, other roles, signed out; 1440 + 375), Opus review (document access), SOP, checklist. PR open, not merged.
+2. **Production API launch** with Adebayo: runbook `cofoundaz-api/docs/deployment/PROD_API_LAUNCH.md`, release report `PROD_API_RELEASE_REPORT.md`. Prod env set and verified by name. Needs his timing and his hands on the VPS.
+3. **Worker-job audit** (before prod): other scheduled jobs whose service code commits internally may have the #269 SAVEPOINT bug (registered without `manages_transactions=True`). Sales outreach had it too (fixed `72b65be9`). Test each through the runner.
+4. **Super Admin danger zone FE** (maintenance mode + app-wide banner, global sign-out, second approver): API #209 merged; brief `docs/fe-handoff/super-admin-danger-zone.md`.
+5. **Real-model re-runs**: AI Co-Founder and Investor Readiness were walked on the stub model only.
+6. Follow-ups: admin dialog focus trap (Opus L6 on #292); staff who saved onboarding step 1 while revoked still routed to onboarding (#268 edge, needs a lead call); `GET /billing/plans` answers 422 to staff (worked around in #292's FE; decide API fix); Analytics D5/D6; Idea Brief assumption de-dup (Victoria/Opus L8); CodeQL test alerts; reconcile API `PROJECT_CHECKLIST.md`; outreach DKIM + PTR; Mono production approval.
+
+**Adebayo's to-dos:** mark the GitGuardian false positives (#243, #245); delete the Vercel project; remove `TEST_DATABASE_URL` from `.env.production` (harmless: tests only). Done 2026-12-15: `git -C cofoundaz-api pull --ff-only`.
+
+**Gotchas learned in lead 30:**
+- **Stacked PRs + squash-merge:** after the parent squash-merges, the child turns CONFLICTING. Retarget the child to develop and merge develop into it (keep develop's version of the parent's files). Never `--delete-branch` a parent that is still a base.
+- **zsh modifiers:** `git show $B:path` breaks (`:a`, `:c` are zsh modifiers); always `"${B}:path"`.
+- **Auto mode:** merges need Adebayo to name the PR ("merge #N"); a blanket "merge all" doesn't cover PRs opened later. `archive_session` is rewritten by a hook: re-issue with the exact `session` label the error quotes.
+- Finished sub-sessions can keep waking on stale monitors; archive them once their PR is recorded.
+- Claude in Chrome wasn't connected; the built-in browser pane works for stage. Adebayo signs in himself.
+
+---
+
+**Lead 29 handover to lead 30 (2026-12-07 ~21:00 WAT)** — kept for history; superseded by the block above.
+
+Lead 29 (`local_d3b542c7…`) text follows. Lead 29 (`local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`) grew too large. It starts lead 30, then caps (it relays only).
 
 **Heads:**
 - API develop `1a3cd0eb`, single alembic head `0112_idea_coach_allowance`. **Develop CI has been RED since `1a3cd0eb`:** `e2e/test_billing.py::test_billing_journey:145` expects `active` and gets `canceled`. Production API is unchanged (main, 0027).

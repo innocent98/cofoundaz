@@ -110,4 +110,18 @@ describe('ChatMessage', () => {
     expect(screen.queryByRole('button', { name: 'Copy reply' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Good reply' })).toBeNull();
   });
+
+  it('gives a pending action card full-width text with the buttons on their own row', () => {
+    const proposed = { id: 'a9', kind: 'add_task' as const, label: 'Add as task: Talk to five potential riders', status: 'proposed' as const, undoable: false, href: null, result_label: null };
+    setup({ actions: [proposed] });
+    const label = screen.getByText(proposed.label);
+    expect(label.className).toContain('w-full');
+    const card = label.parentElement as HTMLElement;
+    expect(card.className).toContain('flex-col');
+    // Always stacked, at every width: the bubble can be narrow even on a wide screen (side rails).
+    expect(card.className).not.toMatch(/(?:sm|md|lg|xl):flex-row/);
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    expect(confirm.parentElement).not.toBe(card);
+    expect(confirm.parentElement).toBe(screen.getByRole('button', { name: 'Dismiss' }).parentElement);
+  });
 });

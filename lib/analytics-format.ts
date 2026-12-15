@@ -147,7 +147,7 @@ export function asOfLabel(iso: string | null | undefined, now: Date = new Date()
   return sameDay ? `as of ${time}` : `as of ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
-/** "15 Oct – 13 Nov 2026" from ISO days. */
+/** "15 Oct to 13 Nov 2026" from ISO days. */
 export function periodLabel(p: { from: string; to: string } | null | undefined): string {
   if (!p) return '';
   const f = new Date(`${p.from}T00:00:00Z`);
@@ -156,7 +156,7 @@ export function periodLabel(p: { from: string; to: string } | null | undefined):
   const sameYear = f.getUTCFullYear() === t.getUTCFullYear();
   const left = f.toLocaleDateString('en-GB', sameYear ? opts : { ...opts, year: 'numeric' });
   const right = t.toLocaleDateString('en-GB', { ...opts, year: 'numeric' });
-  return `${left} – ${right}`;
+  return `${left} to ${right}`;
 }
 
 export function dateTimeLabel(iso: string | null | undefined): string {

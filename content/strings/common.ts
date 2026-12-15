@@ -1,6 +1,6 @@
 export const common = {
   genericError:
-    'Something went wrong on our end. Your work is saved — try again in a moment.',
+    'Something went wrong on our end. Your work is saved. Try again in a moment.',
   offlineBanner: "You're offline. We'll sync your changes when you're back.",
   saved: 'Saved.',
   copied: 'Copied.',

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  advisorDisplayName,
+  counterpartyLine,
+  legalNotificationHref,
+  requestIsOpen,
+  returnedCopy,
   daysBetween,
   dueLabel,
   formatDate,
@@ -45,5 +50,46 @@ describe('legal-format', () => {
     expect(weeks.flat().filter((c) => c.inMonth)).toHaveLength(30);
     expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 });
     expect(shiftMonth(2026, 1, -1)).toEqual({ year: 2025, month: 12 });
+  });
+});
+
+describe('advisor request helpers', () => {
+  it('reads one comment as "1 comment" and a nameless advisor as "Your legal advisor" (row 46)', () => {
+    expect(returnedCopy('Ada Obi', 'NDA.pdf', 1)).toBe('Ada Obi returned NDA.pdf with 1 comment.');
+    expect(returnedCopy('Ada Obi', 'NDA.pdf', 3)).toBe('Ada Obi returned NDA.pdf with 3 comments.');
+    expect(returnedCopy('A team member', 'NDA.pdf', 0)).toBe('Your legal advisor returned NDA.pdf with 0 comments.');
+    expect(advisorDisplayName(null)).toBe('Your legal advisor');
+  });
+
+  it('names the other party from the viewer side', () => {
+    const base = { id: 'r', subject: 's', status: 'requested', attachment: { kind: 'file', id: 'f', title: 't' } } as const;
+    expect(counterpartyLine({ ...base, comment_count: 0, advisor: { id: 'u', name: 'A team member' }, created_by: { id: 'x', name: 'Ada' } })).toBe(
+      'Advisor: Legal advisor',
+    );
+    expect(
+      counterpartyLine({
+        ...base,
+        note: null,
+        returned_file: null,
+        returned_at: null,
+        cancelled_at: null,
+        created_at: '',
+        updated_at: '',
+        requested_by: { name: 'Ada Founder' },
+      }),
+    ).toBe('Requested by Ada Founder');
+  });
+
+  it('keeps comments and drafts open only before a cancel or a return', () => {
+    expect(requestIsOpen('requested')).toBe(true);
+    expect(requestIsOpen('in_review')).toBe(true);
+    expect(requestIsOpen('returned')).toBe(false);
+    expect(requestIsOpen('cancelled')).toBe(false);
+  });
+
+  it('links both advisor request notifications to the request', () => {
+    expect(legalNotificationHref('legal.advisor_request.created', { request_id: 'abc' })).toBe('/legal/requests/abc');
+    expect(legalNotificationHref('legal.advisor_request.returned', { request_id: 'a/b' })).toBe('/legal/requests/a%2Fb');
+    expect(legalNotificationHref('legal.advisor_request.returned', {})).toBe('/legal/requests');
   });
 });

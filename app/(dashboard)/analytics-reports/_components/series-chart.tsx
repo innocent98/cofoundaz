@@ -22,7 +22,7 @@ function bucketLabel(from: string, to: string): string {
   const f = new Date(`${from}T00:00:00Z`);
   const t = new Date(`${to}T00:00:00Z`);
   const o: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
-  return from === to ? f.toLocaleDateString("en-GB", o) : `${f.toLocaleDateString("en-GB", o)}–${t.toLocaleDateString("en-GB", o)}`;
+  return from === to ? f.toLocaleDateString("en-GB", o) : `${f.toLocaleDateString("en-GB", o)} to ${t.toLocaleDateString("en-GB", o)}`;
 }
 
 /** 1.4k, 12k, 1.5M: one decimal below 10 of a unit, so neighbouring ticks never collapse to the same label. */

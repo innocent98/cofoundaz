@@ -39,6 +39,7 @@ import {
 } from '@/lib/api/admin-tickets';
 import { type AdminMeResponse } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { CannedResponsesDialog } from '@/components/admin/canned-responses-dialog';
 
 export interface AdminSupportViewProps {
@@ -213,6 +214,9 @@ export function AdminSupportView({
   const [reopenReason, setReopenReason] = useState('');
   const [isReopening, setIsReopening] = useState(false);
   const [reopenError, setReopenError] = useState<string | null>(null);
+  const escalateDialogRef = useDialogFocus(isEscalateModalOpen, isEscalating ? undefined : () => setIsEscalateModalOpen(false));
+  const resolveDialogRef = useDialogFocus(isResolveModalOpen, isResolving ? undefined : () => setIsResolveModalOpen(false));
+  const reopenDialogRef = useDialogFocus(isReopenModalOpen, isReopening ? undefined : () => setIsReopenModalOpen(false));
 
   // Debounce search query
   useEffect(() => {
@@ -1227,6 +1231,7 @@ export function AdminSupportView({
         <div
           role="dialog"
           aria-modal="true"
+          ref={escalateDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
@@ -1311,6 +1316,7 @@ export function AdminSupportView({
         <div
           role="dialog"
           aria-modal="true"
+          ref={resolveDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
@@ -1388,6 +1394,7 @@ export function AdminSupportView({
         <div
           role="dialog"
           aria-modal="true"
+          ref={reopenDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
           <div
