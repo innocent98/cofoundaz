@@ -27,12 +27,12 @@ Rejected: Radix/shadcn dialog (none in the repo; the staff dialogs are hand-buil
 fixtures `test/fixtures/admin/admin_staff/staff_billing_plans.json`, `test/fixtures/analytics_exports/*` (verbatim API captures).
 
 ## Verification
-Unit tests listed in `docs/checklist/fe-followups-2026-12-15-walk.md`; typecheck and lint clean. No live browser pass (no staff TOTP, no founder with 50+ exports); see the walk doc.
+Unit tests listed in `docs/checklist/fe-followups-2026-12-15-walk.md`; typecheck and lint clean. Live walk at 1440 and 375 against the local API (54 exports for D5, a real staff session for the dialogs); see the walk doc. The walk found initial focus on the wrong control, now fixed in the hook (first form field preferred). A security review also led to a UUID check on the highlight id and `encodeURIComponent` in `getExport`.
 
 ## Operate / roll back
 FE only, no config. Revert the PR.
 
 ## Follow-ups
-- Live click-through of the staff dialogs and D5/D6 at 1440 and 375.
+- Support escalate/resolve/reopen, canned responses and the portal workspace modal were not walked live (same hook).
 - Team page still has its own local `useFocusTrap`; it could move to the shared hook.
 - Dialogs close on backdrop click in the portal modals but not elsewhere (unchanged).

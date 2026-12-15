@@ -17,7 +17,7 @@ function focusables(container: HTMLElement): HTMLElement[] {
  * carries `role="dialog"`.
  *
  * - Initial focus: if the dialog already put focus inside itself (an autofocused field) that stays;
- *   otherwise the first focusable control is focused, or the dialog itself when it has none.
+ *   otherwise the first form field, else the first focusable control, else the dialog itself.
  * - Tab and Shift+Tab wrap inside the dialog.
  * - Escape calls `onEscape` when one is given. Pass nothing (or a no-op) while a request is in
  *   flight so the dialog cannot be dismissed mid-send.
@@ -40,7 +40,9 @@ export function useDialogFocus(isOpen: boolean, onEscape?: () => void) {
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     if (!container.contains(document.activeElement)) {
-      const first = focusables(container)[0];
+      const first =
+        container.querySelector<HTMLElement>('form input:not([disabled]):not([type="hidden"]), form select:not([disabled]), form textarea:not([disabled])') ??
+        focusables(container)[0];
       if (first) {
         first.focus();
       } else {

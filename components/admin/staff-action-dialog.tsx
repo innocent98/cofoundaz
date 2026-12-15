@@ -45,11 +45,6 @@ function StaffActionDialogModal({
   const submittingRef = useRef(false);
   const reasonInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Autofocus reason input
-  useEffect(() => {
-    reasonInputRef.current?.focus();
-  }, []);
-
   // Traps Tab, closes on Esc (not mid-send), returns focus to the opener on close.
   const dialogRef = useDialogFocus(true, isSubmitting ? undefined : onClose);
 

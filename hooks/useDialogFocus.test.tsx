@@ -44,6 +44,22 @@ describe('useDialogFocus', () => {
     expect(document.activeElement).toBe(last);
   });
 
+  it('prefers the first form field over a leading Close button', () => {
+    function WithForm() {
+      const ref = useDialogFocus(true);
+      return (
+        <div ref={ref}>
+          <button aria-label="Close dialog">x</button>
+          <form>
+            <textarea aria-label="Reason" />
+          </form>
+        </div>
+      );
+    }
+    render(<WithForm />);
+    expect(document.activeElement).toBe(screen.getByLabelText('Reason'));
+  });
+
   it('keeps focus that the dialog already placed inside itself', () => {
     function Pre() {
       const ref = useDialogFocus(true);

@@ -255,6 +255,15 @@ describe('StaffActionDialog', () => {
 });
 
 describe('StaffActionDialog focus handling', () => {
+  it('puts initial focus on the first extra field, before the reason', () => {
+    render(
+      <StaffActionDialog isOpen title="Grant credit" onClose={vi.fn()} onConfirm={vi.fn()}>
+        <input aria-label="Amount" />
+      </StaffActionDialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText('Amount'));
+  });
+
   it('starts on the reason field, traps Tab inside, and closes on Escape', () => {
     const onClose = vi.fn();
     render(

@@ -30,7 +30,7 @@ separate stream.
 - [ ] **Production API launch** (API `main` still the 2026-09-21 release; walk-through `docs/deployment/PROD_API_LAUNCH.md` with Adebayo)
 - [ ] **Worker-job audit**: other scheduled jobs whose service code commits internally may have the #269 SAVEPOINT bug
 - [ ] **Real-model re-runs**: AI Co-Founder, Investor Readiness (walked on the stub model only)
-- [x] 2026-12-15 FE follow-ups batch (`fix/fe-followups-2026-12-15`, `docs/sop/2026-12-15-fe-followups.md`): admin dialog focus trap (L6), Analytics D5/D6, billing plans workaround removed. Live click-through still open (`fe-followups-2026-12-15-walk.md`)
+- [x] 2026-12-15 FE follow-ups batch (`fix/fe-followups-2026-12-15`, `docs/sop/2026-12-15-fe-followups.md`): admin dialog focus trap (L6), Analytics D5/D6, billing plans workaround removed. Live-walked at 1440 and 375 (`fe-followups-2026-12-15-walk.md`)
 - [ ] Follow-ups: staff who saved onboarding step 1 while revoked still routed to onboarding (#268 edge); Idea Brief assumption de-dup; CodeQL test alerts; reconcile the API `PROJECT_CHECKLIST.md`; outreach DKIM + PTR; Mono production approval
 - [ ] Adebayo: mark GitGuardian false positives (#243, #245); delete the Vercel project; remove `TEST_DATABASE_URL` from `.env.production`
 
