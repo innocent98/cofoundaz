@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
   getSuperAdminAudit,
   exportSuperAdminAuditCsv,
@@ -94,6 +95,7 @@ export function SuperAdminAuditView({
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportReason, setExportReason] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  const exportDialogRef = useDialogFocus(isExportModalOpen, isExporting ? undefined : () => setIsExportModalOpen(false));
   const [exportError, setExportError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -540,9 +542,7 @@ export function SuperAdminAuditView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="audit-export-dialog-title"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && !isExporting) setIsExportModalOpen(false);
-          }}
+          ref={exportDialogRef}
         >
           <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line rounded-modal shadow-raised">
             {/* Header */}

@@ -23,6 +23,7 @@ import { useExportWatch } from "@/hooks/useExportWatch";
 import { useToast } from "../ToastContext";
 import { useAnalyticsAccess } from "../_components/access";
 import { RangePicker } from "../_components/metric";
+import { LinkedExport } from "../_components/linked-export";
 import {
   EmptyBlock,
   ForbiddenBlock,
@@ -133,16 +134,38 @@ function ExportsInner() {
         <ResourceGate resource={res} skeleton={<SkeletonRows rows={4} label="Loading exports" />}>
           {(data) => {
             const rows = [...data.exports, ...extra].map((r) => live[r.id] ?? r);
+            const linkedOnPage = !highlight || rows.some((r) => r.id === highlight);
             const hasMore = rows.length < data.total;
+            const linked = (
+              <LinkedExport id={highlight} onPage={linkedOnPage}>
+                {(r) => (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-neutral-900 break-words">{r.name}</p>
+                      <StatusCell row={r} stale={stale.has(r.id)} />
+                    </div>
+                    <p className="text-xs text-neutral-500">
+                      {r.format.toUpperCase()} · {r.period ? periodLabel(r.period) : ""} · {dateTimeLabel(r.created_at)} · {r.created_by?.name || "Someone"}
+                    </p>
+                    <p className="text-xs text-neutral-600">{exportStatusView(r).detail}</p>
+                    <RowActions row={r} onStarted={started} onRefresh={refresh} canRegenerate={access.canStartRun} />
+                  </>
+                )}
+              </LinkedExport>
+            );
             if (rows.length === 0) {
               return (
+                <>
+                {linked}
                 <div className={cardCls}>
                   <EmptyBlock title="No exports yet" body="Export a report as PDF or XLSX from Reports, or make data tables above." />
                 </div>
+                </>
               );
             }
             return (
               <>
+                {linked}
                 <ul className="md:hidden space-y-3" aria-label="Exports">
                   {rows.map((r) => (
                     <li key={r.id} id={`exp-m-${r.id}`} className={`${cardCls} p-4 space-y-2 ${highlight === r.id ? "ring-2 ring-accent-600" : ""}`}>

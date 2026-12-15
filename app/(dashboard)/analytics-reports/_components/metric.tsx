@@ -154,7 +154,7 @@ export function RangePicker({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label={label} className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+      <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
         {RANGE_OPTIONS.map((o) => {
           const active = value.range === o.key;
           return (
