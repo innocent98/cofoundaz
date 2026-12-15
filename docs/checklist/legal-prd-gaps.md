@@ -116,13 +116,13 @@ No API exists (`GET /legal/templates`, `POST /legal/templates/{id}/generate`) an
 
 | # | Status | Gap | Sev | Slice |
 |---|---|---|---|---|
-| 41 | ❌ | No `advisor_requests` entity and no CRUD `/legal/advisor-requests`; the list is seeded `AdvisorRequest` objects | High | 2 |
-| 42 | ❌ | Mock row is `{title, subtitle, status}`. PRD requires **subject, doc, advisor, status** — there is no doc reference and no advisor on the record at all | High | 2 |
-| 43 | ❌ | "New request" dialog takes a title and a description. PRD requires **pick doc** + note to advisor; there is no document picker | High | 2, FE |
-| 44 | ❌ | Submit toasts "New advisor request opened." — nothing is created or persisted | High | FE |
-| 45 | ❌ | **No advisor view.** PRD requires the same list scoped to the advisor, plus **"Upload reviewed draft"** creating a new document version (Module 18), plus a comment thread | High | 2 |
-| 46 | ❌ | Status copy on return — **"{Advisor} returned {doc} with {n} comments."** — is not present; statuses are display strings with baked-in colours | Low | 2, FE |
-| 47 | ❌ | Notification to LA — **"{Founder} requested your review of {doc}"** — is not built. This is the only PRD notification addressed to a legal advisor | Med | 2 |
+| 41 | ✅ API #270 | No `advisor_requests` entity and no CRUD `/legal/advisor-requests`; the list is seeded `AdvisorRequest` objects | High | 2 |
+| 42 | ✅ API #270, FE list and detail show subject, document, advisor, status | Mock row is `{title, subtitle, status}`. PRD requires **subject, doc, advisor, status** — there is no doc reference and no advisor on the record at all | High | 2 |
+| 43 | ✅ FE: drawer picks a library document or a scanned file plus an advisor and a note | "New request" dialog takes a title and a description. PRD requires **pick doc** + note to advisor; there is no document picker | High | 2, FE |
+| 44 | ✅ FE: submit creates the request and opens it | Submit toasts "New advisor request opened." — nothing is created or persisted | High | FE |
+| 45 | ✅ API #270, FE: advisor list and detail, comment thread, Upload reviewed draft (a new private file, D-LEG-16 narrowed D-LEG-12) | **No advisor view.** PRD requires the same list scoped to the advisor, plus **"Upload reviewed draft"** creating a new document version (Module 18), plus a comment thread | High | 2 |
+| 46 | ✅ FE: "{Advisor} returned {doc} with {n} comments." (1 comment singular, nameless advisor reads Your legal advisor) | Status copy on return — **"{Advisor} returned {doc} with {n} comments."** — is not present; statuses are display strings with baked-in colours | Low | 2, FE |
+| 47 | ✅ API #270; FE: both notifications open the request | Notification to LA — **"{Founder} requested your review of {doc}"** — is not built. This is the only PRD notification addressed to a legal advisor | Med | 2 |
 
 ### Access-line consequence (cross-cutting, recorded here)
 
@@ -191,4 +191,5 @@ Slice 1 pages are wired to the real API and walked live (`legal-fe-walk.md`, SOP
 | 8, 15, 21, 22 | ❌ BE, unchanged. The FE shows no entity card, no auto compliance item, no owner or linked docs |
 | 9 | ❌ BE (no doc link field). The mock's dead "Docs" button was removed rather than left unwired |
 | 17 | ✅ FE: the add drawer offers drafting and filed; edit offers all three; `expired` is derived and never offered |
-| 27 to 47 | Templates, Contract review, Advisor requests have no API (slices 2 and 3). **Tabs removed and the three routes redirect to `/legal`.** Rows stay ❌ BE; the FE rows (28, 29, 34, 38, 43, 44, 46 and the FE halves of 30, 31, 35, 37, 39) cannot be built without the API. Product call for the lead: keep them hidden until slice 2 and 3 ship |
+| 41 to 47 | ✅ **Advisor requests FE shipped** (`feature/legal-advisor-requests-fe`, SOP `docs/sop/2026-12-15-legal-advisor-requests-fe.md`, walk `legal-advisor-requests-fe-walk.md`). Tab restored at `/legal/requests`, detail at `/legal/requests/{id}` |
+| 27 to 40 | Templates and Contract review have no API (slice 3). **Tabs removed and the two routes redirect to `/legal`.** Rows stay ❌ BE; the FE rows (28, 29, 34, 38, 43, 44, 46 and the FE halves of 30, 31, 35, 37, 39) cannot be built without the API. Product call for the lead: keep them hidden until slice 2 and 3 ship |

@@ -215,6 +215,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = "Cancel",
   danger = false,
   busy,
   onConfirm,
@@ -223,6 +224,7 @@ export function ConfirmDialog({
   title: string;
   body: string;
   confirmLabel: string;
+  cancelLabel?: string;
   danger?: boolean;
   busy: boolean;
   onConfirm: () => void;
@@ -239,7 +241,7 @@ export function ConfirmDialog({
       <p className="text-sm text-neutral-600">{body}</p>
       <div className="flex gap-3 justify-end">
         <button type="button" onClick={onCancel} className={secondaryBtn} disabled={busy}>
-          Cancel
+          {cancelLabel}
         </button>
         <button type="button" onClick={onConfirm} className={danger ? dangerBtn : darkBtn} disabled={busy}>
           {busy ? "Working" : confirmLabel}
@@ -251,7 +253,7 @@ export function ConfirmDialog({
 
 export function StatusChip({ label, className }: { label: string; className: string }) {
   return (
-    <span className={`inline-block text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${className}`}>
+    <span className={`inline-block whitespace-nowrap text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${className}`}>
       {label}
     </span>
   );

@@ -1,4 +1,12 @@
-import type { ComplianceDerivedStatus, ComplianceItem, IpDerivedStatus, IpType, Recurrence } from '@/lib/api/legal';
+import type {
+  AdvisorRequest,
+  AdvisorRequestStatus,
+  ComplianceDerivedStatus,
+  ComplianceItem,
+  IpDerivedStatus,
+  IpType,
+  Recurrence,
+} from '@/lib/api/legal';
 
 // Display helpers for Legal. "Today" is the UTC date, the same clock the API and its
 // reminders use, so a filing the API calls due_soon never reads as overdue here.
@@ -177,5 +185,51 @@ export function legalNotificationHref(type: string, data: Record<string, unknown
   if (type === 'legal.ip.renewal_due_soon') {
     return typeof data?.asset_id === 'string' ? `/legal/ip?asset=${encodeURIComponent(data.asset_id)}` : '/legal/ip';
   }
+  if (type.startsWith('legal.advisor_request.')) {
+    return typeof data?.request_id === 'string' ? `/legal/requests/${encodeURIComponent(data.request_id)}` : '/legal/requests';
+  }
   return null;
+}
+
+// ---------------------------------------------------------------- advisor requests
+
+export const REQUEST_STATUS_LABEL: Record<AdvisorRequestStatus, string> = {
+  requested: 'Requested',
+  in_review: 'In review',
+  returned: 'Returned',
+  cancelled: 'Cancelled',
+};
+
+export const REQUEST_STATUS_CLASS: Record<AdvisorRequestStatus, string> = {
+  requested: 'bg-warning-50 text-warning-800 border-warning-100',
+  in_review: 'bg-accent-100 text-ink border-accent-200',
+  returned: 'bg-brand-50 text-brand-700 border-brand-200',
+  cancelled: 'bg-neutral-100 text-neutral-600 border-neutral-200',
+};
+
+/** The API's stand-in for a member with no profile name. An external lawyer is not "a team member". */
+const NAMELESS = 'A team member';
+
+/** "Ada Okafor", or "Your legal advisor" when the advisor never set a name. */
+export function advisorDisplayName(name: string | null | undefined): string {
+  const n = name?.trim();
+  return !n || n === NAMELESS ? 'Your legal advisor' : n;
+}
+
+/** Row 46: "{Advisor} returned {doc} with {n} comments." One comment reads "1 comment". */
+export function returnedCopy(advisorName: string | null | undefined, docTitle: string, commentCount: number): string {
+  const n = commentCount === 1 ? '1 comment' : `${commentCount} comments`;
+  return `${advisorDisplayName(advisorName)} returned ${docTitle} with ${n}.`;
+}
+
+/** Who the other party is, from the viewer's side: the advisor for a writer, the requester for the advisor. */
+export function counterpartyLine(r: AdvisorRequest): string {
+  if (!('advisor' in r)) return `Requested by ${r.requested_by.name}`;
+  const name = r.advisor.name.trim();
+  return `Advisor: ${!name || name === NAMELESS ? 'Legal advisor' : name}`;
+}
+
+/** A request still takes comments, a draft and (for a writer) a cancel. */
+export function requestIsOpen(status: AdvisorRequestStatus): boolean {
+  return status === 'requested' || status === 'in_review';
 }
