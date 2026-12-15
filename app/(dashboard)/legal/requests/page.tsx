@@ -15,7 +15,7 @@ import { EmptyBlock, PageHeader, ResourceGate, SkeletonRows, StatusChip, inputCl
 const STATUSES: AdvisorRequestStatus[] = ["requested", "in_review", "returned", "cancelled"];
 
 export default function AdvisorRequestsPage() {
-  const { canWrite } = useLegalAccess();
+  const { canWrite, loading: accessLoading } = useLegalAccess();
   const { triggerToast } = useToast();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<AdvisorRequestStatus | "">("");
@@ -63,7 +63,7 @@ export default function AdvisorRequestsPage() {
         </select>
       </div>
 
-      <ResourceGate resource={resource} skeleton={<SkeletonRows label="Loading advisor requests" />}>
+      <ResourceGate resource={accessLoading ? { ...resource, status: "loading" } : resource} skeleton={<SkeletonRows label="Loading advisor requests" />}>
         {(requests) => (
           <div className="bg-white rounded-modal border border-neutral-200/90 shadow-card overflow-hidden">
             {requests.length === 0 ? (
@@ -85,7 +85,7 @@ export default function AdvisorRequestsPage() {
                   {requests.map((r) => (
                     <li key={r.id} className="p-4 space-y-2">
                       <div className="flex items-start justify-between gap-3">
-                        <Link href={`/legal/requests/${r.id}`} className="min-w-0 font-semibold text-neutral-900 break-words hover:underline">
+                        <Link href={`/legal/requests/${encodeURIComponent(r.id)}`} className="min-w-0 font-semibold text-neutral-900 break-words hover:underline">
                           {r.subject}
                         </Link>
                         <StatusChip label={REQUEST_STATUS_LABEL[r.status]} className={REQUEST_STATUS_CLASS[r.status]} />
@@ -111,7 +111,7 @@ export default function AdvisorRequestsPage() {
                       {requests.map((r) => (
                         <tr key={r.id} className="hover:bg-neutral-50/60 transition-colors">
                           <td className="py-4 px-6 font-semibold text-neutral-900">
-                            <Link href={`/legal/requests/${r.id}`} className="hover:underline">
+                            <Link href={`/legal/requests/${encodeURIComponent(r.id)}`} className="hover:underline">
                               {r.subject}
                             </Link>
                           </td>
