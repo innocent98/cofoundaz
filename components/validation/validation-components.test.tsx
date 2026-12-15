@@ -186,7 +186,7 @@ describe('SmokeResults', () => {
     expect((await screen.findByTestId('public-url')).textContent).toBe('http://localhost:3000/p/novapay-same-day');
     expect(screen.getByRole('button', { name: /Copy link/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Open page/ }).getAttribute('href')).toBe('http://localhost:3000/p/novapay-same-day');
-    expect(screen.getByTestId('signal-banner').textContent).toBe('3 of 100 visitors so far');
+    expect((await screen.findByTestId('signal-banner')).textContent).toBe('3 of 100 visitors so far');
     expect(await screen.findByText('funke@example.com')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Download CSV/ })).toBeTruthy();
     expect(screen.queryByText('Record your numbers')).toBeNull();
