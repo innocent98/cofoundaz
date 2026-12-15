@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/client';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { AlertCircle, Lock, ShieldAlert, X } from 'lucide-react';
