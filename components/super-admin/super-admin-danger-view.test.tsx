@@ -32,8 +32,8 @@ function mount(me = A, onAccessLost = vi.fn()) {
   render(<SuperAdminDangerView currentStaff={me} onAccessLost={onAccessLost} />);
   return onAccessLost;
 }
-function fill(code = '123456', reason = 'Because the incident needs it') {
-  fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: reason } });
+async function fill(code = '123456', reason = 'Because the incident needs it') {
+  fireEvent.change(await screen.findByLabelText(/^Reason/), { target: { value: reason } });
   fireEvent.change(screen.getByLabelText(/Authenticator code/), { target: { value: code } });
 }
 const submit = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -78,7 +78,7 @@ describe('SuperAdminDangerView', () => {
     expect(select.options[0].textContent).toBe('Any other Super Admin');
     fireEvent.change(select, { target: { value: APPROVER.user_id } });
     fireEvent.change(screen.getByLabelText(/Message founders/), { target: { value: 'Back by 10:00 WAT' } });
-    fill();
+    await fill();
     submit('Send request');
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(create).toHaveBeenCalledWith({
@@ -98,7 +98,7 @@ describe('SuperAdminDangerView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
     expect(screen.queryByLabelText(/Message founders/)).not.toBeInTheDocument();
     expect(screen.getByText(/including you once it's approved/)).toBeInTheDocument();
-    fill();
+    await fill();
     submit('Send request');
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(create.mock.calls[0][0].approver_user_id).toBeUndefined();
@@ -109,7 +109,7 @@ describe('SuperAdminDangerView', () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on maintenance mode' }));
     fireEvent.change(screen.getByLabelText(/Message founders/), { target: { value: 'x'.repeat(281) } });
-    fill();
+    await fill();
     expect(screen.getByRole('button', { name: 'Send request' })).toBeDisabled();
   });
 
@@ -119,7 +119,7 @@ describe('SuperAdminDangerView', () => {
     );
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
-    fill();
+    await fill();
     submit('Send request');
     expect(await screen.findByText('You already have an open request for this. Cancel it or wait for an answer.')).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(danger.listApprovals).mock.calls.length).toBeGreaterThan(1)); // 409: refetch
@@ -130,7 +130,7 @@ describe('SuperAdminDangerView', () => {
     const clear = vi.spyOn(session, 'clearSession');
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
-    fill();
+    await fill();
     submit('Send request');
     expect(await screen.findByText(/already used or isn't right/)).toBeInTheDocument();
     expect(clear).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('SuperAdminDangerView', () => {
     const cancel = vi.spyOn(danger, 'cancelRequest').mockResolvedValue({ ...PENDING[0], status: 'cancelled' });
     mount(A);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
-    fill();
+    await fill();
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw request' }));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(PENDING[0].id, { reason: 'Because the incident needs it', totp_code: '123456' }));
     expect(await screen.findByText('Request cancelled.')).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('SuperAdminDangerView', () => {
     await screen.findByTestId('approval-row');
     expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(-1)!);
     await waitFor(() => expect(reject).toHaveBeenCalled());
   });
@@ -189,7 +189,7 @@ describe('SuperAdminDangerView', () => {
     mount(B);
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(screen.getByText(/including you once it's approved/)).toBeInTheDocument();
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Approve' }).at(-1)!);
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?session=signedout'));
     expect(approve).toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe('SuperAdminDangerView', () => {
     vi.mocked(danger.listApprovals).mockResolvedValue({ requests: [{ ...PENDING[0], action: 'maintenance_enable' }], next_cursor: null });
     mount(B);
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Approve' }).at(-1)!);
     expect(await screen.findByText('Approved. Maintenance mode is on.')).toBeInTheDocument();
   });
@@ -213,7 +213,7 @@ describe('SuperAdminDangerView', () => {
     vi.spyOn(danger, 'rejectRequest').mockRejectedValue(apiError(409, alreadyDecided));
     mount(B);
     fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Reject' }).at(-1)!);
     expect(await screen.findByText('That request is already rejected.')).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(danger.listApprovals).mock.calls.length).toBeGreaterThan(1));
@@ -228,7 +228,7 @@ describe('SuperAdminDangerView', () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Turn maintenance off' }));
     expect(screen.queryByLabelText('Approver')).not.toBeInTheDocument();
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Turn maintenance off' }).at(-1)!);
     await waitFor(() => expect(off).toHaveBeenCalledWith({ reason: 'Because the incident needs it', totp_code: '123456' }));
     expect(await screen.findByText('Maintenance is off.')).toBeInTheDocument();
@@ -239,7 +239,7 @@ describe('SuperAdminDangerView', () => {
     vi.spyOn(danger, 'disableMaintenance').mockRejectedValue(apiError(409, notOn));
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Turn maintenance off' }));
-    fill();
+    await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Turn maintenance off' }).at(-1)!);
     expect(await screen.findByText("Maintenance mode isn't on.")).toBeInTheDocument();
   });
