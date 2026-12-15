@@ -4,6 +4,9 @@ import React, { useEffect, useState } from "react";
 import { getExport, toAnalyticsError, type ExportRow } from "@/lib/api/analytics";
 import { cardCls } from "./ui";
 
+// The id comes from the URL, so only a real UUID is allowed into the API path.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 type Loaded = { id: string; row: ExportRow | null; message: string | null };
 
 /**
@@ -22,7 +25,7 @@ export function LinkedExport({
   children: (row: ExportRow) => React.ReactNode;
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const needed = Boolean(id) && !onPage;
+  const needed = Boolean(id) && UUID.test(id ?? "") && !onPage;
 
   useEffect(() => {
     if (!id || !needed) return;

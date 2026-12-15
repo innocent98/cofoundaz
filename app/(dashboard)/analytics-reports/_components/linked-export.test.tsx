@@ -29,9 +29,16 @@ describe('LinkedExport (D5)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('never sends a non-UUID highlight (path traversal) to the API', () => {
+    const spy = vi.spyOn(api, 'getExport').mockResolvedValue(ROW);
+    const { container } = render(<LinkedExport id="../../admin/users" onPage={false}>{() => <p>x</p>}</LinkedExport>);
+    expect(spy).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('says so plainly when the API answers 404', async () => {
     vi.spyOn(api, 'getExport').mockRejectedValue(new ApiError(404, 'Not Found', notFound));
-    render(<LinkedExport id="gone" onPage={false}>{() => <p>x</p>}</LinkedExport>);
+    render(<LinkedExport id="7a1c1f0e-0000-4000-8000-000000000000" onPage={false}>{() => <p>x</p>}</LinkedExport>);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("We couldn't open the export from your link"));
     expect(screen.getByRole('status')).toHaveTextContent('Export not found.');
   });

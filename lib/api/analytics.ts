@@ -508,7 +508,7 @@ export async function listExports(artifactType?: 'report' | 'data_tables', offse
 }
 
 export async function getExport(id: string): Promise<ExportRow> {
-  return unwrap(await apiClient<Envelope<ExportRow>>(`${B}/exports/${id}`));
+  return unwrap(await apiClient<Envelope<ExportRow>>(`${B}/exports/${encodeURIComponent(id)}`));
 }
 
 /** Without `runId` a new frozen run is made (founder, team member). With it, that finished run is rendered. */
