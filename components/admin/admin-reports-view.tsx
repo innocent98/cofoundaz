@@ -34,6 +34,7 @@ import {
 import { type AdminMeResponse } from '@/lib/api/admin';
 import { formatApiErrorMessage } from '@/lib/api/client';
 import { relativeTime } from '@/lib/relative-time';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { StaffActionDialog } from './staff-action-dialog';
 
 export interface AdminReportsViewProps {
@@ -76,17 +77,7 @@ function ReasonActionModalInner({
     inputRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }
-  }, [isOpen, submitting, onClose]);
+  const dialogRef = useDialogFocus(isOpen, submitting ? undefined : onClose);
 
   if (!isOpen) return null;
 
@@ -116,6 +107,7 @@ function ReasonActionModalInner({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reason-modal-title"
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px]"
     >
       <div className="w-full max-w-md bg-white rounded-modal border border-line-soft shadow-card p-6 flex flex-col gap-4 text-ink">

@@ -18,8 +18,8 @@ finished on `fix/super-admin-fe-finish`; his commits are kept. Develop's `lib/ap
 | 278-9 toasts under modals | `z-[70]` |
 | 278-10 Danger zone (maintenance, global sign-out, approvals) not present | **not in this PR**: separate brief `docs/fe-handoff/super-admin-danger-zone.md` |
 | 278-11 (found in the walk) cancelling Add Staff kept the draft, so reopening could start with no scope and a disabled submit | form resets on open (+ test) |
-| 278-12 (found in the walk) Comp plan could never be enabled: `GET /billing/plans` needs a workspace membership, staff get 422 | paid plan keys from the typed `PlanKey` (growth, scale); the API list replaces them if it ever serves staff |
-| Opus review | no High. M1 (unknown override outcome after a network error, 5xx or `REQUEST_ID_REUSED`: inputs lock, billing reloads, "check Overrides History") and L1-L5, L7 fixed. **L6 deferred:** dialogs have no focus trap or focus return, initial focus lands past the amount fields, export dialog has no initial focus, scope labels are not tied to their button group |
+| 278-12 (found in the walk) Comp plan could never be enabled: `GET /billing/plans` needs a workspace membership, staff get 422 | paid plan keys from the typed `PlanKey` (growth, scale). **Workaround removed 2026-12-15:** API #272 serves staff the catalogue, the view reads `GET /billing/plans` |
+| Opus review | no High. M1 (unknown override outcome after a network error, 5xx or `REQUEST_ID_REUSED`: inputs lock, billing reloads, "check Overrides History") and L1-L5, L7 fixed. **L6 FIXED 2026-12-15 (`fix/fe-followups-2026-12-15`, `hooks/useDialogFocus`); was: dialogs have no focus trap or focus return, initial focus lands past the amount fields, export dialog has no initial focus, scope labels are not tied to their button group |
 
 ### Every-control walk: `fix/super-admin-fe-finish`
 

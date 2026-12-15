@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/client';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { AlertCircle, Lock, ShieldAlert, X } from 'lucide-react';
 
 export interface StaffActionDialogProps {
@@ -43,23 +44,14 @@ function StaffActionDialogModal({
   // State updates lag behind a fast Enter + click; the ref blocks the second send.
   const submittingRef = useRef(false);
   const reasonInputRef = useRef<HTMLTextAreaElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
   // Autofocus reason input
   useEffect(() => {
     reasonInputRef.current?.focus();
   }, []);
 
-  // Handle escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting, onClose]);
+  // Traps Tab, closes on Esc (not mid-send), returns focus to the opener on close.
+  const dialogRef = useDialogFocus(true, isSubmitting ? undefined : onClose);
 
   const trimmedReason = reason.trim();
   const trimmedReasonLength = trimmedReason.length;

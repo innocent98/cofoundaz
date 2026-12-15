@@ -95,12 +95,12 @@ rendered files: **2 FAIL on develop (fixed here), 2 FAIL (API, open).**
 - **D4 (API, cosmetic): an unnamed member is "Member". Fixed in innocent98/Cofoundaz-api#252 (`fix/analytics-pdf-naira`).** In the runs list and the PDF header
   (`exports.py:266`, `rep.names(...).get(..., "Member")`), where SO1 settled on "A team member" for report authors. Make
   the fallback match.
-- **D5 (FE, observation): a notification link to an export older than the newest 50 can't find its row.**
+- [x] **D5 (FE, FIXED 2026-12-15, `fix/fe-followups-2026-12-15`): a notification link to an export older than the newest 50 can't find its row.**
   `/exports?highlight=<id>` reads page 1 only. Notifications are sent for fresh exports, so this only bites after 50
-  newer exports. Fix later by fetching the highlighted row with `GET /exports/{id}` when it's not on the page.
-- **D6 (observation): at 375 the period pills scroll inside their own row.** "This month", "Last month" and "Custom" start
+  newer exports. Fixed: the page now fetches the row with `GET /exports/{id}` (`LinkedExport`) and pins it above the history; a 404 shows a plain "couldn't open the export" note.
+- [x] **D6 (FE, FIXED 2026-12-15, `fix/fe-followups-2026-12-15`): at 375 the period pills scroll inside their own row.** "This month", "Last month" and "Custom" start
   off-screen with no fade or arrow. They are reachable and clicked in the walk; the page itself doesn't scroll
-  sideways.
+  sideways. Fixed: the pills wrap (`RangePicker`).
 
 ## Security observations
 

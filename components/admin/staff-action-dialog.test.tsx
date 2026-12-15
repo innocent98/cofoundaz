@@ -249,7 +249,29 @@ describe('StaffActionDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('StaffActionDialog focus handling', () => {
+  it('starts on the reason field, traps Tab inside, and closes on Escape', () => {
+    const onClose = vi.fn();
+    render(
+      <>
+        <button>Trigger</button>
+        <StaffActionDialog isOpen title="Suspend User" onClose={onClose} onConfirm={vi.fn()} />
+      </>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText(/Reason/i));
+    const close = screen.getByRole('button', { name: 'Close dialog' });
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    // Shift+Tab on the first control wraps to the last enabled one (Cancel; Confirm is disabled).
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
