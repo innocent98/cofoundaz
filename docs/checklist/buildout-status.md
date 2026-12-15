@@ -25,7 +25,7 @@ separate stream.
 - [x] **API fixes**: #268 reinstated staff land on the console not `/onboarding`; #269 `marketplace.timers` ran inside the worker SAVEPOINT and failed every minute since 2026-11-12 (stalled staging holds, refunds, auto-release); #266 date-bomb tests (develop red). API develop `f06abb8d`, staging deploy green
 - [x] **Idea Clarity**: API A/B/C + FE 1/2 merged and live; real-model check passed 2026-12-08; push preview warns on Rough areas (#286)
 - [x] Env files re-encrypted (API #267); prod env vars set and checked by name
-- [ ] **Legal slice 2 FE** (Advisor Requests screens): API merged (#270), FE guide `cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md`; no FE yet
+- [x] **Legal slice 2 FE** (Advisor Requests screens): built 2026-12-15 on `feature/legal-advisor-requests-fe` (PR to develop, awaiting merge). API #270, FE guide `cofoundaz-api/docs/fe-integration-guide-legal-advisor-requests.md`. Every-control walk in `legal-advisor-requests-fe-walk.md`; SOP `docs/sop/2026-12-15-legal-advisor-requests-fe.md`. Row 39 (Send to my legal advisor) waits for slice 3
 - [ ] **Super Admin danger zone FE** (maintenance mode, global sign-out, second approver): API #209 merged, brief `docs/fe-handoff/super-admin-danger-zone.md`; not built
 - [ ] **Production API launch** (API `main` still the 2026-09-21 release; walk-through `docs/deployment/PROD_API_LAUNCH.md` with Adebayo)
 - [ ] **Worker-job audit**: other scheduled jobs whose service code commits internally may have the #269 SAVEPOINT bug

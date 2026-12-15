@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from "@/components/shell-top-bar";
 
-// Templates, Contract review and Advisor requests (slices 2 and 3 of the module) have no API
-// yet, so they are not in the tabs and their routes redirect here. See docs/checklist/legal-prd-gaps.md.
+// Templates and Contract review (slice 3 of the module) have no API yet, so they are not in the
+// tabs and their routes redirect here. See docs/checklist/legal-prd-gaps.md.
 const NAV_ITEMS = [
   { name: "Formation", path: "/legal" },
   { name: "IP tracker", path: "/legal/ip" },
   { name: "Compliance", path: "/legal/compliance" },
+  { name: "Advisor requests", path: "/legal/requests" },
 ];
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
