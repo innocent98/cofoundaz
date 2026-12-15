@@ -1,3 +1,4 @@
+import { noteRetryAfter, reportMaintenanceBlocked } from '@/lib/maintenance';
 import { AUTH_MODE_HEADER, clearSession, ensureSession, getAccessToken, hasSessionHint, refreshSession } from '@/lib/auth/session';
 
 export class ApiError extends Error {
@@ -161,6 +162,16 @@ async function apiRequest<T>(
       }
     } catch {
       errData = null;
+    }
+    // Maintenance: a write was refused with 503 MAINTENANCE_MODE. Show the banner with the API's message and
+    // reject so the page's own error state shows it. Never sign out, refresh or retry here.
+    if (res.status === 503) {
+      const code = (errData as { error?: { code?: string; message?: string } } | null)?.error?.code;
+      if (code === 'MAINTENANCE_MODE') {
+        const msg = (errData as { error: { message?: string } }).error.message ?? null;
+        noteRetryAfter(Number(res.headers.get('Retry-After')));
+        reportMaintenanceBlocked(msg);
+      }
     }
     // Refresh failed or wasn't possible → clear and redirect to login (not a hard crash).
     if (res.status === 401) {

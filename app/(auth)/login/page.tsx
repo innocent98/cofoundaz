@@ -45,6 +45,8 @@ export default function LoginPage() {
       queueMicrotask(() => setError(notice));
     } else if (new URLSearchParams(window.location.search).get("session") === "expired") {
       queueMicrotask(() => setError("Your session expired. Please sign in again."));
+    } else if (new URLSearchParams(window.location.search).get("session") === "signedout") {
+      queueMicrotask(() => setError("Everyone has been signed out, including you. Sign in again to continue."));
     }
   }, []);
 
