@@ -20,7 +20,7 @@ Adebayo wanted emergency controls (D-ADM-4). The API enforces a second approver 
 `lib/api/admin-danger.ts` (client), `lib/maintenance.ts`, `lib/api/client.ts`, `components/maintenance-banner.tsx`, `components/super-admin/super-admin-danger-view.tsx`, `app/super-admin/page.tsx` (nav, last), `app/(dashboard)/layout.tsx`, `app/(auth)/login/page.tsx`. Fixtures: `test/fixtures/admin/admin_danger_zone/` (copied from the API captures). No env or API change.
 
 ## Verification
-Unit tests with captured fixtures (view, banner, client 503, API module). Live every-control walk: `docs/checklist/super-admin-danger-zone-fe-walk.md`. Opus review findings are listed in the PR.
+Unit tests with captured fixtures (view, banner, client 503, API module). Live every-control walk: `docs/checklist/super-admin-danger-zone-fe-walk.md`. Opus review: no High; 1 Medium (stale status poll could hide the banner) and 4 Low fixed, 3 Low left (see PR).
 
 ## Operate / roll back
 Revert the PR. If maintenance is left on by mistake, any Super Admin turns it off from the tab, or via `POST /super-admin/maintenance/disable`.
