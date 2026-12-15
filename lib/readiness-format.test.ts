@@ -3,6 +3,7 @@ import {
   axisLabels,
   chartPoints,
   checkErrorCopy,
+  isSingleAnswerCard,
   deckErrorCopy,
   deckErrorRetryable,
   formatMinor,
@@ -120,5 +121,18 @@ describe('failure copy', () => {
   it('knows the market-size gap', () => {
     expect(isMarketSizeGap('market.size')).toBe(true);
     expect(isMarketSizeGap('traction.revenue')).toBe(false);
+  });
+});
+
+describe('isSingleAnswerCard', () => {
+  const a = (i: number) => ({ i, answer: 'x', rating: 3 });
+  it('is true with one answer', () => {
+    expect(isSingleAnswerCard({ answers: [a(0)], strongest: a(0), weakest: a(0) })).toBe(true);
+  });
+  it('is true when strongest and weakest are the same index', () => {
+    expect(isSingleAnswerCard({ answers: [a(0), a(1)], strongest: a(1), weakest: a(1) })).toBe(true);
+  });
+  it('is false when they differ', () => {
+    expect(isSingleAnswerCard({ answers: [a(0), a(1)], strongest: a(1), weakest: a(0) })).toBe(false);
   });
 });

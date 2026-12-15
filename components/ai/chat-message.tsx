@@ -69,8 +69,9 @@ function ActionChips({
         }
         if (a.status === 'proposed') {
           return (
-            <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-card border border-line-soft bg-white px-3 py-2 text-xs">
-              <span className="min-w-0 flex-1 font-medium text-ink">{a.label}</span>
+            <li key={a.id} className="flex flex-col gap-2 rounded-card border border-line-soft bg-white px-3 py-2 text-xs">
+              <span className="w-full min-w-0 break-words font-medium text-ink">{a.label}</span>
+              <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 disabled={disabled}
@@ -87,6 +88,7 @@ function ActionChips({
               >
                 Dismiss
               </button>
+              </div>
             </li>
           );
         }

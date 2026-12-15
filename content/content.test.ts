@@ -181,13 +181,6 @@ describe('navigation', () => {
 
 describe('copy house style', () => {
   it('never uses em-dashes or en-dashes, matching the comp', () => {
-    // `common.genericError` is the one deliberate exception: it is app copy for
-    // the authenticated product (PRD shared strings), not marketing copy, and
-    // its em-dash is verbatim from the PRD. Excluding that single field rather
-    // than the whole module keeps the other six strings under the guard.
-    const { genericError, ...commonMarketingSafe } = common
-    expect(genericError).toMatch(/—/)
-
     const allCopy = JSON.stringify([
       home,
       product,
@@ -203,7 +196,7 @@ describe('copy house style', () => {
       authModes,
       authShared,
       authPanel,
-      commonMarketingSafe,
+      common,
     ])
     expect(allCopy).not.toMatch(/[—–]/)
   })
