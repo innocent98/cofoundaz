@@ -1,7 +1,24 @@
-# Build-out status (snapshot 2026-12-14, lead 30; table rows below carry older text, read the newest snapshot first)
+# Build-out status (snapshot 2026-12-16, lead 31; table rows below carry older text, read the newest snapshot first)
 
 Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofoundaz-api. Evidence: `*-prd-gaps.md` and
 `*-rewalk.md` in this folder. "Re-walk" = every control clicked and checked against the raw API.
+
+## Snapshot 2026-12-16 (lead 31): newest first
+
+**Where we are:** every in-scope module is built, re-walked and live on www (FE `main` = release #301, `ce640e17`, 2026-12-15) against the staging API (API develop `7bccb355`). Two things are left: **Legal slice 3** (the only in-scope module still unbuilt) and the **production API launch**.
+
+- [x] **Released to www 2026-12-15** (FE #301): Legal Advisor Requests (#297), Super Admin danger zone + maintenance banner (#296), staff dialog focus, Analytics D5/D6, billing plans fix (#298), AI and readiness UI fixes (#300)
+- [x] **Legal slice 2 FE** merged (FE #297) and on www
+- [x] **Super Admin danger zone FE** merged (FE #296) and on www
+- [x] **Worker-job audit** done (API #271): no other job has the #269 SAVEPOINT bug; guard tests added
+- [x] **Real-model re-runs** done 2026-12-15 on stage: AI Co-Founder, Narrative Check, Mock Q&A + scorecard, Deck Review all pass after API #276 (strict OpenAI JSON schemas, guard test). Follow-ups fixed: API #277 (Narrative Check checks paying-customer claims), #278 ("months months of runway"), FE #300
+- [x] Follow-ups closed: revoked staff routed to onboarding (API #272); Idea Brief duplicate assumptions (API #273); CodeQL test-file scope + API checklist reconcile + first Super Admin runbook step (API #274)
+- [x] Adebayo: `TEST_DATABASE_URL` removed from `.env.production` and re-encrypted (API #275); Vercel project deleted
+- [ ] **Legal slice 3** (13.2 Contract Templates, 13.3 AI Contract Review, row 39 "Send to my legal advisor" / "Accept & continue to signature", slice-1 rows 8, 15, 21, 22): design pass next, D-LEG-19+ for Adebayo, then API and FE slices. It was the outside dev's slice and was never started
+- [ ] **Production API launch** (API `main` is still the 2026-09-21 release; www calls the staging API). Runbook `cofoundaz-api/docs/deployment/PROD_API_LAUNCH.md`, with Adebayo on the server
+- [ ] Adebayo: mark GitGuardian false positives (API #243, #245)
+- Not gaps, by decision: Team Tasks / Directory / grants matrix (D-TEAM-1, light page); Journal Retros and prompt-library screens (D-JNL-4, API built, no design); Notifications push (deferred 2026-11-13) and Announcements (D-NOT-4, removed); Calendar Outlook sync (deferred 2026-11-13); all items in the 2026-11-13 deferral (hidden modules, Analytics waves 2-3, Sales and AI extras, platform items, tech debt)
+- Blocked on accounts, not code: Mono production approval, Google Calendar verification, Paystack live billing keys, outreach DKIM + mailbox, smoke-test subdomains, inbound-email provider for feedback
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 
