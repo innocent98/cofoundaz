@@ -35,6 +35,26 @@ separate stream.
 - [x] FE 2: coach split view, post-onboarding offer, pushes, stage prompt, mission nudge link (**built + walked 39/39 at 1440 and 375, PR open on `feature/idea-coach-fe-2`, 2026-12-07**; `idea-coach-fe2-walk.md`, SOP `docs/sop/2026-12-07-idea-coach-fe2.md`; check off on merge) **Merged FE #284 (`352146b`), live on www via #285.**
 - [x] Real-model check on stage 2026-12-08 (founder: chat asks one question, coach reflects, brief fills live, re-check keeps a vague Customer Rough, push preview correct); its one nit fixed by FE #286. A formal 7-role re-walk on merged develop is not recorded
 
+## Planned: Legal & Compliance slice 3 (Contract Templates + AI Contract Review), design pass 2026-12-16
+
+Adebayo 2026-12-16: "Start Legal slice 3". PRD 13.2 + 13.3, the row 39 hand-offs left by slice 2, and two slice-1
+fold-ins. Design `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`; gap rows 48 to 59 and decisions
+D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); nothing built yet.** Templates and
+Review tabs stay hidden (routes redirect to `/legal`) until FE L3-1 and FE L3-2 are merged.
+
+- [x] D-LEG-19..33 accepted 2026-12-16 (Adebayo: "Accept all"), all as recommended
+- [ ] D-LEG-20: name the lawyer who reviews template text (until then the six new drafts stay staging-only)
+- [ ] API L3-A: legal template catalogue in Markdown (`content/legal_templates/`), loader + validation test, six new draft templates behind `review_status`, `GET /legal/templates` + `/{key}` (no migration)
+- [ ] API L3-B: `0115_legal_contracts` (contracts, contract_reviews, `advisor_requests.contract_id`), DOCX extraction, `ai.legal.contract_review` job (wrapped, runner-path test), strict schema + excerpt guard, budget pre-flight, contracts CRUD + re-run, `legal.contract.flagged`, LA scoping
+- [ ] API L3-C: generate (draft + contract + queued review), send-to-advisor (slice 2 in-process), accept (export to PDF, high-risk acknowledgement, `sign_path`), slice 2 docstring fix
+- [ ] API L3-D: slice-1 fold-ins: `legal_entities` + `GET/PUT /legal/entity` (row 8), compliance owner + linked docs (row 22)
+- [ ] FE L3-1: Contract review page (upload or pick from Documents, polling, findings, text pane highlights, footer, disclaimer, errors)
+- [ ] FE L3-2: Templates page (grouped gallery, fundraising note, generator drawer from field defs, generate to review)
+- [ ] FE L3-3: hand-offs (Send to my legal advisor, Accept with high-risk confirm, scan wait, route to e-signature, advisor's AI review panel, notification link)
+- [ ] FE L3-4: entity card on `/legal`, compliance owner + linked docs
+- [ ] Real-model review runs (PDF NDA, DOCX contractor agreement, generated mutual NDA) captured for the FE guide
+- [ ] Every-control re-walk on merged develop: F, TM, LA, M at 1440 + 375; tabs shown only after it passes
+
 ## Snapshot 2026-12-14 (lead 30): newest first
 
 - [x] **All outside PRs finished by us and merged** (Adebayo 2026-12-14: no more sending findings back). Samuel: FE #288/#289/#290/#292 supersede #275-#278 (closed). Victoria: API #270 Legal slice 2 Advisor Requests supersedes #254/#265 (closed; 0113 re-chained after 0114)
