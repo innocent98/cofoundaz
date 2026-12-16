@@ -103,14 +103,14 @@ No API exists (`GET /legal/templates`, `POST /legal/templates/{id}/generate`) an
 
 | # | Status | Gap | Sev | Slice |
 |---|---|---|---|---|
-| 33 | ❌ | No `POST /legal/review` job, no analysis, no persistence. Findings are three hard-coded cards in the page | High | 3 |
-| 34 | ❌ | `fileUploaded` is initialised `true` "for demo", so the PRD's empty state — **"Never sign blind again."** with CTA **"Review a contract"** — can never render | Med | FE |
-| 35 | ❌ | Upload only toasts "Contract loaded: {name}. Analyzing…". No file is sent, and there is no "pick from Documents" path, which the PRD requires alongside the drop zone | High | 3, FE |
-| 36 | ◐ | Severity chips (**High risk** / **Caution** / **FYI**) match the PRD, but clause ref, plain-language explanation and suggested action are fixed strings | Med | 3 |
-| 37 | ❌ | Left pane is a "mock skeleton for document text highlighting" — no `PdfViewer`, no clause highlights | Med | 3, FE |
-| 38 | ❌ | Footer reads a hard-coded "3 findings · 1 high risk"; PRD wants **"{n} findings · {h} high risk."** | Low | FE |
+| 33 | ✅ | No `POST /legal/review` job, no analysis, no persistence. Findings are three hard-coded cards in the page | High | 3 **Done: API L3-B (#280) review job + FE L3-1 `/legal/review` (2026-12-16).** |
+| 34 | ✅ | `fileUploaded` is initialised `true` "for demo", so the PRD's empty state — **"Never sign blind again."** with CTA **"Review a contract"** — can never render | Med | FE **Done FE L3-1: empty state + CTA render when the list is empty (2026-12-16).** |
+| 35 | ✅ | Upload only toasts "Contract loaded: {name}. Analyzing…". No file is sent, and there is no "pick from Documents" path, which the PRD requires alongside the drop zone | High | 3, FE **Done FE L3-1: upload sends the file (Documents upload, then `POST /legal/contracts`), plus a Pick from Documents tab (2026-12-16).** |
+| 36 | ✅ | Severity chips (**High risk** / **Caution** / **FYI**) match the PRD, but clause ref, plain-language explanation and suggested action are fixed strings | Med | 3 **Done: real findings from API L3-B rendered by FE L3-1 (2026-12-16).** |
+| 37 | ✅ | Left pane is a "mock skeleton for document text highlighting" — no `PdfViewer`, no clause highlights | Med | 3, FE **Done FE L3-1: text pane with verified excerpts highlighted + Open original (D-LEG-26: not a PdfViewer) (2026-12-16).** |
+| 38 | ✅ | Footer reads a hard-coded "3 findings · 1 high risk"; PRD wants **"{n} findings · {h} high risk."** | Low | FE **Done FE L3-1: footer from the server's counts (2026-12-16).** |
 | 39 | ❌ | **"Send to my legal advisor"** toasts; PRD routes it into 13.6. **"Accept & continue to signature"** toasts; PRD routes it into Module 18 e-signatures | Med | 2, 3, FE |
-| 40 | ❌ | Event `legal.contract.flagged` and the notification **"Contract review flagged {n} issues in {doc}"** CTA **"See findings"** are not built | Med | 3 |
+| 40 | ✅ | Event `legal.contract.flagged` and the notification **"Contract review flagged {n} issues in {doc}"** CTA **"See findings"** are not built | Med | 3 **Done: API L3-B emits it (in-app only); FE L3-1 links it to `/legal/review/{id}` (2026-12-16).** |
 
 ## 13.6 Legal Advisor Requests (`/legal/requests`) — Slice 2
 
@@ -245,3 +245,4 @@ Slice 1 pages are wired to the real API and walked live (`legal-fe-walk.md`, SOP
 | 17 | ✅ FE: the add drawer offers drafting and filed; edit offers all three; `expired` is derived and never offered |
 | 41 to 47 | ✅ **Advisor requests FE shipped** (`feature/legal-advisor-requests-fe`, SOP `docs/sop/2026-12-15-legal-advisor-requests-fe.md`, walk `legal-advisor-requests-fe-walk.md`). Tab restored at `/legal/requests`, detail at `/legal/requests/{id}` |
 | 27 to 40 | Templates and Contract review have no API (slice 3). **Tabs removed and the two routes redirect to `/legal`.** Rows stay ❌ BE; the FE rows (28, 29, 34, 38, 43, 44, 46 and the FE halves of 30, 31, 35, 37, 39) cannot be built without the API. Product call for the lead: keep them hidden until slice 2 and 3 ship |
+| 33 to 38, 40 | ✅ **Contract review FE shipped** (FE L3-1, `feature/legal-s3-review-fe`, SOP `docs/sop/2026-12-16-legal-s3-review-fe.md`, walk `legal-s3-review-fe-walk.md`). Tab restored at `/legal/review`, review at `/legal/review/{id}`. Templates (27 to 32) and row 39 follow in FE L3-2 and L3-3 |

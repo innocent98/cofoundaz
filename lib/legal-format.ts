@@ -188,6 +188,10 @@ export function legalNotificationHref(type: string, data: Record<string, unknown
   if (type.startsWith('legal.advisor_request.')) {
     return typeof data?.request_id === 'string' ? `/legal/requests/${encodeURIComponent(data.request_id)}` : '/legal/requests';
   }
+  if (type === 'legal.contract.flagged') {
+    // "Contract review flagged {n} issues in {title}", CTA "See findings" (API L3-B guide §9).
+    return typeof data?.contract_id === 'string' ? `/legal/review/${encodeURIComponent(data.contract_id)}` : '/legal/review';
+  }
   return null;
 }
 
