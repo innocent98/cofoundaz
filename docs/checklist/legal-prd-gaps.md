@@ -92,12 +92,12 @@ No API exists (`GET /legal/templates`, `POST /legal/templates/{id}/generate`) an
 
 | # | Status | Gap | Sev | Slice |
 |---|---|---|---|---|
-| 27 | ❌ | No templates API and no `contracts` table; the gallery renders `TemplateItem` objects seeded in `useLegalApi.ts` | High | 3 |
-| 28 | ❌ | Gallery is a flat `templates.map`. PRD requires it **grouped**: NDAs · Employment & Contractors · Fundraising (SAFE, Convertible Note) · Commercial · IP Assignment | Med | 3, FE |
-| 29 | ❌ | PRD's note under the fundraising group — *"Standard instruments only. Anything negotiated belongs with a lawyer."* — is absent (there is no grouping to hang it on) | Sec | FE |
-| 30 | ◐ | "Use template" opens a generator modal with party and key-term fields, but the fields are static placeholders, not per-template as the PRD requires ("fields per template") | Med | 3, FE |
-| 31 | ❌ | "Generate draft" runs `router.push("/legal/review")`. No job, no document created, no draft passed — the review page simply shows its own hard-coded contract | High | 3, FE |
-| 32 | ❌ | Card carries `badge`; PRD wants an explicit **jurisdiction tag**, and the generated draft must open in 13.3 "already AI-checked" | Med | 3 |
+| 27 | ✅ | No templates API and no `contracts` table; the gallery renders `TemplateItem` objects seeded in `useLegalApi.ts` | High | 3 **Done: API L3-A (#279) catalogue + FE L3-2 gallery (2026-12-16).** |
+| 28 | ✅ | Gallery is a flat `templates.map`. PRD requires it **grouped**: NDAs · Employment & Contractors · Fundraising (SAFE, Convertible Note) · Commercial · IP Assignment | Med | 3, FE **Done FE L3-2: grouped in the API's order; empty groups not drawn (2026-12-16).** |
+| 29 | ✅ | PRD's note under the fundraising group — *"Standard instruments only. Anything negotiated belongs with a lawyer."* — is absent (there is no grouping to hang it on) | Sec | FE **Done FE L3-2: the note shown verbatim under Fundraising (2026-12-16).** |
+| 30 | ✅ | "Use template" opens a generator modal with party and key-term fields, but the fields are static placeholders, not per-template as the PRD requires ("fields per template") | Med | 3, FE **Done FE L3-2: the generator is built from each template's `form.fields` with auto-fill chips (2026-12-16).** |
+| 31 | ✅ | "Generate draft" runs `router.push("/legal/review")`. No job, no document created, no draft passed — the review page simply shows its own hard-coded contract | High | 3, FE **Done: API L3-C generate + FE L3-2 routes to `/legal/review/{id}` with the review queued (2026-12-16).** |
+| 32 | ✅ | Card carries `badge`; PRD wants an explicit **jurisdiction tag**, and the generated draft must open in 13.3 "already AI-checked" | Med | 3 **Done FE L3-2: jurisdiction tags on every card; the draft opens in review already queued (2026-12-16).** |
 
 ## 13.3 AI Contract Review (`/legal/review`) — Slice 3
 
@@ -246,3 +246,4 @@ Slice 1 pages are wired to the real API and walked live (`legal-fe-walk.md`, SOP
 | 41 to 47 | ✅ **Advisor requests FE shipped** (`feature/legal-advisor-requests-fe`, SOP `docs/sop/2026-12-15-legal-advisor-requests-fe.md`, walk `legal-advisor-requests-fe-walk.md`). Tab restored at `/legal/requests`, detail at `/legal/requests/{id}` |
 | 27 to 40 | Templates and Contract review have no API (slice 3). **Tabs removed and the two routes redirect to `/legal`.** Rows stay ❌ BE; the FE rows (28, 29, 34, 38, 43, 44, 46 and the FE halves of 30, 31, 35, 37, 39) cannot be built without the API. Product call for the lead: keep them hidden until slice 2 and 3 ship |
 | 33 to 38, 40 | ✅ **Contract review FE shipped** (FE L3-1, `feature/legal-s3-review-fe`, SOP `docs/sop/2026-12-16-legal-s3-review-fe.md`, walk `legal-s3-review-fe-walk.md`). Tab restored at `/legal/review`, review at `/legal/review/{id}`. Templates (27 to 32) and row 39 follow in FE L3-2 and L3-3 |
+| 27 to 32 | ✅ **Templates FE shipped** (FE L3-2, `feature/legal-s3-templates-fe`, SOP `docs/sop/2026-12-16-legal-s3-templates-fe.md`, walk `legal-s3-templates-fe-walk.md`). Tab restored at `/legal/templates` |
