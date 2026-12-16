@@ -19,7 +19,7 @@ PDF NDA, a DOCX, a PDF that it archives, and a generated draft), then walks the 
 - Send to my legal advisor: the drawer (advisor-only picker, fixed subject, "Your advisor will also see the AI review
   of this contract."), the "Choose a legal advisor." refusal, sending, the new request with its AI review panel, and
   the link back from the contract.
-- D-LEG-27, high risk: Accept on the NDA (the local model gave 2 to 4 high risk findings) opens "High risk findings";
+- D-LEG-27, high risk: Accept on the NDA (the local model gave 3 and 4 high risk findings) opens "High risk findings";
   Continue stays off until "I have read the high risk findings" is ticked; Go back accepts nothing; tick and Continue
   accepts and routes to `/documents/signatures?file=<the uploaded PDF>`. The Accepted chip shows on the page and list.
 - D-LEG-27, not reviewed: the generated draft is edited in the Documents editor and saved, so its review no longer
