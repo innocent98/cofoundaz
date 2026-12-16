@@ -6,10 +6,9 @@ import { usePathname } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from "@/components/shell-top-bar";
 
-// Templates (slice 3, FE L3-2) is not in the tabs yet and its route redirects here.
-// See docs/checklist/legal-prd-gaps.md.
 const NAV_ITEMS = [
   { name: "Formation", path: "/legal" },
+  { name: "Templates", path: "/legal/templates" },
   { name: "Contract review", path: "/legal/review" },
   { name: "IP tracker", path: "/legal/ip" },
   { name: "Compliance", path: "/legal/compliance" },
