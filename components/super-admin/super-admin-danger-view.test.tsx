@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { configure, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { SuperAdminDangerView } from './super-admin-danger-view';
 import * as danger from '@/lib/api/admin-danger';
@@ -18,6 +18,10 @@ import signoutApproved from '@/test/fixtures/admin/admin_danger_zone/signout_app
 import afterSignout from '@/test/fixtures/admin/admin_danger_zone/danger_zone_after_signout.json';
 import statusOn from '@/test/fixtures/admin/admin_danger_zone/status_on.json';
 import founder404 from '@/test/fixtures/admin/admin_danger_zone/danger_zone_founder_404.json';
+
+// The confirm dialog renders after several awaited fetches; on a loaded CI runner that can pass
+// Testing Library's 1 s default, so this file waits up to 5 s.
+configure({ asyncUtilTimeout: 5000 });
 
 const OVERVIEW = overviewCap.data as danger.DangerZoneOverview;
 const ALL = listAll.data.requests as danger.ApprovalRequest[];
