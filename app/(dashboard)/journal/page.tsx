@@ -8,7 +8,10 @@ import {
   type MoodType,
   getLocalTodayDateIso,
 } from '@/hooks/useJournal';
-import { API_TO_FE_MOOD, type JournalMood } from '@/lib/api/journal';
+import { API_TO_FE_MOOD, type JournalMood, type JournalPrompt } from '@/lib/api/journal';
+import { useJournalRetros } from '@/hooks/useJournalRetros';
+import { RetrosTab, RetroOfferCard } from './retros-tab';
+import { PromptsTab } from './prompts-tab';
 import {
   Menu,
   Lock,
@@ -16,7 +19,9 @@ import {
   X,
 } from 'lucide-react';
 
-type JournalSubTab = 'Today' | 'All entries' | 'Mood' | 'Reflections' | 'Privacy';
+type JournalSubTab = 'Today' | 'All entries' | 'Mood' | 'Reflections' | 'Retros' | 'Prompts' | 'Privacy';
+
+const SUB_TABS: JournalSubTab[] = ['Today', 'All entries', 'Mood', 'Reflections', 'Retros', 'Prompts', 'Privacy'];
 
 const MOODS: Array<{ name: MoodType; emoji: string }> = [
   { name: 'Rough', emoji: '😞' },
@@ -64,6 +69,7 @@ export default function JournalPage(): React.JSX.Element {
     promptError,
     dismissPrompt,
     nextLibraryPrompt,
+    choosePrompt,
     todayEntry,
     todayEntryLoading,
     todayError,
@@ -108,6 +114,30 @@ export default function JournalPage(): React.JSX.Element {
 
   // Navigation tab (default is 'Today' per handoff)
   const [subTab, setSubTab] = useState<JournalSubTab>('Today');
+
+  // Retros (PRD 21.5): offers feed both the Retros tab and the Today offer line.
+  const retrosState = useJournalRetros(!isLocked && !isForbidden && !!settings);
+  const [retroStartId, setRetroStartId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  const focusEditorRef = useRef(false);
+
+  useEffect(() => {
+    if (focusEditorRef.current && subTab === 'Today') {
+      focusEditorRef.current = false;
+      editorRef.current?.focus();
+    }
+  }, [subTab]);
+
+  const startRetroFromToday = (milestoneId: string) => {
+    setRetroStartId(milestoneId);
+    setSubTab('Retros');
+  };
+
+  const writeAboutPrompt = (p: JournalPrompt) => {
+    choosePrompt(p);
+    focusEditorRef.current = true;
+    setSubTab('Today');
+  };
 
   // Lockout countdown timer
   const [currentTime, setCurrentTime] = useState(() => Date.now());
@@ -741,16 +771,19 @@ export default function JournalPage(): React.JSX.Element {
       {/* Sub-Navbar Tabs */}
       <nav className="w-full bg-surface-subtle border-b border-line px-4 md:px-6 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar">
-          {(['Today', 'All entries', 'Mood', 'Reflections', 'Privacy'] as JournalSubTab[]).map((tab) => {
+          {SUB_TABS.map((tab) => {
             const isActive = subTab === tab;
             return (
               <button
                 key={tab}
-                onClick={() => setSubTab(tab)}
+                onClick={() => {
+                  setRetroStartId(null);
+                  setSubTab(tab);
+                }}
                 className={
                   isActive
-                    ? 'px-4 py-1.5 rounded-full text-xs font-semibold bg-accent-200 text-ink shadow-card transition-colors shrink-0 cursor-pointer'
-                    : 'px-4 py-1.5 rounded-full text-xs font-medium text-ink-muted hover:bg-neutral-xefefee transition-colors shrink-0 cursor-pointer'
+                    ? 'px-4 py-1.5 rounded-full text-xs font-semibold bg-accent-200 text-ink shadow-card transition-colors shrink-0 cursor-pointer min-h-11 md:min-h-0'
+                    : 'px-4 py-1.5 rounded-full text-xs font-medium text-ink-muted hover:bg-neutral-xefefee transition-colors shrink-0 cursor-pointer min-h-11 md:min-h-0'
                 }
               >
                 {tab}
@@ -855,6 +888,16 @@ export default function JournalPage(): React.JSX.Element {
               )}
             </div>
 
+            {/* Retro offer line (PRD 21.5): newest offer only; the Retros tab lists them all */}
+            {retrosState.offers.length > 0 && (
+              <RetroOfferCard
+                key={retrosState.offers[0].milestone_id}
+                offer={retrosState.offers[0]}
+                onStart={() => startRetroFromToday(retrosState.offers[0].milestone_id)}
+                onDismiss={() => retrosState.dismissOffer(retrosState.offers[0].milestone_id)}
+              />
+            )}
+
             {/* Prompt card */}
             {prompt && !prompt.dismissed && (
               <div className="bg-neutral-xf4efe6 border border-accent-xebe3d3 rounded-[24px] p-4 flex items-center justify-between text-xs">
@@ -887,6 +930,7 @@ export default function JournalPage(): React.JSX.Element {
               <label htmlFor="journal-editor-textarea" className="sr-only">Journal entry content</label>
               <textarea
                 id="journal-editor-textarea"
+                ref={editorRef}
                 value={journalText}
                 onChange={(e) => handleTextChange(e.target.value)}
                 placeholder="Start anywhere. Half-formed thoughts are still worth keeping."
@@ -1401,6 +1445,10 @@ export default function JournalPage(): React.JSX.Element {
             </div>
           </div>
         )}
+
+        {subTab === 'Retros' && <RetrosTab retrosState={retrosState} startMilestoneId={retroStartId} />}
+
+        {subTab === 'Prompts' && <PromptsTab onWrite={writeAboutPrompt} />}
 
         {/* ================================= TAB 5: PRIVACY VIEW ================================= */}
         {subTab === 'Privacy' && (

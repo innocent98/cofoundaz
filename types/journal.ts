@@ -108,3 +108,24 @@ export interface JournalInsightsResponse {
   supportive_card?: SupportiveCard | null;
 }
 
+
+export interface RetroOffer {
+  milestone_id: string;
+  milestone_title: string;
+  completed_at: string;
+  prompt: string;
+}
+
+export interface RetroAnswers {
+  what_worked: string;
+  what_didnt: string;
+  what_change: string;
+}
+
+export interface JournalRetro extends RetroAnswers {
+  id: string;
+  milestone_id: string | null;
+  milestone_title: string | null;
+  created_at: string;
+  updated_at: string;
+}
