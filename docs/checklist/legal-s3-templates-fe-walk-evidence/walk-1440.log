@@ -1,0 +1,29 @@
+catalogue: 3 groups, 3 templates
+PASS [1440] F: Legal tab row has Templates right after Formation and it opens the gallery
+PASS [1440] F: groups render in API order (NDAs, Employment & Contractors, Fundraising)
+PASS [1440] F: group notes shown where the API gives one (Fundraising note)
+PASS [1440] F: every template card shows its name, one-liner and jurisdiction tags (3)
+PASS [1440] F: D-LEG-20 draft chip on exactly the templates whose review_status is not reviewed
+PASS [1440] F: catalogue disclaimer shown verbatim
+PASS [1440] F: one Use template button per template
+PASS [1440] F: gallery: no dashes, never "safe to sign", no horizontal scroll
+PASS [1440] F: gallery: 44px touch targets at 375 : n/a at desktop
+PASS [1440] F: Use template opens the drawer titled "One-way NDA" with one input per API field (6)
+PASS [1440] F: prefilled values match the API and show where they came from
+PASS [1440] F: drawer shows the draft chip and the template disclaimer
+PASS [1440] F: editing "Disclosing party" drops its source chip
+PASS [1440] F: an empty required field is refused in the form ("Fill in Disclosing party.") and nothing is created
+PASS [1440] F: drawer: no dashes; 44px targets at 375 : n/a at desktop
+PASS [1440] F: Cancel closes the drawer without creating anything
+PASS [1440] F: Generate draft creates the draft, toasts, and opens it in Contract review with its review
+PASS [1440] F: "More legal drafts in Documents" opens Documents templates, which lists the same legal templates (D-LEG-21)
+PASS [1440] TM: team member sees the same gallery with Use template on every card and the Documents link
+PASS [1440] TM: team member can open a generator drawer
+PASS [1440] TM: 44px touch targets at 375 : n/a at desktop
+PASS [1440] LA: advisor reads the catalogue (all cards, chips, disclaimer)
+PASS [1440] LA: advisor gets no Use template and no Documents link, and a read-only subtitle
+PASS [1440] LA: API refuses generate for the advisor (403)
+PASS [1440] LA: no dashes, no horizontal scroll, 44px at 375 : n/a at desktop
+PASS [1440] M: mentor gets the shell guard on /legal/templates and the API answers 403
+
+26/26 passed at 1440
