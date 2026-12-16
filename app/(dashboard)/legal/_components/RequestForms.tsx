@@ -13,7 +13,8 @@ import {
   type AdvisorRequest,
   type WriterAdvisorRequest,
 } from "@/lib/api/legal";
-import { Drawer, Field, FormError, darkBtn, inputCls, secondaryBtn } from "./ui";
+import { sendToAdvisor } from "@/lib/api/legal-contracts";
+import { Drawer, Field, FormError, darkBtn, inputCls, labelCls, secondaryBtn } from "./ui";
 
 const SUBJECT_MAX = 200;
 const NOTE_MAX = 2000;
@@ -298,5 +299,135 @@ export function ReviewedDraftDialog({
         </button>
       </div>
     </ModalDialog>
+  );
+}
+
+/**
+ * "Send to my legal advisor" from Contract review (row 39, API L3-C). The slice 2 request, with the
+ * contract's own document fixed and the subject set by the API ("Review: {title}"); only the
+ * advisor and an optional note are asked. The advisor also sees the AI review (D-LEG-25).
+ */
+export function SendToAdvisorDrawer({
+  contract,
+  onClose,
+  onSent,
+}: {
+  contract: { id: string; title: string; target: { name: string } };
+  onClose: () => void;
+  onSent: (request: WriterAdvisorRequest) => void;
+}) {
+  const [advisors, setAdvisors] = useState<TeamMember[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [advisorId, setAdvisorId] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let live = true;
+    listMembers()
+      .then((members) => {
+        if (live) setAdvisors(members.filter((m) => m.role === "legal_advisor"));
+      })
+      .catch((err) => {
+        if (live) setLoadError(toLegalError(err, "Couldn't load your legal advisors. Try again.").message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!advisorId) return setFieldErrors({ advisor_user_id: "Choose a legal advisor." });
+    setBusy(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      const res = await sendToAdvisor(contract.id, { advisor_user_id: advisorId, ...(note.trim() ? { note: note.trim() } : {}) });
+      onSent(res.advisor_request);
+    } catch (err) {
+      const le = toLegalError(err, "Couldn't send this to your advisor. Try again.");
+      const fe = { ...le.fieldErrors };
+      // An unscanned file is a 422 on file_id (slice 2's rule): there is no file picker here, so show it on the form.
+      const fileProblem = fe.file_id ?? fe.document_id;
+      delete fe.file_id;
+      delete fe.document_id;
+      setFieldErrors(fe);
+      setError(fileProblem ?? (Object.keys(fe).length > 0 ? null : le.message));
+      setBusy(false);
+    }
+  };
+
+  const noAdvisors = advisors !== null && advisors.length === 0;
+
+  return (
+    <Drawer
+      title="Send to my legal advisor"
+      onClose={onClose}
+      footer={
+        <div className="flex gap-3">
+          <button type="button" onClick={onClose} className={`${secondaryBtn} flex-1`} disabled={busy}>
+            Cancel
+          </button>
+          <button type="submit" form="send-advisor-form" className={`${darkBtn} flex-1`} disabled={busy || advisors === null || noAdvisors}>
+            {busy ? "Sending" : "Send request"}
+          </button>
+        </div>
+      }
+    >
+      {loadError ? (
+        <div role="alert" className="space-y-3">
+          <FormError message={loadError} />
+          <button type="button" className={secondaryBtn} onClick={() => { setLoadError(null); setAttempt((n) => n + 1); }}>
+            Retry
+          </button>
+        </div>
+      ) : advisors === null ? (
+        <p role="status" className="text-sm text-neutral-500">Loading your legal advisors</p>
+      ) : (
+        <form id="send-advisor-form" onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
+          <FormError message={error} />
+          {noAdvisors && (
+            <p role="status" className="text-sm text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-input px-3 py-2">
+              No legal advisor is in this workspace yet. Invite one from Team with the Legal Advisor role, then come back.
+            </p>
+          )}
+          <div className="space-y-1">
+            <p className={labelCls}>Document</p>
+            <p className="text-sm text-neutral-900 break-words">{contract.target.name}</p>
+            <p className="text-xs text-neutral-500">Subject: Review: {contract.title}</p>
+          </div>
+          <Field label="Legal advisor" htmlFor="send-advisor" error={fieldErrors.advisor_user_id}>
+            <select
+              id="send-advisor"
+              value={advisorId}
+              onChange={(e) => {
+                setAdvisorId(e.target.value);
+                setFieldErrors((f) => ({ ...f, advisor_user_id: "" }));
+              }}
+              className={inputCls}
+              disabled={noAdvisors}
+            >
+              <option value="">Choose an advisor</option>
+              {advisors.map((a) => (
+                <option key={a.user_id} value={a.user_id}>
+                  {memberLabel(a)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Note (optional)" htmlFor="send-note" error={fieldErrors.note} hint="What should they look at first?">
+            <textarea id="send-note" value={note} maxLength={NOTE_MAX} rows={4} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+          </Field>
+          <p className="text-xs text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-input px-3 py-2">
+            Your advisor will also see the AI review of this contract.
+          </p>
+        </form>
+      )}
+    </Drawer>
   );
 }

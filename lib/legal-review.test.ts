@@ -99,3 +99,20 @@ describe('file gates', () => {
     expect(isReviewableFile({ filename: 'a.png', scan_status: 'clean' })).toBe(false);
   });
 });
+
+describe('hand-off copy', () => {
+  it('words the two accept confirms and the signature chip', async () => {
+    const m = await import('./legal-review');
+    expect(m.highRiskQuestion(1)).toBe('This contract has 1 high risk finding. Continue to signature anyway?');
+    expect(m.highRiskQuestion(3)).toBe('This contract has 3 high risk findings. Continue to signature anyway?');
+    expect(m.unreviewedBody(null)).toMatch(/has not been reviewed/);
+    expect(m.unreviewedBody('running')).toMatch(/still running/);
+    expect(m.safeSignPath('/documents/signatures?file=d0ad7ae9-f831-4ac3-9413-327fc6ef18a5')).toBe('/documents/signatures?file=d0ad7ae9-f831-4ac3-9413-327fc6ef18a5');
+    expect(m.safeSignPath('//evil.example')).toBeNull();
+    const fmt = () => '16 Dec 2026';
+    expect(m.signatureChip({ status: 'awaiting', signed_at: null }, fmt)?.label).toBe('Awaiting signature');
+    expect(m.signatureChip({ status: 'complete', signed_at: '2026-12-16T13:51:02Z' }, fmt)?.label).toBe('Signed 16 Dec 2026');
+    expect(m.signatureChip({ status: 'cancelled', signed_at: null }, fmt)).toBeNull();
+    expect(m.signatureChip(null, fmt)).toBeNull();
+  });
+});

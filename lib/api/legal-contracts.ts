@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { WriterAdvisorRequest } from './legal';
 
 // Legal slice 3, AI Contract Review (API L3-B). Shapes are copied from the live captures in
 // cofoundaz-api docs/fe-integration-guide-legal-contracts.md. Reads are open to founder, team
@@ -87,6 +88,16 @@ export interface ContractTarget {
   name: string;
 }
 
+/** The newest e-signature request on the contract's PDF, read live from Documents (API L3-C). */
+export interface ContractSignature {
+  id: string;
+  /** Documents' values: note `complete`, not `completed`. */
+  status: 'awaiting' | 'complete' | 'cancelled' | string;
+  file_id: string;
+  requested_at: string;
+  signed_at: string | null;
+}
+
 export interface Contract<R extends ReviewSummary = ReviewSummary> {
   id: string;
   title: string;
@@ -96,8 +107,11 @@ export interface Contract<R extends ReviewSummary = ReviewSummary> {
   template_key: string | null;
   status: ContractStatus;
   target: ContractTarget;
+  /** The newest advisor request for this contract. */
   advisor_request_id: string | null;
   accepted_at: string | null;
+  /** Null until a signature request exists on the contract's PDF. */
+  signature?: ContractSignature | null;
   created_at: string;
   updated_at: string;
   /** Absent (not null) on the legal advisor's shape. */
@@ -162,4 +176,45 @@ export async function rerunReview(id: string): Promise<RerunResult> {
 
 export async function listReviews(id: string): Promise<ReviewSummary[]> {
   return unwrap(await apiClient<Envelope<{ reviews: ReviewSummary[] }>>(`/legal/contracts/${enc(id)}/reviews`)).reviews;
+}
+
+// ---------------------------------------------------------------- hand-offs (API L3-C)
+
+export interface SendToAdvisorInput {
+  advisor_user_id: string;
+  /** 1 to 2,000 characters. The subject is set by the API: "Review: {title}". */
+  note?: string;
+}
+
+export async function sendToAdvisor(id: string, input: SendToAdvisorInput): Promise<{ advisor_request: WriterAdvisorRequest; contract: Contract }> {
+  return unwrap(
+    await apiClient<Envelope<{ advisor_request: WriterAdvisorRequest; contract: Contract }>>(
+      `/legal/contracts/${enc(id)}/send-to-advisor`,
+      json('POST', input),
+    ),
+  );
+}
+
+export interface AcceptInput {
+  /** Send only after the founder confirmed the high risk dialog. */
+  acknowledge_high_risk?: boolean;
+  /** Send only after the founder confirmed the not-reviewed dialog. */
+  acknowledge_unreviewed?: boolean;
+}
+
+export interface AcceptResult {
+  contract: Contract;
+  /** Beside `contract`, not inside it. */
+  file_id: string;
+  file_scan_status: string;
+  sign_path: string;
+}
+
+export async function acceptContract(id: string, input: AcceptInput = {}): Promise<AcceptResult> {
+  return unwrap(await apiClient<Envelope<AcceptResult>>(`/legal/contracts/${enc(id)}/accept`, json('POST', input)));
+}
+
+/** Scan state of the PDF to sign (`scan_status` here, `file_scan_status` on accept). */
+export async function getFileScanStatus(fileId: string): Promise<string> {
+  return unwrap(await apiClient<Envelope<{ scan_status: string }>>(`/documents/files/${enc(fileId)}`)).scan_status;
 }

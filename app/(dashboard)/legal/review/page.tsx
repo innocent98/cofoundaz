@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FileSearch } from "lucide-react";
 import { listContracts, type Contract } from "@/lib/api/legal-contracts";
 import { formatTimestamp } from "@/lib/legal-format";
-import { SEVERITY_CHIP, SOURCE_LABEL, contractTypeLabel, reviewStatusLabel } from "@/lib/legal-review";
+import { SEVERITY_CHIP, SOURCE_LABEL, contractTypeLabel, reviewStatusLabel, signatureChip } from "@/lib/legal-review";
 import { useLegalResource } from "@/hooks/useLegalResource";
 import { useToast } from "../ToastContext";
 import { useLegalAccess } from "../_components/useLegalAccess";
@@ -23,6 +23,14 @@ function rowChipClass(c: Contract): string {
   }
   if (r?.status === "failed") return SEVERITY_CHIP.high;
   return "bg-accent-100 text-accent-800 border-accent-200";
+}
+
+/** Accepted / awaiting signature / signed, read from the contract (API L3-C). */
+function StateChip({ c }: { c: Contract }) {
+  const sig = signatureChip(c.signature, formatTimestamp);
+  if (sig) return <StatusChip label={sig.label} className={sig.className} />;
+  if (c.status === "accepted") return <StatusChip label="Accepted" className="bg-accent-100 text-accent-800 border-accent-200" />;
+  return null;
 }
 
 function rowMeta(c: Contract): string {
@@ -105,7 +113,10 @@ export default function ContractReviewListPage() {
                       </div>
                       <p className="text-xs text-neutral-500 break-words">{rowMeta(c)}</p>
                       <div className="flex items-center justify-between gap-3">
-                        <StatusChip label={reviewStatusLabel(c.latest_review)} className={rowChipClass(c)} />
+                        <span className="flex flex-wrap gap-1.5">
+                          <StatusChip label={reviewStatusLabel(c.latest_review)} className={rowChipClass(c)} />
+                          <StateChip c={c} />
+                        </span>
                         <span className="text-xs text-neutral-500">{formatTimestamp(c.created_at)}</span>
                       </div>
                     </li>
@@ -135,7 +146,10 @@ export default function ContractReviewListPage() {
                           </td>
                           <td className="py-4 px-6 text-neutral-600 break-words">{c.counterparty ?? ""}</td>
                           <td className="py-4 px-6">
-                            <StatusChip label={reviewStatusLabel(c.latest_review)} className={rowChipClass(c)} />
+                            <span className="flex flex-wrap gap-1.5">
+                              <StatusChip label={reviewStatusLabel(c.latest_review)} className={rowChipClass(c)} />
+                              <StateChip c={c} />
+                            </span>
                           </td>
                           <td className="py-4 px-6 text-neutral-600">{formatTimestamp(c.created_at)}</td>
                         </tr>

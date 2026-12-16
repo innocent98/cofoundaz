@@ -286,6 +286,8 @@ export interface WriterAdvisorRequest {
   status: AdvisorRequestStatus;
   comment_count: number;
   attachment: RequestAttachment;
+  /** Set when the request came from Contract review (API L3-C); null after the contract is deleted. */
+  contract_id?: string | null;
   advisor: { id: string; name: string };
   returned_file?: ReturnedFile | null;
   returned_at?: string | null;
@@ -302,6 +304,7 @@ export interface AdvisorSideRequest {
   note: string | null;
   status: AdvisorRequestStatus;
   attachment: RequestAttachment;
+  contract_id?: string | null;
   returned_file: ReturnedFile | null;
   returned_at: string | null;
   cancelled_at: string | null;

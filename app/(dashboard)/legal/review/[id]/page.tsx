@@ -37,6 +37,7 @@ import {
   isPending,
   reviewProblem,
   reviewStatusLabel,
+  signatureChip,
 } from "@/lib/legal-review";
 import { FileViewer } from "@/components/documents/file-viewer";
 import { ToastProvider as DocumentsToastProvider } from "@/app/(dashboard)/documents/ToastContext";
@@ -44,6 +45,7 @@ import { useLegalResource } from "@/hooks/useLegalResource";
 import { useToast } from "../../ToastContext";
 import { useLegalAccess } from "../../_components/useLegalAccess";
 import { EditContractDrawer } from "../../_components/ReviewForms";
+import { HandoffActions } from "../../_components/ContractHandoffs";
 import {
   ConfirmDialog,
   ResourceGate,
@@ -184,11 +186,7 @@ export default function ContractReviewDetailPage() {
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  {data.status === "archived" && (
-                    <div className="mt-2">
-                      <StatusChip label="Archived" className="bg-neutral-100 text-neutral-600 border-neutral-200" />
-                    </div>
-                  )}
+                  <ContractStateLine contract={data} canWrite={canWrite} />
                 </div>
                 {canWrite && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -216,6 +214,7 @@ export default function ContractReviewDetailPage() {
                     onRun={() => void runReview()}
                     onCheckAgain={checkAgain}
                   />
+                  {canWrite && <HandoffActions contract={data} onChanged={reload} onRunReview={() => void runReview()} />}
                   {review && <ReviewHistory contractId={data.id} latestKey={`${review.id}:${review.status}`} />}
                 </section>
 
@@ -526,5 +525,28 @@ function ReviewHistory({ contractId, latestKey }: { contractId: string; latestKe
         )}
       </div>
     </details>
+  );
+}
+
+/** Archived, accepted and signed state, and the link to the advisor request if one was sent. */
+function ContractStateLine({ contract, canWrite }: { contract: ContractDetail; canWrite: boolean }) {
+  const sig = signatureChip(contract.signature, formatTimestamp);
+  const chips: { label: string; className: string }[] = [];
+  if (contract.status === "archived") chips.push({ label: "Archived", className: "bg-neutral-100 text-neutral-600 border-neutral-200" });
+  if (contract.status === "accepted" && !sig) chips.push({ label: "Accepted", className: "bg-accent-100 text-accent-800 border-accent-200" });
+  if (sig) chips.push(sig);
+  const showRequest = canWrite && contract.advisor_request_id;
+  if (!chips.length && !showRequest) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {chips.map((c) => (
+        <StatusChip key={c.label} label={c.label} className={c.className} />
+      ))}
+      {showRequest && (
+        <Link href={`/legal/requests/${encodeURIComponent(contract.advisor_request_id as string)}`} className={linkBtn}>
+          Sent to your legal advisor: open the request
+        </Link>
+      )}
+    </div>
   );
 }
