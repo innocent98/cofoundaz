@@ -17,6 +17,12 @@ import {
   listJournalEntries,
   isJournalNotConfigured,
   journalApiClient,
+  getRetroOffers,
+  dismissRetroOffer,
+  listRetros,
+  createRetro,
+  updateRetro,
+  deleteRetro,
 } from './journal';
 import * as clientModule from './client';
 
@@ -237,5 +243,72 @@ describe('lib/api/journal', () => {
       error: { code: 'NOT_FOUND' },
     });
     expect(isJournalNotConfigured(otherErr)).toBe(false);
+  });
+
+  describe('retros', () => {
+    const retro = {
+      id: 'retro-1',
+      milestone_id: 'ms-1',
+      milestone_title: 'Validate demand',
+      created_at: '2026-10-29T20:07:49.792315Z',
+      updated_at: '2026-10-29T20:07:49.792315Z',
+      what_worked: 'Talking to users first',
+      what_didnt: 'Pricing guesses',
+      what_change: 'Test price earlier',
+    };
+
+    it('reads offers from data.offers', async () => {
+      const spy = vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({
+        data: { offers: [{ milestone_id: 'ms-1', milestone_title: 'Validate demand', completed_at: 'x', prompt: 'Run a 5-minute retro on Validate demand?' }] },
+      });
+      const offers = await getRetroOffers();
+      expect(spy).toHaveBeenCalledWith('/journal/retros/offers', expect.anything());
+      expect(offers[0].prompt).toBe('Run a 5-minute retro on Validate demand?');
+    });
+
+    it('dismisses an offer by milestone id', async () => {
+      const spy = vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({ data: { dismissed: true } });
+      await dismissRetroOffer('ms-1');
+      expect(spy).toHaveBeenCalledWith('/journal/retros/offers/ms-1/dismiss', expect.objectContaining({ method: 'POST' }));
+    });
+
+    it('lists retros from data.retros', async () => {
+      vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({ data: { retros: [retro] } });
+      expect(await listRetros()).toEqual([retro]);
+    });
+
+    it('creates with milestone_id and the three answers', async () => {
+      const spy = vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({ data: retro });
+      await createRetro('ms-1', { what_worked: 'a', what_didnt: '', what_change: 'c' });
+      expect(spy).toHaveBeenCalledWith(
+        '/journal/retros',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ milestone_id: 'ms-1', what_worked: 'a', what_didnt: '', what_change: 'c' }),
+        })
+      );
+    });
+
+    it('updates with PUT (full replace) and deletes with DELETE', async () => {
+      const spy = vi.spyOn(clientModule, 'apiClient').mockResolvedValueOnce({ data: retro }).mockResolvedValueOnce({ data: { deleted: true } });
+      await updateRetro('retro-1', { what_worked: 'a', what_didnt: 'b', what_change: 'c' });
+      await deleteRetro('retro-1');
+      expect(spy).toHaveBeenNthCalledWith(1, '/journal/retros/retro-1', expect.objectContaining({ method: 'PUT' }));
+      expect(spy).toHaveBeenNthCalledWith(2, '/journal/retros/retro-1', expect.objectContaining({ method: 'DELETE' }));
+    });
+
+    it('sends the unlock token and shows the lock screen on 423', async () => {
+      setJournalToken('tok');
+      const lockHandler = vi.fn();
+      const unsub = subscribeToLockEvent(lockHandler);
+      const spy = vi.spyOn(clientModule, 'apiClient').mockRejectedValueOnce(
+        new clientModule.ApiError(423, 'Locked', { error: { code: 'JOURNAL_LOCKED' } })
+      );
+      await expect(listRetros()).rejects.toBeInstanceOf(clientModule.ApiError);
+      const headers = (spy.mock.calls[0][1] as RequestInit).headers as Headers;
+      expect(headers.get('X-Journal-Token')).toBe('tok');
+      expect(lockHandler).toHaveBeenCalled();
+      unsub();
+    });
   });
 });

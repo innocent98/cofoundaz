@@ -65,6 +65,7 @@ export interface UseJournalReturn {
   promptError: string | null;
   dismissPrompt: () => Promise<void>;
   nextLibraryPrompt: () => Promise<void>;
+  choosePrompt: (prompt: JournalPrompt) => void;
   todayEntry: JournalEntryDetail | null;
   todayEntryLoading: boolean;
   todayError: string | null;
@@ -530,6 +531,11 @@ export function useJournal(): UseJournalReturn {
     }
   };
 
+  // Prompt library "Write about this": show the chosen prompt on Today (client only, nothing is stored)
+  const choosePrompt = (chosen: JournalPrompt) => {
+    setPrompt({ prompt: chosen.prompt, theme: chosen.theme, dismissed: false });
+  };
+
   // Load today entry
   const loadTodayEntry = async () => {
     const localToday = getLocalTodayDateIso();
@@ -724,6 +730,7 @@ export function useJournal(): UseJournalReturn {
     promptError,
     dismissPrompt,
     nextLibraryPrompt,
+    choosePrompt,
     todayEntry,
     todayEntryLoading,
     todayError,

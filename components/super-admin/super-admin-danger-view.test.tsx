@@ -73,9 +73,10 @@ describe('SuperAdminDangerView', () => {
     const create = vi.spyOn(danger, 'requestApproval').mockResolvedValue(createdCap.data as danger.ApprovalRequest);
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on maintenance mode' }));
-    expect(screen.getByText(/Every founder's saves are blocked until someone switches maintenance off/)).toBeInTheDocument();
-    const select = screen.getByLabelText('Approver') as HTMLSelectElement;
+    expect(await screen.findByText(/Every founder's saves are blocked until someone switches maintenance off/)).toBeInTheDocument();
+    const select = (await screen.findByLabelText('Approver')) as HTMLSelectElement;
     expect(select.options[0].textContent).toBe('Any other Super Admin');
+    await waitFor(() => expect(select.options.length).toBeGreaterThan(1));
     fireEvent.change(select, { target: { value: APPROVER.user_id } });
     fireEvent.change(screen.getByLabelText(/Message founders/), { target: { value: 'Back by 10:00 WAT' } });
     await fill();
@@ -96,8 +97,8 @@ describe('SuperAdminDangerView', () => {
     const create = vi.spyOn(danger, 'requestApproval').mockResolvedValue(createdCap.data as danger.ApprovalRequest);
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
+    expect(await screen.findByText(/including you once it's approved/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Message founders/)).not.toBeInTheDocument();
-    expect(screen.getByText(/including you once it's approved/)).toBeInTheDocument();
     await fill();
     submit('Send request');
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -108,7 +109,7 @@ describe('SuperAdminDangerView', () => {
   it('blocks a message over 280 characters', async () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on maintenance mode' }));
-    fireEvent.change(screen.getByLabelText(/Message founders/), { target: { value: 'x'.repeat(281) } });
+    fireEvent.change(await screen.findByLabelText(/Message founders/), { target: { value: 'x'.repeat(281) } });
     await fill();
     expect(screen.getByRole('button', { name: 'Send request' })).toBeDisabled();
   });
@@ -152,7 +153,7 @@ describe('SuperAdminDangerView', () => {
     mount(A);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     await fill();
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw request' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Withdraw request' }));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(PENDING[0].id, { reason: 'Because the incident needs it', totp_code: '123456' }));
     expect(await screen.findByText('Request cancelled.')).toBeInTheDocument();
   });
@@ -188,7 +189,7 @@ describe('SuperAdminDangerView', () => {
     vi.stubGlobal('location', { ...window.location, assign });
     mount(B);
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    expect(screen.getByText(/including you once it's approved/)).toBeInTheDocument();
+    expect(await screen.findByText(/including you once it's approved/)).toBeInTheDocument();
     await fill();
     fireEvent.click(screen.getAllByRole('button', { name: 'Approve' }).at(-1)!);
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?session=signedout'));
