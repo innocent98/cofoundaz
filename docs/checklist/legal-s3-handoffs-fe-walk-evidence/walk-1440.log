@@ -1,0 +1,26 @@
+nda high=3 scanned=ready docx=ready
+PASS [1440] F: "Next step" card shows both hand-offs and says accepting signs nothing
+PASS [1440] F: review page: no dashes, never "safe to sign", no horizontal scroll, 44px at 375 : n/a at desktop
+PASS [1440] F: send drawer: advisor picker lists only legal advisors, fixed subject, "advisor will also see the AI review" note
+PASS [1440] F: send drawer: Send request with no advisor says "Choose a legal advisor."
+PASS [1440] F: send drawer: 44px at 375, no dashes : n/a at desktop
+PASS [1440] F: Send request creates the advisor request, toasts and opens it; the request shows the AI review
+PASS [1440] F: contract page now links back: "Sent to your legal advisor: open the request"
+PASS [1440] F: Accept on a PDF with 3 high risk finding(s) opens the high risk dialog; Continue stays off until the box is ticked
+PASS [1440] F: high risk dialog: Go back closes it and nothing is accepted
+PASS [1440] F: high risk dialog: tick, Continue, contract accepted, routed to the signatures page for its PDF
+PASS [1440] F: accepted contract shows the Accepted chip on its page and in the list
+PASS [1440] F: founder edits the generated draft in Documents and saves it
+PASS [1440] F: Accept on the edited draft opens the separate not-reviewed dialog with Run review and Continue without a review
+PASS [1440] F: not-reviewed dialog: Continue without a review accepts and routes to signatures : exported PDF; scan wait shown
+PASS [1440] F: Accept on a DOCX shows the API's PDF-only message and stays on the page
+PASS [1440] F: archived contract offers no hand-offs, only "Unarchive it" guidance
+PASS [1440] TM: team member sees both hand-offs
+PASS [1440] TM: 44px at 375 : n/a at desktop
+PASS [1440] LA: advisor's request shows the AI review: findings, counts, disclaimer
+PASS [1440] LA: AI review panel: no dashes, never "safe to sign", 44px at 375 : n/a at desktop
+PASS [1440] LA: "Open the full review" opens the contract read-only (no Next step)
+PASS [1440] LA: API refuses accept and send-to-advisor for the advisor (403)
+PASS [1440] M: mentor gets the shell guard and the API refuses accept (403)
+
+23 checks, 23 pass, 0 fail

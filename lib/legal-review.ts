@@ -205,3 +205,47 @@ export function isReviewableFile(f: { filename: string; scan_status: string }): 
   const name = f.filename.toLowerCase();
   return f.scan_status === 'clean' && (name.endsWith('.pdf') || name.endsWith('.docx'));
 }
+
+// ---------------------------------------------------------------- hand-offs (FE L3-3)
+
+export const SEND_TO_ADVISOR_NOTE = 'Your advisor will also see the AI review of this contract.';
+export const PREPARING_PDF_COPY = 'Preparing the PDF for signing';
+export const SCAN_POLL_MS = 2000;
+export const SCAN_POLL_LIMIT_MS = 30_000;
+
+/** "This contract has 1 high risk finding. Continue to signature anyway?" (design §7, D-LEG-27). */
+export function highRiskQuestion(high: number): string {
+  return `This contract has ${high} high risk ${high === 1 ? 'finding' : 'findings'}. Continue to signature anyway?`;
+}
+export const HIGH_RISK_CHECKBOX = 'I have read the high risk findings';
+
+/** The second, separate confirm: the text to be signed has no finished review (D-LEG-27). */
+export function unreviewedBody(reviewStatus: string | null): string {
+  if (reviewStatus === 'queued' || reviewStatus === 'running') {
+    return 'The review of this version is still running. You can wait for it, or continue to signature without it.';
+  }
+  if (reviewStatus === 'failed') return 'The review of this version did not finish. Run it again, or continue to signature without it.';
+  if (reviewStatus === 'skipped_budget') {
+    return "This version was not reviewed because today's AI allowance ran low. Run the review, or continue to signature without it.";
+  }
+  return 'This version has not been reviewed. Run the review, or continue to signature without it.';
+}
+export const UNREVIEWED_QUESTION = 'This version has not been reviewed. Continue to signature anyway?';
+
+/** `sign_path` comes from the API; only ever route to the Documents signatures page. */
+export function safeSignPath(path: string | null | undefined): string | null {
+  return path && /^\/documents\/signatures\?file=[0-9a-zA-Z-]+$/.test(path) ? path : null;
+}
+
+/** Chip for the signed state read from Documents: awaiting, complete; cancelled hides it. */
+export function signatureChip(
+  sig: { status: string; signed_at: string | null } | null | undefined,
+  format: (iso: string) => string,
+): { label: string; className: string } | null {
+  if (!sig) return null;
+  if (sig.status === 'awaiting') return { label: 'Awaiting signature', className: 'bg-warning-50 text-warning-800 border-warning-100' };
+  if (sig.status === 'complete') {
+    return { label: sig.signed_at ? `Signed ${format(sig.signed_at)}` : 'Signed', className: 'bg-success-50 text-success-700 border-success-100' };
+  }
+  return null;
+}

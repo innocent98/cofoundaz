@@ -109,7 +109,7 @@ No API exists (`GET /legal/templates`, `POST /legal/templates/{id}/generate`) an
 | 36 | ✅ | Severity chips (**High risk** / **Caution** / **FYI**) match the PRD, but clause ref, plain-language explanation and suggested action are fixed strings | Med | 3 **Done: real findings from API L3-B rendered by FE L3-1 (2026-12-16).** |
 | 37 | ✅ | Left pane is a "mock skeleton for document text highlighting" — no `PdfViewer`, no clause highlights | Med | 3, FE **Done FE L3-1: text pane with verified excerpts highlighted + Open original (D-LEG-26: not a PdfViewer) (2026-12-16).** |
 | 38 | ✅ | Footer reads a hard-coded "3 findings · 1 high risk"; PRD wants **"{n} findings · {h} high risk."** | Low | FE **Done FE L3-1: footer from the server's counts (2026-12-16).** |
-| 39 | ❌ | **"Send to my legal advisor"** toasts; PRD routes it into 13.6. **"Accept & continue to signature"** toasts; PRD routes it into Module 18 e-signatures | Med | 2, 3, FE |
+| 39 | ✅ | **"Send to my legal advisor"** toasts; PRD routes it into 13.6. **"Accept & continue to signature"** toasts; PRD routes it into Module 18 e-signatures | Med | 2, 3, FE FE L3-3 2026-12-16: both buttons real (advisor request with AI review; accept with the two D-LEG-27 confirms, scan wait, route to e-signature) |
 | 40 | ✅ | Event `legal.contract.flagged` and the notification **"Contract review flagged {n} issues in {doc}"** CTA **"See findings"** are not built | Med | 3 **Done: API L3-B emits it (in-app only); FE L3-1 links it to `/legal/review/{id}` (2026-12-16).** |
 
 ## 13.6 Legal Advisor Requests (`/legal/requests`) — Slice 2

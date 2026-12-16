@@ -26,6 +26,7 @@ import { useToast } from "../../ToastContext";
 import { useLegalAccess } from "../../_components/useLegalAccess";
 import { ReviewedDraftDialog } from "../../_components/RequestForms";
 import { RequestThread } from "../../_components/RequestThread";
+import { RequestAiReview } from "../../_components/ContractHandoffs";
 import { ConfirmDialog, EmptyBlock, ResourceGate, SkeletonRows, StatusChip, darkBtn, primaryBtn, secondaryBtn } from "../../_components/ui";
 
 type Loaded = { request: AdvisorRequest } | { missing: true };
@@ -185,6 +186,8 @@ export default function AdvisorRequestPage() {
                 )}
               </div>
             </section>
+
+            {r.contract_id && r.status !== "cancelled" && <RequestAiReview contractId={r.contract_id} />}
 
             <RequestThread requestId={r.id} open={r.status !== "cancelled"} onPosted={resource.reload} onGone={markGone} />
 
