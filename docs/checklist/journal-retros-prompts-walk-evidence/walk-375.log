@@ -1,0 +1,45 @@
+PASS [375] setup: two milestones completed via PATCH status=done appear as offers (newest first) : Walk 375-revi pricing test | Walk 375-revi interviews
+PASS [375] tabs: seven tabs in order with Retros and Prompts before Privacy
+PASS [375] today: offer line shows the newest offer with Start retro and Dismiss
+PASS [375] today: Start retro opens the Retros tab with that milestone form open
+PASS [375] retro form: Save retro is disabled with no answer
+PASS [375] retro form: three labelled fields: What worked, What didn't, What we'll change
+PASS [375] retro form: Cancel closes the form and the offer card returns
+PASS [375] retro form: Save retro posts the three answers (201) and the past-retro card shows them
+PASS [375] retro form: the saved retro is in GET /retros with the same text and its offer is gone (API)
+PASS [375] past retro: Edit opens the form prefilled; Cancel keeps the card unchanged
+PASS [375] past retro: Edit + Save changes sends PUT (200), clears an answer, card shows "Nothing written" and "edited"
+PASS [375] past retro: View on roadmap links to /roadmap
+PASS [375] past retro: Delete asks first; Keep it keeps the retro (no DELETE sent)
+PASS [375] layout: Retros tab: no horizontal page scroll
+PASS [375] touch: Retros tab: buttons and links at least 44px tall at 375
+PASS [375] copy: Retros tab: no em or en dashes
+PASS [375] past retro: Delete retro sends DELETE (200), card goes, API 404, and the milestone is offered again
+PASS [375] retro form: 409 RETRO_EXISTS shows the API message inline (retro written elsewhere while the form was open)
+PASS [375] retros: reload: the retro written elsewhere is listed, its offer is gone
+PASS [375] retros: Dismiss on an offer sends POST dismiss (200), it goes and stays gone after reload
+PASS [375] prompts: Prompts tab: 20 prompts in four groups Decisions, Energy, Team, Wins (GET /prompts/library)
+PASS [375] prompts: chip Decisions shows only its 5 prompts, no new request
+PASS [375] prompts: chip Energy shows only its 5 prompts, no new request
+PASS [375] prompts: chip Team shows only its 5 prompts, no new request
+PASS [375] prompts: chip Wins shows only its 5 prompts, no new request
+PASS [375] prompts: chip All shows all 20 again
+PASS [375] layout: Prompts tab: no horizontal page scroll
+PASS [375] touch: Prompts tab: buttons at least 44px tall at 375
+PASS [375] copy: Prompts tab: no em or en dashes
+PASS [375] prompts: Write about this: switches to Today, shows that prompt, focuses the editor
+PASS [375] prompts: Another still cycles after a chosen prompt
+PASS [375] lock: with a passcode set, Retros and Prompts API calls answer 423 without a token
+PASS [375] lock: reload shows the lock screen, no Retros or Prompts tab visible
+PASS [375] lock: unlock, then Retros loads with the token (200)
+PASS [375] lock: Lock journal from the Retros tab returns to the lock screen
+PASS [375] lock: unlock again: Prompts tab loads (library 200 with token)
+PASS [375] cleanup: passcode removed after the lock rows (DELETE /passcode 200) : 200
+PASS [375] retros: empty state: with no offers and no retros the tab says "No retros yet..."
+PASS [375] today: Today shows no offer line when there are no offers
+PASS [375] denied team_member: API: GET /retros, /retros/offers, /prompts/library and POST /retros answer 403
+PASS [375] denied team_member: UI: /journal by URL shows no Retros or Prompts tab and no retro text
+PASS [375] denied mentor: API: GET /retros, /retros/offers, /prompts/library and POST /retros answer 403
+PASS [375] denied mentor: UI: /journal by URL shows no Retros or Prompts tab and no retro text
+
+375: 43 pass, 0 fail

@@ -1,0 +1,303 @@
+[
+ {
+  "area": "setup",
+  "check": "two milestones completed via PATCH status=done appear as offers (newest first)",
+  "w": 1440,
+  "ok": true,
+  "note": "Walk 1440-qxga pricing test | Walk 1440-qxga interviews"
+ },
+ {
+  "area": "tabs",
+  "check": "seven tabs in order with Retros and Prompts before Privacy",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "today",
+  "check": "offer line shows the newest offer with Start retro and Dismiss",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "today",
+  "check": "Start retro opens the Retros tab with that milestone form open",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "Save retro is disabled with no answer",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "three labelled fields: What worked, What didn't, What we'll change",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "Cancel closes the form and the offer card returns",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "Save retro posts the three answers (201) and the past-retro card shows them",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "the saved retro is in GET /retros with the same text and its offer is gone (API)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "past retro",
+  "check": "Edit opens the form prefilled; Cancel keeps the card unchanged",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "past retro",
+  "check": "Edit + Save changes sends PUT (200), clears an answer, card shows \"Nothing written\" and \"edited\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "past retro",
+  "check": "View on roadmap links to /roadmap",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "past retro",
+  "check": "Delete asks first; Keep it keeps the retro (no DELETE sent)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "Retros tab: no horizontal page scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "Retros tab: buttons and links at least 44px tall at 375",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "area": "copy",
+  "check": "Retros tab: no em or en dashes",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "past retro",
+  "check": "Delete retro sends DELETE (200), card goes, API 404, and the milestone is offered again",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retro form",
+  "check": "409 RETRO_EXISTS shows the API message inline (retro written elsewhere while the form was open)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retros",
+  "check": "reload: the retro written elsewhere is listed, its offer is gone",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "retros",
+  "check": "Dismiss on an offer sends POST dismiss (200), it goes and stays gone after reload",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "Prompts tab: 20 prompts in four groups Decisions, Energy, Team, Wins (GET /prompts/library)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "chip Decisions shows only its 5 prompts, no new request",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "chip Energy shows only its 5 prompts, no new request",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "chip Team shows only its 5 prompts, no new request",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "chip Wins shows only its 5 prompts, no new request",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "chip All shows all 20 again",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "layout",
+  "check": "Prompts tab: no horizontal page scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "touch",
+  "check": "Prompts tab: buttons at least 44px tall at 375",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "area": "copy",
+  "check": "Prompts tab: no em or en dashes",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "Write about this: switches to Today, shows that prompt, focuses the editor",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "prompts",
+  "check": "Another still cycles after a chosen prompt",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "lock",
+  "check": "with a passcode set, Retros and Prompts API calls answer 423 without a token",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "lock",
+  "check": "reload shows the lock screen, no Retros or Prompts tab visible",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "lock",
+  "check": "unlock, then Retros loads with the token (200)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "lock",
+  "check": "Lock journal from the Retros tab returns to the lock screen",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "lock",
+  "check": "unlock again: Prompts tab loads (library 200 with token)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "cleanup",
+  "check": "passcode removed after the lock rows (DELETE /passcode 200)",
+  "w": 1440,
+  "ok": true,
+  "note": "200"
+ },
+ {
+  "area": "retros",
+  "check": "empty state: with no offers and no retros the tab says \"No retros yet...\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "today",
+  "check": "Today shows no offer line when there are no offers",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "denied team_member",
+  "check": "API: GET /retros, /retros/offers, /prompts/library and POST /retros answer 403",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "denied team_member",
+  "check": "UI: /journal by URL shows no Retros or Prompts tab and no retro text",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "denied mentor",
+  "check": "API: GET /retros, /retros/offers, /prompts/library and POST /retros answer 403",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "area": "denied mentor",
+  "check": "UI: /journal by URL shows no Retros or Prompts tab and no retro text",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ }
+]

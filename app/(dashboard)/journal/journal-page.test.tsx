@@ -9,6 +9,22 @@ vi.mock('@/components/sidebar-context', () => ({
   useSidebar: () => ({ openSidebar: vi.fn(), isOpen: false }),
 }));
 
+const retrosMock = {
+  offers: [] as Array<{ milestone_id: string; milestone_title: string; completed_at: string; prompt: string }>,
+  retros: [],
+  loading: false,
+  loaded: true,
+  error: null,
+  reload: vi.fn(),
+  dismissOffer: vi.fn().mockResolvedValue({ ok: true }),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+};
+vi.mock('@/hooks/useJournalRetros', () => ({
+  useJournalRetros: () => retrosMock,
+}));
+
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
@@ -57,6 +73,7 @@ describe('JournalPage', () => {
     promptError: null,
     dismissPrompt: vi.fn().mockResolvedValue(undefined),
     nextLibraryPrompt: vi.fn().mockResolvedValue(undefined),
+    choosePrompt: vi.fn(),
     todayEntry: null,
     todayEntryLoading: false,
     todayError: null,
@@ -338,5 +355,34 @@ describe('JournalPage', () => {
       // Switches back to Today view
       expect(screen.getByPlaceholderText(/Start anywhere/i)).toBeInTheDocument();
     });
+  });
+
+  it('shows the Retros and Prompts tabs and the Today retro offer line, Start opens the form', async () => {
+    retrosMock.offers = [
+      { milestone_id: 'ms-1', milestone_title: 'Validate demand', completed_at: '2026-12-10T10:00:00Z', prompt: 'Run a 5-minute retro on Validate demand?' },
+    ];
+    vi.spyOn(useJournalModule, 'useJournal').mockReturnValue(baseJournalHook as unknown as useJournalModule.UseJournalReturn);
+    render(<JournalPage />);
+    expect(screen.getByRole('button', { name: 'Retros' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prompts' })).toBeInTheDocument();
+    expect(screen.getByText('Run a 5-minute retro on Validate demand?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start retro' }));
+    expect(await screen.findByRole('form', { name: 'Retro for Validate demand' })).toBeInTheDocument();
+    retrosMock.offers = [];
+  });
+
+  it('Write about this sets the prompt and returns to Today', async () => {
+    const choosePrompt = vi.fn();
+    vi.spyOn(useJournalModule, 'useJournal').mockReturnValue({
+      ...baseJournalHook,
+      choosePrompt,
+    } as unknown as useJournalModule.UseJournalReturn);
+    const journalApi = await import('@/lib/api/journal');
+    vi.spyOn(journalApi, 'getPromptLibrary').mockResolvedValue([{ prompt: 'What gave you energy today?', theme: 'energy' }]);
+    render(<JournalPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Prompts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Write about this: What gave you energy today?' }));
+    expect(choosePrompt).toHaveBeenCalledWith({ prompt: 'What gave you energy today?', theme: 'energy' });
+    expect(screen.getByLabelText('Journal entry content')).toHaveFocus();
   });
 });

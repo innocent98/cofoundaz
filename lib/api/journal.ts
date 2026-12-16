@@ -10,6 +10,9 @@ import type {
   MonthOption,
   MoodData,
   JournalInsightsResponse,
+  RetroOffer,
+  RetroAnswers,
+  JournalRetro,
 } from '@/types/journal';
 
 // In-memory token management
@@ -320,4 +323,41 @@ export async function deleteJournal(confirm: string): Promise<void> {
   });
   // Clear token in memory without triggering full lock screen navigation
   setJournalToken(null);
+}
+
+// 8. Retros (PRD 21.5)
+export async function getRetroOffers(): Promise<RetroOffer[]> {
+  const res = await journalApiClient<{ data: { offers: RetroOffer[] } }>('/journal/retros/offers');
+  return res.data?.offers ?? [];
+}
+
+export async function dismissRetroOffer(milestoneId: string): Promise<void> {
+  await journalApiClient(`/journal/retros/offers/${encodeURIComponent(milestoneId)}/dismiss`, {
+    method: 'POST',
+  });
+}
+
+export async function listRetros(): Promise<JournalRetro[]> {
+  const res = await journalApiClient<{ data: { retros: JournalRetro[] } }>('/journal/retros');
+  return res.data?.retros ?? [];
+}
+
+export async function createRetro(milestoneId: string, answers: RetroAnswers): Promise<JournalRetro> {
+  const res = await journalApiClient<{ data: JournalRetro }>('/journal/retros', {
+    method: 'POST',
+    body: JSON.stringify({ milestone_id: milestoneId, ...answers }),
+  });
+  return res.data;
+}
+
+export async function updateRetro(id: string, answers: RetroAnswers): Promise<JournalRetro> {
+  const res = await journalApiClient<{ data: JournalRetro }>(`/journal/retros/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(answers),
+  });
+  return res.data;
+}
+
+export async function deleteRetro(id: string): Promise<void> {
+  await journalApiClient(`/journal/retros/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

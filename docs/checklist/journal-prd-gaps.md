@@ -28,7 +28,7 @@ Only three things are real: `GET /journal/prompts/today`, `GET /journal/entries`
 | **D-JNL-1** | The design shows a PIN lock ("key only you hold"); the PRD has no PIN (server-side encryption with a workspace key, founder-only routes). | Build an **optional journal passcode** (4 to 12 digits, hashed, never returned). When set, every content route needs an unlock token from `POST /journal/unlock` (30 min) or answers `423 JOURNAL_LOCKED`; 5 wrong tries lock it for 15 minutes; a forgotten passcode is removed with the account password. The stored text stays server-encrypted (Fernet), so the UI copy must not say "derived from your PIN" (see J16). |
 | **D-JNL-2** | Privacy toggles "device biometrics", "include in encrypted backups". | **Remove both** from the UI: there is no WebAuthn and no backup feature, so a toggle would lie. |
 | **D-JNL-3** | The design's Reflections tab says "AI reads my journal". The PRD says journal content is never retrievable by any agent and insights are "pattern-only". | **No AI over entry text.** Reflections = rule-based pattern cards computed from mood, stress, streaks, entry counts and roadmap events only (the PRD 21.3 insight lines). Remove the "Let AI read my journal" toggle and the "recurring theme / something you said" cards. |
-| **D-JNL-4** | PRD 21.4 (prompt library by theme) and 21.5 (retros) have **no designed screen**. | **Build the API now; no FE screen in this hand-off** until Adebayo or the designer supplies one. The only FE touches: "Another" uses the library, and the Today tab can show the retro offer line. Say so if you want the screens designed. |
+| **D-JNL-4** | PRD 21.4 (prompt library by theme) and 21.5 (retros) have **no designed screen**. | **Superseded 2026-12-16:** Adebayo asked us to design them ourselves. Built as two Journal tabs (Retros, Prompts) plus the Today retro offer line; design `docs/superpowers/specs/2026-12-16-journal-retros-prompts-design.md`, SOP `docs/sop/2026-12-16-journal-retros-prompts.md`. (Original default: API only, no FE screen.) |
 | **D-JNL-5** | Export format. | A **JSON file** (`journal-export.json`) with every entry decrypted, downloaded over HTTPS. Passcode-gated. Not "encrypted export" as the design says: the copy is changed to "Download all entries". |
 
 ## Gaps
@@ -43,12 +43,12 @@ Severity: **Sec** > **High** > **Med** > **Low**. "FE" means no API change is ne
 | J4 | **No stats**: entries this month, average mood, longest streak, current streak, total, last-12-weeks series, "12 entries this month" pill. | all mock | High | `GET /journal/stats`. |
 | J5 | **Mood trend has no `range` and no roadmap annotations** (PRD 21.3: "Launch week" markers). | `GET /journal/mood` only start/end/limit | Med | `range=4w\|12w\|6m\|1y` shortcut and `annotations[]` (milestones completed in range). |
 | J6 | **No insight lines and no supportive card** (PRD 21.3; "very low mood for 14+ days", dismissible, at most monthly, no tracking beyond the dismissal). | 404 | High | `GET /journal/insights` (rule-based, pattern-only, never diagnostic), `POST /journal/insights/supportive/dismiss`. |
-| J7 | **Prompt card cannot be dismissed or changed.** "Another →" is a toast. No themed library (Decisions / Energy / Team / Wins). | `/journal/prompts` 404 | Med | `POST /journal/prompts/today/dismiss`, `GET /journal/prompts/library?theme=`. |
+| J7 ✅ (FE prompt library tab 2026-12-16) | **Prompt card cannot be dismissed or changed.** "Another →" is a toast. No themed library (Decisions / Energy / Team / Wins). | `/journal/prompts` 404 | Med | `POST /journal/prompts/today/dismiss`, `GET /journal/prompts/library?theme=`. **FE 2026-12-16:** Prompts tab by theme with "Write about this" (`app/(dashboard)/journal/prompts-tab.tsx`). |
 | J8 | **No journal settings.** "Daily prompt notifications" (PRD 21.4) and "Evening writing reminder" (design) have nothing behind them. | `useState` | Med | `GET/PUT /journal/settings`; scheduler sends in-app `journal.reminder` at 20:00 local when no entry that day (generic text, no content); `journal.prompt.daily` at the mission delivery time if enabled. |
 | J9 | **Passcode lock is fake** (D-JNL-1). | page source | High | `PUT /journal/passcode`, `POST /journal/unlock`, `POST /journal/lock`, `DELETE /journal/passcode`; `423 JOURNAL_LOCKED` on content routes. |
 | J10 | **Export does nothing** (D-JNL-5). | toast only | Med | `GET /journal/export` (passcode-gated, audit row with counts only). |
 | J11 | **"Delete journal permanently" deletes nothing.** | `setEntries([])` | High | `DELETE /journal` with `{"confirm":"DELETE"}`: entries, mood logs, prompts, retros, settings; returns counts. Audit row. |
-| J12 | **Retros (PRD 21.5) do not exist**: milestone-linked What worked / What didn't / What we'll change, offered when a milestone completes. | no route | Med | `GET /journal/retros/offers`, `POST/GET/PATCH/DELETE /journal/retros`, `POST /journal/retros/offers/{milestone_id}/dismiss`; retro text encrypted like entries. No FE screen yet (D-JNL-4). |
+| J12 ✅ (API 2026-10-30, FE 2026-12-16) | **Retros (PRD 21.5) do not exist**: milestone-linked What worked / What didn't / What we'll change, offered when a milestone completes. | no route | Med | `GET /journal/retros/offers`, `POST/GET/PATCH/DELETE /journal/retros`, `POST /journal/retros/offers/{milestone_id}/dismiss`; retro text encrypted like entries. **FE 2026-12-16:** Retros tab + Today offer line (`app/(dashboard)/journal/retros-tab.tsx`). |
 | J13 | **Entry date comes from `toISOString()` (UTC)**, so a founder in Lagos writing after midnight local lands on the wrong day; the server rejects "future" by its own clock. | `useJournal.ts` line `new Date().toISOString().slice(0,10)` | Med | FE sends the local calendar date; API allows up to one day ahead for timezone skew. |
 | J14 | **Stress is faked from mood** (PRD says a 1 to 10 slider labelled "Stress level"). | `MOOD_STRESS` | Med | FE: add the slider. API already accepts 1 to 10. |
 | J15 | **`PATCH` with `stress: null` answers "Content cannot be null"** (wrong message and field). | `update_entry` | Low | Fix message and field. |
@@ -59,8 +59,7 @@ Severity: **Sec** > **High** > **Med** > **Low**. "FE" means no API change is ne
 
 ## Not covered, by decision
 
-AI reflections over entry text (D-JNL-3), device biometrics and encrypted backups (D-JNL-2), a retros screen and prompt-library screen
-(D-JNL-4), SA impersonation guard (there is no impersonation feature yet; routes are founder-only regardless).
+AI reflections over entry text (D-JNL-3), device biometrics and encrypted backups (D-JNL-2), SA impersonation guard (there is no impersonation feature yet; routes are founder-only regardless).
 
 ## Build status
 
