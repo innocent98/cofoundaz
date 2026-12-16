@@ -10,9 +10,9 @@ import { ShellTopBar } from "@/components/shell-top-bar";
 // See docs/checklist/legal-prd-gaps.md.
 const NAV_ITEMS = [
   { name: "Formation", path: "/legal" },
+  { name: "Contract review", path: "/legal/review" },
   { name: "IP tracker", path: "/legal/ip" },
   { name: "Compliance", path: "/legal/compliance" },
-  { name: "Contract review", path: "/legal/review" },
   { name: "Advisor requests", path: "/legal/requests" },
 ];
 
