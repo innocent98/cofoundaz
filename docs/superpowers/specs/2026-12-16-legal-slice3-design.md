@@ -1,7 +1,9 @@
 # Legal & Compliance slice 3: Contract Templates + AI Contract Review (design)
 
-Status: **design pass, nothing built.** D-LEG-19 to D-LEG-33 wait for Adebayo (`docs/checklist/legal-prd-gaps.md`).
-Defaults below are what gets built if he accepts them.
+Status: **D-LEG-19 to D-LEG-33 accepted 2026-12-16 (Adebayo: "Accept all"), all as recommended**
+(`docs/checklist/legal-prd-gaps.md`). The defaults below are now the decided design; nothing is built yet.
+**Open:** the D-LEG-20 reviewing lawyer is not named yet, so the six new draft templates stay staging-only
+(`LEGAL_DRAFT_TEMPLATES_VISIBLE` off in production) until one is named and has read them.
 
 Source: `Cofoundaz_Technical_PRD.md` Module 13 (13.2, 13.3, the API line, the `contracts` entity, the
 `legal.contract.flagged` event and its notification), §1.4 (AI legal disclaimer), Module 18 (templates, versions,

@@ -22,10 +22,11 @@ separate stream.
 
 Adebayo 2026-12-16: "Start Legal slice 3". PRD 13.2 + 13.3, the row 39 hand-offs left by slice 2, and two slice-1
 fold-ins. Design `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`; gap rows 48 to 59 and decisions
-D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design only, waiting on Adebayo's answers; nothing built.** Templates and
+D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); nothing built yet.** Templates and
 Review tabs stay hidden (routes redirect to `/legal`) until FE L3-1 and FE L3-2 are merged.
 
-- [ ] D-LEG-19..33 answered (D-LEG-20 also needs the name of the lawyer who reviews template text)
+- [x] D-LEG-19..33 accepted 2026-12-16 (Adebayo: "Accept all"), all as recommended
+- [ ] D-LEG-20: name the lawyer who reviews template text (until then the six new drafts stay staging-only)
 - [ ] API L3-A: legal template catalogue in Markdown (`content/legal_templates/`), loader + validation test, six new draft templates behind `review_status`, `GET /legal/templates` + `/{key}` (no migration)
 - [ ] API L3-B: `0115_legal_contracts` (contracts, contract_reviews, `advisor_requests.contract_id`), DOCX extraction, `ai.legal.contract_review` job (wrapped, runner-path test), strict schema + excerpt guard, budget pre-flight, contracts CRUD + re-run, `legal.contract.flagged`, LA scoping
 - [ ] API L3-C: generate (draft + contract + queued review), send-to-advisor (slice 2 in-process), accept (export to PDF, high-risk acknowledgement, `sign_path`), slice 2 docstring fix
