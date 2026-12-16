@@ -39,16 +39,16 @@ separate stream.
 
 Adebayo 2026-12-16: "Start Legal slice 3". PRD 13.2 + 13.3, the row 39 hand-offs left by slice 2, and two slice-1
 fold-ins. Design `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`; gap rows 48 to 59 and decisions
-D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); nothing built yet.** Templates and
-Review tabs stay hidden (routes redirect to `/legal`) until FE L3-1 and FE L3-2 are merged.
+D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); API L3-A, L3-B, L3-C merged; FE L3-1 built (PR open).**
+Each FE slice restores its own tab (Review in L3-1, Templates in L3-2).
 
 - [x] D-LEG-19..33 accepted 2026-12-16 (Adebayo: "Accept all"), all as recommended
 - [ ] D-LEG-20: name the lawyer who reviews template text (until then the six new drafts stay staging-only)
-- [ ] API L3-A: legal template catalogue in Markdown (`content/legal_templates/`), loader + validation test, six new draft templates behind `review_status`, `GET /legal/templates` + `/{key}` (no migration)
-- [ ] API L3-B: `0115_legal_contracts` (contracts, contract_reviews, `advisor_requests.contract_id`), DOCX extraction, `ai.legal.contract_review` job (wrapped, runner-path test), strict schema + excerpt guard, budget pre-flight, contracts CRUD + re-run, `legal.contract.flagged`, LA scoping
-- [ ] API L3-C: generate (draft + contract + queued review), send-to-advisor (slice 2 in-process), accept (export to PDF, high-risk acknowledgement, `sign_path`), slice 2 docstring fix
+- [x] API L3-A (#279, merged): legal template catalogue in Markdown (`content/legal_templates/`), loader + validation test, six new draft templates behind `review_status`, `GET /legal/templates` + `/{key}` (no migration)
+- [x] API L3-B (#280, merged): `0115_legal_contracts` (contracts, contract_reviews, `advisor_requests.contract_id`), DOCX extraction, `ai.legal.contract_review` job (wrapped, runner-path test), strict schema + excerpt guard, budget pre-flight, contracts CRUD + re-run, `legal.contract.flagged`, LA scoping
+- [x] API L3-C (#281, merged): generate (draft + contract + queued review), send-to-advisor (slice 2 in-process), accept (export to PDF, high-risk acknowledgement, `sign_path`), slice 2 docstring fix
 - [ ] API L3-D: slice-1 fold-ins: `legal_entities` + `GET/PUT /legal/entity` (row 8), compliance owner + linked docs (row 22)
-- [ ] FE L3-1: Contract review page (upload or pick from Documents, polling, findings, text pane highlights, footer, disclaimer, errors)
+- [ ] FE L3-1: Contract review page (upload or pick from Documents, polling, findings, text pane highlights, footer, disclaimer, errors). **Built 2026-12-16** on `feature/legal-s3-review-fe` (PR to develop, awaiting merge); Review tab restored; walk `legal-s3-review-fe-walk.md`, SOP `docs/sop/2026-12-16-legal-s3-review-fe.md`
 - [ ] FE L3-2: Templates page (grouped gallery, fundraising note, generator drawer from field defs, generate to review)
 - [ ] FE L3-3: hand-offs (Send to my legal advisor, Accept with high-risk confirm, scan wait, route to e-signature, advisor's AI review panel, notification link)
 - [ ] FE L3-4: entity card on `/legal`, compliance owner + linked docs

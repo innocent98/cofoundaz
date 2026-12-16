@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from "@/components/shell-top-bar";
 
-// Templates and Contract review (slice 3 of the module) have no API yet, so they are not in the
-// tabs and their routes redirect here. See docs/checklist/legal-prd-gaps.md.
+// Templates (slice 3, FE L3-2) is not in the tabs yet and its route redirects here.
+// See docs/checklist/legal-prd-gaps.md.
 const NAV_ITEMS = [
   { name: "Formation", path: "/legal" },
   { name: "IP tracker", path: "/legal/ip" },
   { name: "Compliance", path: "/legal/compliance" },
+  { name: "Contract review", path: "/legal/review" },
   { name: "Advisor requests", path: "/legal/requests" },
 ];
 

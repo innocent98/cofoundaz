@@ -92,4 +92,9 @@ describe('advisor request helpers', () => {
     expect(legalNotificationHref('legal.advisor_request.returned', { request_id: 'a/b' })).toBe('/legal/requests/a%2Fb');
     expect(legalNotificationHref('legal.advisor_request.returned', {})).toBe('/legal/requests');
   });
+
+  it('links a flagged contract review to its findings', () => {
+    expect(legalNotificationHref('legal.contract.flagged', { contract_id: 'c1', href: '/legal/review/c1' })).toBe('/legal/review/c1');
+    expect(legalNotificationHref('legal.contract.flagged', {})).toBe('/legal/review');
+  });
 });
