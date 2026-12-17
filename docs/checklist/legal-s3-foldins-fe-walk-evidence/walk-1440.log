@@ -1,0 +1,42 @@
+PASS [1440] F: entity card shows on /legal with the saved details and "Edit details"
+PASS [1440] F: form lists the API jurisdictions and all eight entity types, never hard-coded
+PASS [1440] F: blank name is refused in the form: "Enter the company's registered name."
+PASS [1440] F: a future formation date is refused: "The formation date can't be in the future."
+PASS [1440] F: touch targets 44px, no dashes, no horizontal scroll (entity form open)
+PASS [1440] F: Cancel closes the form and saves nothing
+PASS [1440] F: save all five fields: toast "Company details saved." and the card shows them
+PASS [1440] F: edit and clear the registration number: PUT clears it, the card says "Not added", the API agrees
+PASS [1440] F: the card survives a reload
+PASS [1440] F: touch targets 44px, no dashes, no horizontal scroll (/legal with the card)
+PASS [1440] F: a filing whose owner left reads "Former member"
+PASS [1440] F: owner picker lists founders and team members only (no advisor, mentor or leaver)
+PASS [1440] F: touch targets 44px, no dashes (Add filing drawer)
+PASS [1440] F: add "Annual return desk2" owned by the team member: toast, row shows the owner
+PASS [1440] F: edit the Former member filing: hint says to pick a new owner; pick the founder and save
+PASS [1440] F: owner filter: Assigned to me shows only the founder's filings (server ?owner_id=)
+PASS [1440] F: owner filter: the team member shows only their filing
+PASS [1440] F: owner filter: Everyone brings every filing back
+PASS [1440] F: touch targets 44px, no dashes, no horizontal scroll (Compliance with owners)
+PASS [1440] F: Documents opens "Linked documents": empty note, picker lists the document and the scanned file
+PASS [1440] F: Link with nothing chosen stays disabled
+PASS [1440] F: link the document, then the file: both listed, and no longer offered
+PASS [1440] F: touch targets 44px, no dashes (Linked documents drawer)
+PASS [1440] F: Remove the file: gone from the list; Done closes; the row reads "Documents (1)" and "1 linked document"
+PASS [1440] F: calendar detail drawer shows the owner and the linked document as a link into Documents
+PASS [1440] F: touch targets 44px, no dashes (detail drawer)
+PASS [1440] TM: the bell carries "You now own the filing: ..." and it opens the filing on Compliance, highlighted
+PASS [1440] TM: Assigned to me shows the team member's own filing
+PASS [1440] TM: team member edits the entity card (adds a registration number) and it saves
+PASS [1440] TM: team member has Documents on a filing and can open the linked documents drawer
+PASS [1440] TM: touch targets 44px, no dashes, no horizontal scroll (Compliance)
+PASS [1440] LA: advisor reads the entity card, with no Edit or Add control
+PASS [1440] LA: the API refuses the advisor a save (403)
+PASS [1440] LA: advisor sees owners and "1 linked document", but no Add filing, Edit or Documents control
+PASS [1440] LA: owner filter offers Everyone and owners seen on filings, no "Assigned to me"
+PASS [1440] LA: calendar detail drawer shows the link count, never the document name
+PASS [1440] LA: the API refuses the advisor a link (403)
+PASS [1440] LA: touch targets 44px, no dashes, no horizontal scroll (detail drawer)
+PASS [1440] M: mentor gets the shell guard on /legal, no company details card, and the API 403s the entity
+PASS [1440] X: another workspace sees its own entity card (empty or its own), never the first workspace's
+
+40 checks, 40 pass, 0 fail

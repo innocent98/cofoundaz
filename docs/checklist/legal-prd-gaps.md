@@ -56,7 +56,7 @@ Three things are worse than "not wired yet", because they will still be wrong af
 |---|---|---|---|---|
 | 6 | ✅ FE | Dropdown offers **Nigeria, Kenya, Ghana, Delaware USA**; the API serves **NG** and **US-DE** only. Kenya and Ghana 404 by design (D6). Either the API gains two jurisdictions with real step content, or the FE drops them — see **D-LEG-2** | High | 1, FE-1 |
 | 7 | ✅ FE | Dropdown sends display names (`"Nigeria"`, `"Delaware, USA"`); the API takes codes (`NG`, `US-DE`) | High | FE-1 |
-| 8 | ❌ | The PRD's **entity summary card** (name, type, reg no., formed date) shown "when complete" cannot be built: there is no `legal_entities` table. The FE's completion card is a congratulation with no entity data in it | High | 1 |
+| 8 | ✅ L3-D + FE L3-4 | The PRD's **entity summary card** (name, type, reg no., formed date) shown "when complete" cannot be built: there is no `legal_entities` table. The FE's completion card is a congratulation with no entity data in it. **Done:** API #282 (`legal_entities`, `GET/PUT /legal/entity`), FE L3-4 card on `/legal` (F/TM edit, LA reads), walk `legal-s3-foldins-fe-walk.md` | High | 1 |
 | 9 | ❌ | PRD asks for **doc links** per step. `FormationStepDef` has no link field, and the FE's "Docs" button is wired to nothing (`onClick` only stops propagation) | Med | 1, FE-1 |
 | 10 | ✅ FE | The API returns `disclaimer` plus an `estimates: true` flag; the page renders neither. PRD requires the §1.4 disclaimer to be visible, and the flag exists so no client presents catalog figures as verified fact (D6) | Sec | FE-1 |
 | 11 | ✅ | Per-jurisdiction checklist, "mark done" / untick, and progress kept per jurisdiction so switching never wipes ticks (D8) | — | 1 |
@@ -80,7 +80,7 @@ Three things are worse than "not wired yet", because they will still be wrong af
 | 19 | ✅ FE | "Mark done" only toasts "Prompting for proof upload…" — no `PATCH`, no upload, no proof | High | FE-1 |
 | 20 | ✅ FE | Calendar toggle is a placeholder: the button toasts "Calendar view is not fully supported in this demo" and renders "Calendar view rendering placeholder." PRD requires **list + calendar toggle** | Med | FE-1 |
 | 21 | ❌ | **PRD entity is `compliance_items(… proof_doc_id)`** — proof as a Documents record. Slice 1 stores `proof_key` on the row and serves it through its own authenticated route. Divergence, not an oversight — see **D-LEG-4** | High | 1 |
-| 22 | ❌ | PRD lists **owner** and **linked docs** on an item; neither exists. `created_by`/`completed_by` are audit stamps, not an assignable owner | Med | 1, FE-1 |
+| 22 | ✅ L3-D + FE L3-4 | PRD lists **owner** and **linked docs** on an item; neither exists. `created_by`/`completed_by` are audit stamps, not an assignable owner. **Done:** API #282 (`owner_id`, links, `legal.compliance.assigned`), FE L3-4 owner picker + filter and linked documents drawer | Med | 1, FE-1 |
 | 23 | ✅ FE | **Recurrence has no UI.** The API has a `recurrence` enum and drift-free next-occurrence spawning (D16/D24); nothing on the page sets, shows or explains it. VAT and PAYE are monthly in Nigeria, so this is the module's most-used field and it is invisible | High | FE-1 |
 | 24 | ✅ | Derived status (`upcoming` / `due_soon` / `overdue` / `done`) is returned on every row, and the mock's four status labels match it exactly. There is deliberately **no** overdue-count endpoint — the FE counts the rows for its banner, which is what it already does (D13) | — | 1 |
 | 25 | ✅ FE | Overdue banner copy is "{n} filing overdue. These carry penalties, handle it first." PRD: "**{n} filings overdue. These carry penalties — handle them first.**" No plural handling | Low | FE-1 |
@@ -132,7 +132,7 @@ until then LA's grant on 13.1 / 13.4 / 13.5 is a **partial** implementation of t
 
 ## Slice 3 design pass (2026-12-16)
 
-Design: `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`. Decisions D-LEG-19 to D-LEG-33 below, **accepted 2026-12-16 (Adebayo: "Accept all")**. Nothing built yet.
+Design: `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`. Decisions D-LEG-19 to D-LEG-33 below, **accepted 2026-12-16 (Adebayo: "Accept all")**. API L3-A to L3-D and FE L3-1 to L3-3 merged; FE L3-4 built 2026-12-17 (rows 8, 22). Rows 48 to 59 are tracked per slice in `buildout-status.md`.
 Read on API `origin/develop` `7bccb355` (head `0113_legal_advisor_requests`) and FE `develop` `f37c48a`.
 
 ### Where rows 27 to 40 land

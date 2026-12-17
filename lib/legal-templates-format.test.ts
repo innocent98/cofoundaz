@@ -12,6 +12,7 @@ describe('legal templates format', () => {
   it('says where an auto-filled value came from, and nothing for an empty one', () => {
     expect(sourceChip('profile')).toBe('From your profile');
     expect(sourceChip('formation')).toBe('From Formation');
+    expect(sourceChip('legal_entity')).toBe('From your company details');
     expect(sourceChip('system')).toBe('Today');
     expect(sourceChip('template')).toBe('Default');
     expect(sourceChip(null)).toBeNull();
