@@ -85,7 +85,7 @@ export default function AdvisorRequestsPage() {
                   {requests.map((r) => (
                     <li key={r.id} className="p-4 space-y-2">
                       <div className="flex items-start justify-between gap-3">
-                        <Link href={`/legal/requests/${encodeURIComponent(r.id)}`} className="min-w-0 font-semibold text-neutral-900 break-words hover:underline">
+                        <Link href={`/legal/requests/${encodeURIComponent(r.id)}`} className="min-w-0 min-h-11 inline-flex items-center font-semibold text-neutral-900 break-words hover:underline">
                           {r.subject}
                         </Link>
                         <StatusChip label={REQUEST_STATUS_LABEL[r.status]} className={REQUEST_STATUS_CLASS[r.status]} />
