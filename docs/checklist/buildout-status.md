@@ -64,7 +64,7 @@ separate stream.
 
 Adebayo 2026-12-16: "Start Legal slice 3". PRD 13.2 + 13.3, the row 39 hand-offs left by slice 2, and two slice-1
 fold-ins. Design `docs/superpowers/specs/2026-12-16-legal-slice3-design.md`; gap rows 48 to 59 and decisions
-D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); API L3-A to L3-D merged; FE L3-1 to L3-3 merged (#306-#308); FE L3-4 built 2026-12-17 (PR open); full Legal re-walk next.**
+D-LEG-19..33 in `legal-prd-gaps.md`. Status: **design accepted 2026-12-16 (D-LEG-19..33, "Accept all"); API L3-A to L3-D merged; FE L3-1 to L3-3 merged (#306-#308); FE L3-4 built 2026-12-17 (#313); full Legal re-walk done 2026-12-17 (`legal-rewalk-2026-12.md`, fixes in #314). Legal is done once #313 and #314 merge.**
 Each FE slice restores its own tab (Review in L3-1, Templates in L3-2).
 
 - [x] D-LEG-19..33 accepted 2026-12-16 (Adebayo: "Accept all"), all as recommended
@@ -78,7 +78,7 @@ Each FE slice restores its own tab (Review in L3-1, Templates in L3-2).
 - [x] FE L3-3 (#308, merged): hand-offs (Send to my legal advisor, Accept with high-risk confirm, scan wait, route to e-signature, advisor's AI review panel, notification link). **Built 2026-12-16** on `feature/legal-s3-handoffs-fe` (stacked on L3-2, PR to develop); walk `legal-s3-handoffs-fe-walk.md`, SOP `docs/sop/2026-12-16-legal-s3-handoffs-fe.md`
 - [x] FE L3-4: entity card on `/legal` (F/TM edit, LA reads, other roles no card), compliance owner picker + owner filter (`?owner_id=`, Assigned to me), linked documents (advisor sees a count only), `legal.compliance.assigned` in the bell. **Built 2026-12-17** on `feature/legal-s3-foldins-fe` (PR to develop); walk `legal-s3-foldins-fe-walk.md` 80/80, SOP `docs/sop/2026-12-17-legal-s3-foldins-fe.md`
 - [ ] Real-model review runs (PDF NDA, DOCX contractor agreement, generated mutual NDA) captured for the FE guide
-- [ ] Every-control re-walk on merged develop: F, TM, LA, M at 1440 + 375; tabs shown only after it passes
+- [x] Every-control re-walk, 2026-12-17: every Legal tab, F / TM / LA / M / accountant / other workspace at 1440 + 375, on `feature/legal-s3-foldins-fe` (develop `92eb4df` + L3-4): `legal-rewalk-2026-12.md`. Two FE defects (late save undoing a list filter; request card tap target) fixed in FE #314; no API defect
 
 ## Snapshot 2026-12-14 (lead 30): newest first
 
