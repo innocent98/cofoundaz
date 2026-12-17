@@ -3,6 +3,8 @@ import type {
   AdvisorRequestStatus,
   ComplianceDerivedStatus,
   ComplianceItem,
+  ComplianceLink,
+  ComplianceOwner,
   IpDerivedStatus,
   IpType,
   Recurrence,
@@ -175,6 +177,31 @@ export function monthTitle(year: number, month: number): string {
 export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const idx = year * 12 + (month - 1) + delta;
   return { year: Math.floor(idx / 12), month: (idx % 12) + 1 };
+}
+
+// ---------------------------------------------------------------- owners and linked documents (L3-4)
+
+/** What the row shows for a filing's owner. A member who left reads "Former member" so a new owner can be picked. */
+export function ownerLabel(owner: ComplianceOwner | null | undefined): string {
+  if (!owner) return 'Unassigned';
+  if (!owner.active) return 'Former member';
+  return owner.name.trim() || 'A team member';
+}
+
+/** "1 linked document", "3 linked documents": the advisor's whole view of the links (no names). */
+export function linkCountLabel(n: number): string {
+  return n === 1 ? '1 linked document' : `${n} linked documents`;
+}
+
+/** A writer's label for one link; the trashed note keeps the row honest when the document is in the bin. */
+export function linkLabel(link: ComplianceLink): string {
+  const name = link.name?.trim() || (link.kind === 'file' ? 'Uploaded file' : 'Document');
+  return link.trashed ? `${name} (in the Documents bin)` : name;
+}
+
+/** True when the response is the advisor's reduced view: the link exists but its name is withheld. */
+export function linksHidden(links: ComplianceLink[]): boolean {
+  return links.length > 0 && links.every((l) => l.name === null);
 }
 
 /** Notification deep links (the API payloads carry no href): the row is highlighted on arrival. */

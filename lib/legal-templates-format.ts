@@ -21,6 +21,7 @@ export function jurisdictionLabel(tag: string): string {
 const SOURCE_CHIP: Record<string, string> = {
   profile: 'From your profile',
   formation: 'From Formation',
+  legal_entity: 'From your company details',
   account: 'From your account',
   system: 'Today',
   template: 'Default',

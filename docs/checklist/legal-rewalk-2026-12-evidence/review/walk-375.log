@@ -1,0 +1,48 @@
+PASS [375] X: empty state reads "Never sign blind again." with a Review a contract CTA
+PASS [375] X: touch targets 44px, no horizontal scroll (empty state)
+PASS [375] F: Legal tabs include "Contract review"; it opens /legal/review and is marked current
+PASS [375] F: drawer: Upload and Pick from Documents tabs, drop zone copy "Drop a contract here: PDF or DOCX"
+PASS [375] F: Start review with no file: "Choose a PDF or DOCX to review." and nothing sent
+PASS [375] F: a CSV is refused in the browser: "A contract review needs a PDF or a DOCX."
+PASS [375] F: scanned PDF: upload then 422 CONTRACT_NO_TEXT message shown in the drawer
+PASS [375] F: over-long PDF: 422 CONTRACT_TOO_LONG message, no offer to review part of it
+PASS [375] F: touch targets 44px in the drawer
+PASS [375] F: Cancel closes the drawer
+PASS [375] F: upload partner-nda.pdf with other party: opens /legal/review/{id} with a toast
+PASS [375] F: while queued or running: "Reading the contract. This usually takes under a minute." (or already done)
+PASS [375] F: review finishes by polling alone (no reload) within 90 s
+PASS [375] F: header: title, "With Example Partner Inc", Uploaded, Added date
+PASS [375] F: findings: severity chip, category, title, explanation, "What you could ask for"
+PASS [375] F: footer "{n} findings · {h} high risk." matches the API counts
+PASS [375] F: disclaimer shown verbatim under the findings
+PASS [375] F: contract text pane shows the extracted text; highlights = verified excerpts found in it
+PASS [375] F: "Show in the contract" scrolls the highlight into view (or no verified quote to show)
+PASS [375] F: no em or en dashes, never "all clear" / "no risk" / "safe to sign"
+PASS [375] F: Open original opens the file viewer; Close shuts it
+PASS [375] F: Run review again on unchanged text: toast "Nothing changed since the last review"
+PASS [375] F: Review history opens and lists the review with its state
+PASS [375] F: Edit details: rename and clear the other party, saved and shown
+PASS [375] F: Edit details: an empty title is refused in the form
+PASS [375] F: touch targets 44px, no horizontal scroll (detail)
+PASS [375] F: Archive: chip "Archived", list hides it, "Show archived" brings it back, Unarchive restores
+PASS [375] F: DOCX upload with a title: review opens and finishes
+PASS [375] F: list: rows show the review state chip and the other party
+PASS [375] F: Pick from Documents lists only clean PDF and DOCX files (no CSV, no images)
+PASS [375] F: picking the already-reviewed NDA opens the same review with "already reviewed" (no new spend)
+PASS [375] F: Delete review: confirm says the file stays in Documents; row leaves the list
+PASS [375] F: an unknown contract id shows "This contract isn't available"
+PASS [375] TM: sees the founder's contracts and the Review a contract button
+PASS [375] TM: detail has every write control (Edit details, Archive, Delete review, Run review again, Open original)
+PASS [375] TM: Edit details: team member sets the other party
+PASS [375] TM: touch targets 44px, no horizontal scroll
+PASS [375] LA: before any request names them: "Nothing to review yet", no write controls : n/a: a contract was already linked in an earlier width
+PASS [375] LA: after a request names them, the list shows that contract only
+PASS [375] LA: detail is read-only: findings, footer and disclaimer, no write controls
+PASS [375] LA: "Open the request" goes to the advisor request (no Documents link)
+PASS [375] LA: touch targets 44px, no horizontal scroll
+PASS [375] M: list: the shell role guard says "You don't have access to this page.", no Review a contract
+PASS [375] M: detail by id: denied, no findings shown
+PASS [375] M: the API itself refuses the mentor: GET /legal/contracts 403 FORBIDDEN
+PASS [375] X: another workspace's contract id: "This contract isn't available"
+
+46 checks, 46 pass, 0 fail

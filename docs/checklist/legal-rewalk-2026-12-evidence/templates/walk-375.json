@@ -1,0 +1,184 @@
+[
+  {
+    "role": "F",
+    "check": "Legal tab row has Templates right after Formation and it opens the gallery",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "groups render in API order (NDAs, Employment & Contractors, Fundraising)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "group notes shown where the API gives one (Fundraising note)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "every template card shows its name, one-liner and jurisdiction tags (3)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "D-LEG-20 draft chip on exactly the templates whose review_status is not reviewed",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "catalogue disclaimer shown verbatim",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "one Use template button per template",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "gallery: no dashes, never \"safe to sign\", no horizontal scroll",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "gallery: 44px touch targets at 375",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "Use template opens the drawer titled \"One-way NDA\" with one input per API field (6)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "prefilled values match the API and show where they came from",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "drawer shows the draft chip and the template disclaimer",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "editing \"Disclosing party\" drops its source chip",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "an empty required field is refused in the form (\"Fill in Disclosing party.\") and nothing is created",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "drawer: no dashes; 44px targets at 375",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "Cancel closes the drawer without creating anything",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "Generate draft creates the draft, toasts, and opens it in Contract review with its review",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "F",
+    "check": "\"More legal drafts in Documents\" opens Documents templates, which lists the same legal templates (D-LEG-21)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "TM",
+    "check": "team member sees the same gallery with Use template on every card and the Documents link",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "TM",
+    "check": "team member can open a generator drawer",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "TM",
+    "check": "44px touch targets at 375",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "LA",
+    "check": "advisor reads the catalogue (all cards, chips, disclaimer)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "LA",
+    "check": "advisor gets no Use template and no Documents link, and a read-only subtitle",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "LA",
+    "check": "API refuses generate for the advisor (403)",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "LA",
+    "check": "no dashes, no horizontal scroll, 44px at 375",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  },
+  {
+    "role": "M",
+    "check": "mentor gets the shell guard on /legal/templates and the API answers 403",
+    "w": 375,
+    "ok": true,
+    "note": ""
+  }
+]
