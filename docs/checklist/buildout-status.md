@@ -20,6 +20,30 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 - Not gaps, by decision: Team Tasks / Directory / grants matrix (D-TEAM-1, light page); Journal Retros and prompt-library screens (D-JNL-4, API built, no design); Notifications push (deferred 2026-11-13) and Announcements (D-NOT-4, removed); Calendar Outlook sync (deferred 2026-11-13); all items in the 2026-11-13 deferral (hidden modules, Analytics waves 2-3, Sales and AI extras, platform items, tech debt)
 - Blocked on accounts, not code: Mono production approval, Google Calendar verification, Paystack live billing keys, outreach DKIM + mailbox, smoke-test subdomains, inbound-email provider for feedback
 
+## Planned: Finance spreadsheet import (bank statement / transaction sheet), design pass 2026-12-17
+
+Adebayo 2026-12-17: can founders upload their transaction sheet in Excel and have it processed like the other
+sources? "Start the design". Design `docs/superpowers/specs/2026-12-17-finance-spreadsheet-import-design.md`.
+Status: **design written, D-FIN-IMP-1..12 open for Adebayo.** Upload `.xlsx`/`.csv` on Finance > Integrations,
+map columns (remembered per layout), preview with duplicate and bank-feed matches, confirm in one transaction,
+undo a whole batch.
+
+- [ ] D-FIN-IMP-1..12 answered (naira only, remembered layouts, 30-day undo, CSV + XLSX only, 5,000 rows / 5 MB,
+      bank-feed-style categories, F + TM + AC, matches left out by default, `spreadsheet` source, BIGINT first,
+      account label, file kept only while undo is possible)
+- [ ] API IMP-0 (only if D-FIN-IMP-10 = widen): `transactions.amount_minor` to BIGINT and schema caps raised
+- [ ] API IMP-A: parsers (CSV, bounded stdlib XLSX reader with no DTDs and streamed zip limits, dates incl. Excel
+      serial, amounts incl. brackets and CR/DR, skip rules), header detection, mapping suggestion; fixture tests
+- [ ] API IMP-B: `finance_import_batches` + `finance_import_profiles`, `transactions.import_batch_id`,
+      `uq_transactions_startup_sheet_ref`, `TransactionSource.spreadsheet`; upload / mapping / preview / rows /
+      confirm / list / get / discard; dedupe (exact key, possible duplicate, count-aware match with bank feed,
+      invoices, expenses, manual); categories + payout tagging; audit; runway refresh. Migration
+      `0116_finance_imports` (or next free after IMP-0 / Legal L3-D)
+- [ ] API IMP-C: batch undo within the window, housekeeping (draft expiry, file purge), profiles list/delete
+- [ ] FE IMP-1: Integrations "Spreadsheet import" section + Import history; flow page Upload, Columns, Review, Done
+- [ ] FE IMP-2: undo dialog, ledger "Imported" chip + source filter, remembered layouts
+- [ ] Every-control re-walk on merged develop: F, TM, AC + a non-Finance role (403) at 1440 + 375
+
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 
 From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
