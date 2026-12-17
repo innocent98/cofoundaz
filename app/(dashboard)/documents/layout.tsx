@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { useWorkspace } from '@/components/workspace-context';
 import { hasFullLibrary } from '@/lib/api/documents';
 import { ToastProvider } from './ToastContext';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 const FULL_TABS = [
   { name: 'Library', path: '/documents' },
@@ -28,18 +28,16 @@ function DocumentsNav({ full }: { full: boolean }) {
         {tabs.map((tab) => {
           const isActive = tab.path === '/documents/shared-with-me' ? pathname.startsWith(tab.path) : pathname === tab.path;
           return (
-            <Link
+            <HubTabChip
               key={tab.name}
-              href={tab.path}
+              href={tab.path} label={tab.name}
               aria-current={isActive ? 'page' : undefined}
               className={
                 isActive
                   ? 'inline-flex items-center min-h-11 px-4 rounded-full text-xs font-semibold bg-accent-200 text-ink shadow-card transition-colors'
                   : 'inline-flex items-center min-h-11 px-4 rounded-full text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition-colors'
               }
-            >
-              {tab.name}
-            </Link>
+/>
           );
         })}
       </div>

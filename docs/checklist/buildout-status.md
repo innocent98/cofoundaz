@@ -14,6 +14,7 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 - [x] **Real-model re-runs** done 2026-12-15 on stage: AI Co-Founder, Narrative Check, Mock Q&A + scorecard, Deck Review all pass after API #276 (strict OpenAI JSON schemas, guard test). Follow-ups fixed: API #277 (Narrative Check checks paying-customer claims), #278 ("months months of runway"), FE #300
 - [x] Follow-ups closed: revoked staff routed to onboarding (API #272); Idea Brief duplicate assumptions (API #273); CodeQL test-file scope + API checklist reconcile + first Super Admin runbook step (API #274)
 - [x] Adebayo: `TEST_DATABASE_URL` removed from `.env.production` and re-encrypted (API #275); Vercel project deleted
+- [x] **Hub tab help hints** (2026-12-17, `feature/hub-tab-hints`): a hover / focus / tap help icon on all 89 sub-tabs of the 15 visible tab rows, copy in `lib/hub-tab-hints.ts`; walk 89/89 at 1440 and 375 (`hub-tab-hints-walk.md`), SOP `docs/sop/2026-12-17-hub-tab-hints.md`
 - [ ] **Legal slice 3** (13.2 Contract Templates, 13.3 AI Contract Review, row 39 "Send to my legal advisor" / "Accept & continue to signature", slice-1 rows 8, 15, 21, 22): design pass next, D-LEG-19+ for Adebayo, then API and FE slices. It was the outside dev's slice and was never started
 - [ ] **Production API launch** (API `main` is still the 2026-09-21 release; www calls the staging API). Runbook `cofoundaz-api/docs/deployment/PROD_API_LAUNCH.md`, with Adebayo on the server
 - [ ] Adebayo: mark GitGuardian false positives (API #243, #245)
