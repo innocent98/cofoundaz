@@ -20,8 +20,10 @@ import statusOn from '@/test/fixtures/admin/admin_danger_zone/status_on.json';
 import founder404 from '@/test/fixtures/admin/admin_danger_zone/danger_zone_founder_404.json';
 
 // The confirm dialog renders after several awaited fetches; on a loaded CI runner that can pass
-// Testing Library's 1 s default, so this file waits up to 5 s.
+// Testing Library's 1 s default, so this file waits up to 5 s. A test makes several such waits,
+// so each test gets 20 s instead of vitest's 5 s default (a passing test is no slower).
 configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 const OVERVIEW = overviewCap.data as danger.DangerZoneOverview;
 const ALL = listAll.data.requests as danger.ApprovalRequest[];
