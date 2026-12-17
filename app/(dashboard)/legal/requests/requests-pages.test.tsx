@@ -57,6 +57,8 @@ describe('Advisor requests list', () => {
     expect(cards).toHaveTextContent('In review');
     expect(screen.getAllByRole('button', { name: /New request/ }).length).toBeGreaterThan(0);
     expect(within(cards).getByRole('link', { name: 'Check clause 7' })).toHaveAttribute('href', '/legal/requests/r1');
+    // Phones: the card's title link is the tap target, so it is 44px tall (re-walk 2026-12).
+    expect(within(cards).getByRole('link', { name: 'Check clause 7' })).toHaveClass('min-h-11');
   });
 
   it('advisor sees the requester by name, no New request, no comment count', async () => {
