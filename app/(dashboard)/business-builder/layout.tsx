@@ -1,11 +1,11 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { useBuilderAccess } from '@/hooks/useBuilderAccess';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 type ToastContextType = {
   triggerToast: (msg: string) => void;
@@ -78,24 +78,22 @@ export default function BusinessBuilderLayout({
 
           {/* Module Nav Tabs */}
           <nav aria-label="Business Builder sections" className="border-b border-line-soft px-4 md:px-8 py-3 bg-surface-subtle">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 -my-2">
               {tabs.map((tab) => {
                 // The Idea Coach (/idea-brief/coach) lives under the Idea Brief tab.
                 const isActive =
                   pathname === tab.path || (tab.path === '/business-builder/idea-brief' && pathname.startsWith(`${tab.path}/`));
                 return (
-                  <Link
+                  <HubTabChip
                     key={tab.label}
-                    href={tab.path}
+                    href={tab.path} label={tab.label}
                     aria-current={isActive ? 'page' : undefined}
                     className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all block ${
                       isActive
                         ? 'bg-accent-200 text-ink font-bold shadow-card'
                         : 'bg-white border border-line-soft text-ink-muted hover:border-neutral-xc5cfc7'
                     }`}
-                  >
-                    {tab.label}
-                  </Link>
+/>
                 );
               })}
             </div>

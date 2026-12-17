@@ -1,11 +1,11 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import type { ExperimentDraft } from '@/lib/api/validation';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 type ValidationShell = {
   triggerToast: (msg: string) => void;
@@ -67,22 +67,20 @@ export default function ValidationLayout({ children }: { children: React.ReactNo
           <ShellTopBar title="Validation Hub" />
 
           <nav aria-label="Validation sections" className="border-b border-line-soft px-4 md:px-8 py-3 bg-surface-subtle">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 -my-2">
               {TABS.map((tab) => {
                 const isActive = pathname === tab.path;
                 return (
-                  <Link
+                  <HubTabChip
                     key={tab.path}
-                    href={tab.path}
+                    href={tab.path} label={tab.label}
                     aria-current={isActive ? 'page' : undefined}
                     className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all block ${
                       isActive
                         ? 'bg-accent-200 text-ink font-bold shadow-card'
                         : 'bg-white border border-line-soft text-ink-muted hover:border-neutral-xc5cfc7'
                     }`}
-                  >
-                    {tab.label}
-                  </Link>
+/>
                 );
               })}
             </div>

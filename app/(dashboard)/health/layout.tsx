@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { HealthScoreProvider } from '@/components/health/health-score-provider';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 const TABS = [
   { name: 'Overview', href: '/health' },
@@ -24,24 +24,22 @@ export default function HealthLayout({ children }: { children: React.ReactNode }
           <ShellTopBar title="Health Score" />
 
           <nav aria-label="Health Score sections" className="border-b border-line-soft px-4 md:px-8 py-3 bg-surface-subtle">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5 -my-2.5">
               {TABS.map((tab) => {
                 // Every /health/dimensions/* route keeps the Dimensions tab lit.
                 const isActive =
                   tab.name === 'Dimensions' ? pathname.startsWith('/health/dimensions') : pathname === tab.href;
                 return (
-                  <Link
+                  <HubTabChip
                     key={tab.name}
-                    href={tab.href}
+                    href={tab.href} label={tab.name}
                     aria-current={isActive ? 'page' : undefined}
                     className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                       isActive
                         ? 'bg-accent-200 text-ink font-semibold'
                         : 'bg-transparent text-ink-muted hover:bg-line-soft'
                     }`}
-                  >
-                    {tab.name}
-                  </Link>
+/>
                 );
               })}
             </div>
