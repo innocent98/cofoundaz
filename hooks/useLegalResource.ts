@@ -59,7 +59,14 @@ export function useLegalResource<T>(load: () => Promise<T>): LegalResource<T> {
     };
   }, [run]);
 
-  const reload = useCallback(() => run(true), [run]);
+  // `reload` reads the newest `run` at call time. A write that started before a filter change
+  // (its onSaved closure holds the older `reload`) must refetch with the current filter, or
+  // its unfiltered rows would land under the new filter.
+  const latestRun = useRef(run);
+  useEffect(() => {
+    latestRun.current = run;
+  }, [run]);
+  const reload = useCallback(() => latestRun.current(true), []);
   const setData = useCallback((next: T) => {
     runRef.current++;
     setState({ status: 'ready', data: next, error: null });
