@@ -44,6 +44,14 @@ async function fill(code = '123456', reason = 'Because the incident needs it') {
 }
 const submit = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
 
+// The request buttons render disabled until the overview loads. Clicking one too early is a no-op and the
+// dialog never opens, so wait until it is enabled before clicking.
+async function openRequestDialog(name: string) {
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+}
+
 describe('SuperAdminDangerView', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -78,7 +86,7 @@ describe('SuperAdminDangerView', () => {
   it('requests maintenance with a message and a designated approver, then toasts and refetches', async () => {
     const create = vi.spyOn(danger, 'requestApproval').mockResolvedValue(createdCap.data as danger.ApprovalRequest);
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn on maintenance mode' }));
+    await openRequestDialog('Turn on maintenance mode');
     expect(await screen.findByText(/Every founder's saves are blocked until someone switches maintenance off/)).toBeInTheDocument();
     const select = (await screen.findByLabelText('Approver')) as HTMLSelectElement;
     expect(select.options[0].textContent).toBe('Any other Super Admin');
@@ -102,7 +110,7 @@ describe('SuperAdminDangerView', () => {
   it('the sign-out request has no message field and sends no approver for "Any"', async () => {
     const create = vi.spyOn(danger, 'requestApproval').mockResolvedValue(createdCap.data as danger.ApprovalRequest);
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
+    await openRequestDialog('Sign everyone out');
     expect(await screen.findByText(/including you once it's approved/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Message founders/)).not.toBeInTheDocument();
     await fill();
@@ -114,7 +122,7 @@ describe('SuperAdminDangerView', () => {
 
   it('blocks a message over 280 characters', async () => {
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn on maintenance mode' }));
+    await openRequestDialog('Turn on maintenance mode');
     fireEvent.change(await screen.findByLabelText(/Message founders/), { target: { value: 'x'.repeat(281) } });
     await fill();
     expect(screen.getByRole('button', { name: 'Send request' })).toBeDisabled();
@@ -125,7 +133,7 @@ describe('SuperAdminDangerView', () => {
       apiError(409, { error: { code: 'APPROVAL_ALREADY_PENDING', message: 'You already have an open request for this. Cancel it or wait for an answer.' } })
     );
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
+    await openRequestDialog('Sign everyone out');
     await fill();
     submit('Send request');
     expect(await screen.findByText('You already have an open request for this. Cancel it or wait for an answer.')).toBeInTheDocument();
@@ -136,7 +144,7 @@ describe('SuperAdminDangerView', () => {
     vi.spyOn(danger, 'requestApproval').mockRejectedValue(apiError(403, wrongCode));
     const clear = vi.spyOn(session, 'clearSession');
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign everyone out' }));
+    await openRequestDialog('Sign everyone out');
     await fill();
     submit('Send request');
     expect(await screen.findByText(/already used or isn't right/)).toBeInTheDocument();
