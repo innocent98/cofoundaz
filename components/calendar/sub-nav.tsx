@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import { HubTabChip } from '@/components/hub-tab-hint';
 import { usePathname } from 'next/navigation';
 
 const TABS = [
@@ -22,15 +22,17 @@ export function CalendarSubNav({ full }: { full: boolean }) {
           const active = t.href === '/calendar' ? pathname === '/calendar' : pathname.startsWith(t.href);
           return (
             <li key={t.href} className="shrink-0">
-              <Link
+              <HubTabChip
                 href={t.href}
+                label={t.label}
                 aria-current={active ? 'page' : undefined}
+                hintPad="1.5rem"
+                wrapperClassName="flex"
+                hintClassName="right-0"
                 className={`block py-4 text-sm font-semibold border-b-2 transition-colors ${
                   active ? 'text-brand-strong border-brand-strong' : 'text-ink-muted border-transparent hover:text-brand-strong'
                 }`}
-              >
-                {t.label}
-              </Link>
+              />
             </li>
           );
         })}

@@ -162,8 +162,35 @@ export interface ComplianceItem {
   recurrence: Recurrence;
   previous_item_id: string | null;
   created_by: string | null;
+  /** Send this one (L3-D). `owner` carries the same id plus what to display. */
+  owner_id: string | null;
+  owner: ComplianceOwner | null;
+  /** Never absent: `[]` when none. */
+  links: ComplianceLink[];
   created_at: string;
   updated_at: string;
+}
+
+/** `name` is the profile name or "A team member", never an email. `active: false` = left or changed role. */
+export interface ComplianceOwner {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+/**
+ * A document or uploaded file attached to a filing. For a legal advisor every field but
+ * `id`, `kind` and `created_at` is null: they see that a link exists, not what it is.
+ */
+export interface ComplianceLink {
+  id: string;
+  kind: 'document' | 'file';
+  document_id: string | null;
+  file_id: string | null;
+  name: string | null;
+  /** True while the document sits in the Documents bin; null for an advisor. */
+  trashed: boolean | null;
+  created_at: string;
 }
 
 export interface ComplianceInput {
@@ -171,12 +198,16 @@ export interface ComplianceInput {
   authority: string | null;
   due_on: string;
   recurrence: Recurrence;
+  /** Optional: omit to leave the owner as is, null to clear. */
+  owner_id?: string | null;
 }
 
 export interface ComplianceFilters {
   status?: ComplianceStoredStatus | '';
   date_from?: string;
   date_to?: string;
+  /** One member's filings. There is no "me" shortcut: send the signed-in user's id. */
+  owner_id?: string;
 }
 
 export async function listComplianceItems(filters: ComplianceFilters = {}): Promise<ComplianceItem[]> {
@@ -184,6 +215,7 @@ export async function listComplianceItems(filters: ComplianceFilters = {}): Prom
   if (filters.status) q.set('status', filters.status);
   if (filters.date_from) q.set('date_from', filters.date_from);
   if (filters.date_to) q.set('date_to', filters.date_to);
+  if (filters.owner_id) q.set('owner_id', filters.owner_id);
   const qs = q.toString();
   return unwrap(await apiClient<Envelope<{ compliance_items: ComplianceItem[] }>>(`/legal/compliance-items${qs ? `?${qs}` : ''}`))
     .compliance_items;
@@ -198,6 +230,21 @@ export async function updateComplianceItem(
   patch: Partial<ComplianceInput> & { status?: ComplianceStoredStatus },
 ): Promise<ComplianceItem> {
   return unwrap(await apiClient<Envelope<ComplianceItem>>(`/legal/compliance-items/${id}`, { method: 'PATCH', body: json(patch) }));
+}
+
+/** Attach exactly one of a document or an uploaded file. Repeating a link is a no-op. Returns the whole item. */
+export async function addComplianceLink(
+  id: string,
+  target: { document_id: string } | { file_id: string },
+): Promise<ComplianceItem> {
+  return unwrap(await apiClient<Envelope<ComplianceItem>>(`/legal/compliance-items/${id}/links`, { method: 'POST', body: json(target) }));
+}
+
+/** Remove one link (the document itself is untouched). Returns the whole item; an already gone link is a 404. */
+export async function removeComplianceLink(id: string, linkId: string): Promise<ComplianceItem> {
+  return unwrap(
+    await apiClient<Envelope<ComplianceItem>>(`/legal/compliance-items/${id}/links/${linkId}`, { method: 'DELETE' }),
+  );
 }
 
 export async function deleteComplianceItem(id: string): Promise<void> {
@@ -286,6 +333,8 @@ export interface WriterAdvisorRequest {
   status: AdvisorRequestStatus;
   comment_count: number;
   attachment: RequestAttachment;
+  /** Set when the request came from Contract review (API L3-C); null after the contract is deleted. */
+  contract_id?: string | null;
   advisor: { id: string; name: string };
   returned_file?: ReturnedFile | null;
   returned_at?: string | null;
@@ -302,6 +351,7 @@ export interface AdvisorSideRequest {
   note: string | null;
   status: AdvisorRequestStatus;
   attachment: RequestAttachment;
+  contract_id?: string | null;
   returned_file: ReturnedFile | null;
   returned_at: string | null;
   cancelled_at: string | null;
@@ -403,4 +453,45 @@ export async function uploadReviewedDraft(id: string, file: File): Promise<Advis
 /** Downloads the attached document (a rich document comes back as a PDF). 404 means "not available". */
 export function downloadRequestDocument(id: string): Promise<string> {
   return downloadAuthed(`/legal/advisor-requests/${encodeURIComponent(id)}/document`, 'document');
+}
+
+// ---------------------------------------------------------------- entity card (L3-D)
+
+export interface LegalEntity {
+  jurisdiction: string;
+  jurisdiction_name: string;
+  entity_type: string;
+  entity_type_label: string;
+  name: string;
+  reg_no: string | null;
+  formed_on: string | null;
+  updated_at: string;
+}
+
+export interface LegalEntityOptions {
+  jurisdictions: { code: string; name: string }[];
+  entity_types: { code: string; label: string }[];
+}
+
+/** `entity` is null (present) until the first save; `options` is always there, so neither list is hard-coded. */
+export interface LegalEntityState {
+  entity: LegalEntity | null;
+  options: LegalEntityOptions;
+}
+
+/** PUT replaces the whole card: an optional field left out is cleared, so always send all five. */
+export interface LegalEntityInput {
+  jurisdiction: string;
+  entity_type: string;
+  name: string;
+  reg_no: string | null;
+  formed_on: string | null;
+}
+
+export async function getLegalEntity(): Promise<LegalEntityState> {
+  return unwrap(await apiClient<Envelope<LegalEntityState>>('/legal/entity'));
+}
+
+export async function saveLegalEntity(input: LegalEntityInput): Promise<LegalEntityState> {
+  return unwrap(await apiClient<Envelope<LegalEntityState>>('/legal/entity', { method: 'PUT', body: json(input) }));
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from '@/components/shell-top-bar';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 export default function AcademyLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,18 +29,16 @@ export default function AcademyLayout({ children }: { children: React.ReactNode 
             {navItems.map((tab) => {
               const isActive = pathname === tab.path || (tab.path !== "/academy" && pathname?.startsWith(tab.path));
               return (
-                <Link
+                <HubTabChip
                   key={tab.name}
-                  href={tab.path}
+                  href={tab.path} label={tab.name}
                   aria-current={isActive ? "page" : undefined}
                   className={`inline-flex min-h-11 items-center px-4 rounded-full text-xs md:text-sm font-medium transition-all whitespace-nowrap ${
                     isActive
                       ? "bg-accent-200 text-accent-900 shadow-card font-semibold"
                       : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
                   }`}
-                >
-                  {tab.name}
-                </Link>
+/>
               );
             })}
           </nav>

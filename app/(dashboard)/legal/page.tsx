@@ -7,6 +7,7 @@ import { stepMeta } from "@/lib/legal-format";
 import { useLegalResource } from "@/hooks/useLegalResource";
 import { useToast } from "./ToastContext";
 import { useLegalAccess } from "./_components/useLegalAccess";
+import { EntityCard } from "./_components/EntityCard";
 import { EmptyBlock, ErrorBlock, ForbiddenBlock, PageHeader, ResourceGate, SkeletonRows, labelCls } from "./_components/ui";
 
 export default function FormationPage() {
@@ -19,6 +20,8 @@ export default function FormationPage() {
   return (
     <div className="space-y-6 animate-fadeIn">
       <PageHeader title="Get the foundation right" subtitle="A jurisdiction-specific path to a properly formed company." />
+
+      <EntityCard />
 
       <ResourceGate resource={jurisdictions} skeleton={<SkeletonRows rows={1} label="Loading jurisdictions" />}>
         {(list) =>

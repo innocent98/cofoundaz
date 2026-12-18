@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { AiStatusBanner } from '@/components/ai/ai-status-banner';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 export default function AICoFounderLayout({
   children,
@@ -29,21 +29,19 @@ export default function AICoFounderLayout({
         {/* Main Page Body */}
         <main className="p-4 md:p-6 lg:p-8 flex-1 flex flex-col">
           {/* Top Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b border-line-soft pb-2 mb-6 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-2 border-b border-line-soft pt-1.5 -mt-1.5 pb-2 mb-6 overflow-x-auto no-scrollbar">
             {tabs.map((tab) => {
               const isActive = pathname === tab.href;
               return (
-                <Link
+                <HubTabChip
                   key={tab.label}
-                  href={tab.href}
+                  href={tab.href} label={tab.label}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     isActive
                       ? 'bg-accent-xe9ddbe text-brand-900 shadow-card'
                       : 'text-neutral-500 hover:bg-accent-xf5eedc hover:text-brand-900'
                   }`}
-                >
-                  {tab.label}
-                </Link>
+/>
               );
             })}
           </div>

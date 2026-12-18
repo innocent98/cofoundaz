@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from "@/components/shell-top-bar";
 import { useAnalyticsAccess } from "./_components/access";
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 // Wave 1 (D-ANA-1): Overview, Reports (saved + builder) and Exports. Schedules, investor updates and
 // board decks are waves 2-3 and are deliberately not linked here. The section stays out of the
@@ -37,18 +37,16 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
                     ? pathname === tab.path
                     : pathname.startsWith(tab.path) || (tab.path.endsWith("/saved") && pathname.startsWith("/analytics-reports/builder"));
                 return (
-                  <Link
+                  <HubTabChip
                     key={tab.name}
-                    href={tab.path}
+                    href={tab.path} label={tab.name}
                     aria-current={isActive ? "page" : undefined}
                     className={`px-4 py-2 max-md:min-h-11 inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                       isActive
                         ? "bg-accent-200 text-ink font-bold shadow-card"
                         : "bg-white border border-line-soft text-ink-muted hover:border-neutral-xc5cfc7"
                     }`}
-                  >
-                    {tab.name}
-                  </Link>
+/>
                 );
               })}
             </nav>

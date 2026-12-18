@@ -1,0 +1,163 @@
+[
+ {
+  "role": "F",
+  "check": "\"Next step\" card shows both hand-offs and says accepting signs nothing",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "review page: no dashes, never \"safe to sign\", no horizontal scroll, 44px at 375",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "role": "F",
+  "check": "send drawer: advisor picker lists only legal advisors, fixed subject, \"advisor will also see the AI review\" note",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "send drawer: Send request with no advisor says \"Choose a legal advisor.\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "send drawer: 44px at 375, no dashes",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "role": "F",
+  "check": "Send request creates the advisor request, toasts and opens it; the request shows the AI review",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "contract page now links back: \"Sent to your legal advisor: open the request\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Accept on a PDF with 3 high risk finding(s) opens the high risk dialog; Continue stays off until the box is ticked",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "high risk dialog: Go back closes it and nothing is accepted",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "high risk dialog: tick, Continue, contract accepted, routed to the signatures page for its PDF",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "accepted contract shows the Accepted chip on its page and in the list",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "founder edits the generated draft in Documents and saves it",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Accept on the edited draft opens the separate not-reviewed dialog with Run review and Continue without a review",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "not-reviewed dialog: Continue without a review accepts and routes to signatures",
+  "w": 1440,
+  "ok": true,
+  "note": "exported PDF; scan wait shown"
+ },
+ {
+  "role": "F",
+  "check": "Accept on a DOCX shows the API's PDF-only message and stays on the page",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "archived contract offers no hand-offs, only \"Unarchive it\" guidance",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "team member sees both hand-offs",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "44px at 375",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "role": "LA",
+  "check": "advisor's request shows the AI review: findings, counts, disclaimer",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "AI review panel: no dashes, never \"safe to sign\", 44px at 375",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "role": "LA",
+  "check": "\"Open the full review\" opens the contract read-only (no Next step)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "API refuses accept and send-to-advisor for the advisor (403)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "check": "mentor gets the shell guard and the API refuses accept (403)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ }
+]

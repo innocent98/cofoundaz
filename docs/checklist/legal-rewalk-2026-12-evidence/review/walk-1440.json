@@ -1,0 +1,324 @@
+[
+ {
+  "role": "X",
+  "check": "empty state reads \"Never sign blind again.\" with a Review a contract CTA",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "X",
+  "check": "touch targets 44px, no horizontal scroll (empty state)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Legal tabs include \"Contract review\"; it opens /legal/review and is marked current",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "drawer: Upload and Pick from Documents tabs, drop zone copy \"Drop a contract here: PDF or DOCX\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Start review with no file: \"Choose a PDF or DOCX to review.\" and nothing sent",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "a CSV is refused in the browser: \"A contract review needs a PDF or a DOCX.\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "scanned PDF: upload then 422 CONTRACT_NO_TEXT message shown in the drawer",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "over-long PDF: 422 CONTRACT_TOO_LONG message, no offer to review part of it",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "touch targets 44px in the drawer",
+  "w": 1440,
+  "ok": true,
+  "note": "n/a at desktop"
+ },
+ {
+  "role": "F",
+  "check": "Cancel closes the drawer",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "upload partner-nda.pdf with other party: opens /legal/review/{id} with a toast",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "while queued or running: \"Reading the contract. This usually takes under a minute.\" (or already done)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "review finishes by polling alone (no reload) within 90 s",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "header: title, \"With Example Partner Inc\", Uploaded, Added date",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "findings: severity chip, category, title, explanation, \"What you could ask for\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "footer \"{n} findings · {h} high risk.\" matches the API counts",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "disclaimer shown verbatim under the findings",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "contract text pane shows the extracted text; highlights = verified excerpts found in it",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "\"Show in the contract\" scrolls the highlight into view (or no verified quote to show)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "no em or en dashes, never \"all clear\" / \"no risk\" / \"safe to sign\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Open original opens the file viewer; Close shuts it",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Run review again on unchanged text: toast \"Nothing changed since the last review\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Review history opens and lists the review with its state",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Edit details: rename and clear the other party, saved and shown",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Edit details: an empty title is refused in the form",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "touch targets 44px, no horizontal scroll (detail)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Archive: chip \"Archived\", list hides it, \"Show archived\" brings it back, Unarchive restores",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "DOCX upload with a title: review opens and finishes",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "list: rows show the review state chip and the other party",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Pick from Documents lists only clean PDF and DOCX files (no CSV, no images)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "picking the already-reviewed NDA opens the same review with \"already reviewed\" (no new spend)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "Delete review: confirm says the file stays in Documents; row leaves the list",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "check": "an unknown contract id shows \"This contract isn't available\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "sees the founder's contracts and the Review a contract button",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "detail has every write control (Edit details, Archive, Delete review, Run review again, Open original)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "Edit details: team member sets the other party",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "check": "touch targets 44px, no horizontal scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "before any request names them: \"Nothing to review yet\", no write controls",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "after a request names them, the list shows that contract only",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "detail is read-only: findings, footer and disclaimer, no write controls",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "\"Open the request\" goes to the advisor request (no Documents link)",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "check": "touch targets 44px, no horizontal scroll",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "check": "list: the shell role guard says \"You don't have access to this page.\", no Review a contract",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "check": "detail by id: denied, no findings shown",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "check": "the API itself refuses the mentor: GET /legal/contracts 403 FORBIDDEN",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "X",
+  "check": "another workspace's contract id: \"This contract isn't available\"",
+  "w": 1440,
+  "ok": true,
+  "note": ""
+ }
+]

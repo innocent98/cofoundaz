@@ -1,0 +1,7 @@
+With PR #314 applied (uncommitted, next dev :3000):
+PASS IP filter stays filtered after a late save: Patent Patent fx3025 | Patent Race patent
+PASS request card links at 375 are 44px+: 44
+
+Without it (branch as committed):
+FAIL IP filter stays filtered after a late save: every asset listed under Type = Patent (13 rows, trademarks and domains included)
+FAIL request card links at 375 are 44px+: 24

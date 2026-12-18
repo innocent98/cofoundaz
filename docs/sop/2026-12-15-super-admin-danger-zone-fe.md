@@ -22,6 +22,8 @@ Adebayo wanted emergency controls (D-ADM-4). The API enforces a second approver 
 ## Verification
 Unit tests with captured fixtures (view, banner, client 503, API module). Live every-control walk: `docs/checklist/super-admin-danger-zone-fe-walk.md`. Opus review: no High; 1 Medium (stale status poll could hide the banner) and 4 Low fixed, 3 Low left (see PR).
 
+**Flaky view test, root cause (2026-12-18):** the request buttons render disabled until the overview fetch resolves. The tests clicked them as soon as they appeared, so on a slow CI runner the click hit a disabled button, the dialog never opened, and the wait for its text timed out (FE #305, #309, #312 raised waits and timeouts but could not fix this). The tests now wait until the button is enabled (`openRequestDialog` in the test file). Proof: with the overview fetch delayed 300 ms, the old file failed 5 of 20 tests and the new one passes 20 of 20.
+
 ## Operate / roll back
 Revert the PR. If maintenance is left on by mistake, any Super Admin turns it off from the tab, or via `POST /super-admin/maintenance/disable`.
 

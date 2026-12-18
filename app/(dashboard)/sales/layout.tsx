@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ToastProvider } from "./ToastContext";
 import { ShellTopBar } from '@/components/shell-top-bar';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 export default function SalesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -27,21 +28,18 @@ export default function SalesLayout({ children }: { children: React.ReactNode })
           <ShellTopBar title="Sales Hub" />
 
           <div className="px-4 md:px-8 py-3 bg-surface-subtle w-full">
-            <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 pb-2.5 -my-1.5">
               {navItems.map((tab) => {
                 const isActive = pathname === tab.path || (tab.path !== "/sales" && pathname.startsWith(tab.path));
                 return (
-                  <button
-                    key={tab.name}
-                    onClick={() => router.push(tab.path)}
+                  <HubTabChip
+                    key={tab.name} href={tab.path} label={tab.name} onSelect={() => router.push(tab.path)}
                     className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                       isActive
                         ? "bg-accent-200 text-ink font-bold shadow-card"
                         : "bg-white border border-line-soft text-ink-muted hover:border-neutral-xc5cfc7"
                     }`}
-                  >
-                    {tab.name}
-                  </button>
+/>
                 );
               })}
             </nav>

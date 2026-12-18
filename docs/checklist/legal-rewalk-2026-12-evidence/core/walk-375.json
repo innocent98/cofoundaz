@@ -1,0 +1,762 @@
+[
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "six Legal tabs, each with a \"What is ...?\" hint",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Formation: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Formation: tab opens /legal and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Templates: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Templates: tab opens /legal/templates and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Contract review: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Contract review: tab opens /legal/review and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "IP tracker: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "IP tracker: tab opens /legal/ip and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Compliance: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Compliance: tab opens /legal/compliance and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Advisor requests: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "Advisor requests: tab opens /legal/requests and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Tabs",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (tab row + hint)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Formation",
+  "check": "jurisdiction lists Nigeria and Delaware, USA from the API",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Formation",
+  "check": "switch to US-DE: its own steps load and every step ticks and unticks",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Formation",
+  "check": "switch to NG: its own steps load and every step ticks and unticks",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Formation",
+  "check": "the disclaimer and the estimates note show",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Formation",
+  "check": "touch targets 44px, no dashes, no horizontal scroll",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "Add asset: blank name says \"Enter a name.\" and creates nothing",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "Add asset: no jurisdiction says \"Enter a jurisdiction.\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "Add asset: status offers Drafting and Filed only on create",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "touch targets 44px, no dashes (Add asset drawer)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "save a trademark with a renewal date: toast and row",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "add a patent, filed",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "type filter Patent shows the patent and not the mark; All types restores",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "status filter Filed shows the patent only",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "Edit the mark to Registered: toast and the row shows Registered",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "Delete: Cancel keeps the asset; Delete removes it with a toast",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "IP",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (list)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Add filing: blank form says \"Enter what is being filed.\" and \"Pick a due date.\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Repeats offers Does not repeat / Monthly / Quarterly / Annually",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "save a monthly VAT return due in 5 days: toast, row, \"Repeats monthly\"",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "a filing due yesterday shows the overdue banner and an Overdue chip",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "status chips filter: Overdue shows only the late filing; All restores",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "due date range hides the late filing; Clear dates restores it",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Edit: rename and save with a toast",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Attach proof (PDF) without changing status: toast, then Download proof and Replace proof show",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Download proof fetches the file (no error toast)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Mark done on the monthly filing: dialog says the next one is added; the next filing appears",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "calendar: Calendar view, Next, Previous and Today move the month",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (calendar)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "Delete: Cancel keeps it; Delete (with proof) removes it with a toast",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Compliance",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (list)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "New request: nothing chosen is refused per field",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "advisor picker lists legal advisors only; picking a document offers a subject",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "touch targets 44px, no dashes (New request drawer)",
+  "w": 375,
+  "ok": false,
+  "note": "DIAG under 44px: Cancel me d3(24) | Check the resolution d3(24) | Cancel me d2(24) | Check the resolution d2(24) | Cancel me d(24) | Check the resolution d(24) | Review: Walk NDA 1440(24) | Review: Partner NDA 1440(24)"
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "send: toast and the request detail opens",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "comment: empty says \"Write a comment first.\"; a comment posts",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (detail)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "Cancel request: dialog, Keep keeps it, confirm cancels with a toast",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "status filter: Cancelled shows only the cancelled request; All statuses restores",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (list)",
+  "w": 375,
+  "ok": false,
+  "note": "DIAG under 44px: Cancel me p1(24) | Check the resolution p1(24) | Cancel me d3(24) | Check the resolution d3(24) | Cancel me d2(24) | Check the resolution d2(24) | Cancel me d(24) | Check the resolution d(24) | Review: Walk NDA 1440(24) | Review: Partner NDA 1440(24)"
+ },
+ {
+  "role": "TM",
+  "area": "Tabs",
+  "check": "six tabs with hints",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "area": "Formation",
+  "check": "team member ticks and unticks a step",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "area": "IP",
+  "check": "team member adds an asset",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "area": "Compliance",
+  "check": "team member adds a filing and marks it done with proof",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "area": "Requests",
+  "check": "team member sees the founder's request and New request",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "TM",
+  "area": "All",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (requests)",
+  "w": 375,
+  "ok": false,
+  "note": "DIAG under 44px: Cancel me p1(24) | Check the resolution p1(24) | Cancel me d3(24) | Check the resolution d3(24) | Cancel me d2(24) | Check the resolution d2(24) | Cancel me d(24) | Check the resolution d(24) | Review: Walk NDA 1440(24) | Review: Partner NDA 1440(24)"
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "six Legal tabs, each with a \"What is ...?\" hint",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Formation: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Formation: tab opens /legal and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Templates: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Templates: tab opens /legal/templates and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Contract review: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Contract review: tab opens /legal/review and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "IP tracker: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "IP tracker: tab opens /legal/ip and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Compliance: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Compliance: tab opens /legal/compliance and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Advisor requests: hint shows its sentence, closes on Escape, and does not navigate",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Tabs",
+  "check": "Advisor requests: tab opens /legal/requests and is marked current",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Formation",
+  "check": "steps are read only (no checkbox control) and progress shows",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "IP",
+  "check": "advisor reads assets with no Add, Edit or Delete",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Compliance",
+  "check": "advisor reads filings with no Add, Mark done, proof upload, Edit or Delete",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Compliance",
+  "check": "the API refuses the advisor a filing (403)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Requests",
+  "check": "advisor sees the request with no New request; opens it",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Requests",
+  "check": "advisor comments; the request moves to In review",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "Requests",
+  "check": "Upload reviewed draft: a disallowed file is refused; a PDF returns the request",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "LA",
+  "area": "All",
+  "check": "touch targets 44px, no dashes, no horizontal scroll (request detail)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "F",
+  "area": "Requests",
+  "check": "founder sees Returned, the returned file and a Download",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "Formation: /legal shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "Templates: /legal/templates shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "Contract review: /legal/review shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "IP tracker: /legal/ip shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "Compliance: /legal/compliance shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "Advisor requests: /legal/requests shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "M",
+  "area": "Guard",
+  "check": "the API refuses Legal reads (403)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "Formation: /legal shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "Templates: /legal/templates shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "Contract review: /legal/review shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "IP tracker: /legal/ip shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "Compliance: /legal/compliance shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "Advisor requests: /legal/requests shows the shell guard",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ },
+ {
+  "role": "A",
+  "area": "Guard",
+  "check": "the API refuses Legal reads (403)",
+  "w": 375,
+  "ok": true,
+  "note": ""
+ }
+]

@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { ToastProvider, useToast } from './ToastContext';
+import { HubTabChip } from '@/components/hub-tab-hint';
 
 const tabs = [
   { name: 'Overview', path: '/marketing' },
@@ -49,22 +49,20 @@ function MarketingLayoutContent({ children }: { children: React.ReactNode }) {
         <ShellTopBar title="Marketing Hub" />
 
         <nav aria-label="Marketing sections" className="px-4 md:px-8 py-3 bg-surface-subtle">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 pb-2.5 -my-1.5">
             {tabs.map((tab) => {
               const isActive = activePath === tab.path;
               return (
-                <Link
+                <HubTabChip
                   key={tab.name}
-                  href={tab.path}
+                  href={tab.path} label={tab.name}
                   aria-current={isActive ? 'page' : undefined}
                   className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                     isActive
                       ? 'bg-accent-200 text-ink font-bold shadow-card'
                       : 'bg-white border border-line-soft text-ink-muted hover:border-neutral-xc5cfc7'
                   }`}
-                >
-                  {tab.name}
-                </Link>
+/>
               );
             })}
           </div>

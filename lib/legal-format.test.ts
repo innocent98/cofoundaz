@@ -3,6 +3,10 @@ import {
   advisorDisplayName,
   counterpartyLine,
   legalNotificationHref,
+  linkCountLabel,
+  linkLabel,
+  linksHidden,
+  ownerLabel,
   requestIsOpen,
   returnedCopy,
   daysBetween,
@@ -91,5 +95,35 @@ describe('advisor request helpers', () => {
     expect(legalNotificationHref('legal.advisor_request.created', { request_id: 'abc' })).toBe('/legal/requests/abc');
     expect(legalNotificationHref('legal.advisor_request.returned', { request_id: 'a/b' })).toBe('/legal/requests/a%2Fb');
     expect(legalNotificationHref('legal.advisor_request.returned', {})).toBe('/legal/requests');
+  });
+
+  it('links a flagged contract review to its findings', () => {
+    expect(legalNotificationHref('legal.contract.flagged', { contract_id: 'c1', href: '/legal/review/c1' })).toBe('/legal/review/c1');
+    expect(legalNotificationHref('legal.contract.flagged', {})).toBe('/legal/review');
+  });
+
+  it('links the new owner notification to the filing', () => {
+    expect(legalNotificationHref('legal.compliance.assigned', { item_id: 'i1', href: '/legal' })).toBe('/legal/compliance?item=i1');
+  });
+
+  it('labels a filing owner, a former member and no owner', () => {
+    expect(ownerLabel(null)).toBe('Unassigned');
+    expect(ownerLabel({ id: 'u', name: 'Ada', active: true })).toBe('Ada');
+    expect(ownerLabel({ id: 'u', name: 'A team member', active: false })).toBe('Former member');
+  });
+
+  it('counts links and names them for a writer, flagging a trashed document', () => {
+    expect(linkCountLabel(1)).toBe('1 linked document');
+    expect(linkCountLabel(2)).toBe('2 linked documents');
+    const base = { id: 'l', document_id: 'd', file_id: null, created_at: '' };
+    expect(linkLabel({ ...base, kind: 'document', name: 'Board resolution', trashed: false })).toBe('Board resolution');
+    expect(linkLabel({ ...base, kind: 'document', name: 'Board resolution', trashed: true })).toBe('Board resolution (in the Documents bin)');
+  });
+
+  it("spots the advisor's reduced view, where names are withheld", () => {
+    const hidden = { id: 'l', kind: 'file' as const, document_id: null, file_id: null, name: null, trashed: null, created_at: '' };
+    expect(linksHidden([hidden])).toBe(true);
+    expect(linksHidden([])).toBe(false);
+    expect(linksHidden([{ ...hidden, name: 'cac-form-7.pdf', trashed: false }])).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
@@ -10,7 +11,10 @@ import {
   toLegalError,
   type ComplianceDerivedStatus,
   type ComplianceItem,
+  type ComplianceOwner,
 } from "@/lib/api/legal";
+import { listMembers, memberLabel, type TeamMember } from "@/lib/api/members";
+import { useWorkspace } from "@/components/workspace-context";
 import {
   COMPLIANCE_STATUS_CLASS,
   COMPLIANCE_STATUS_LABEL,
@@ -19,16 +23,20 @@ import {
   dueLabel,
   formatDate,
   formatTimestamp,
+  linkCountLabel,
+  linkLabel,
+  linksHidden,
   monthGrid,
   monthTitle,
   overdueBanner,
+  ownerLabel,
   shiftMonth,
   todayIso,
 } from "@/lib/legal-format";
 import { useLegalResource } from "@/hooks/useLegalResource";
 import { useToast } from "../ToastContext";
 import { useLegalAccess } from "../_components/useLegalAccess";
-import { FilingDrawer, MarkDoneDialog, ProofDialog } from "../_components/ComplianceForms";
+import { FilingDrawer, LinksDialog, MarkDoneDialog, ProofDialog } from "../_components/ComplianceForms";
 import {
   ConfirmDialog,
   Drawer,
@@ -66,7 +74,46 @@ function Compliance() {
   const { canWrite } = useLegalAccess();
   const { triggerToast } = useToast();
   const highlightId = useSearchParams().get("item");
-  const resource = useLegalResource(listComplianceItems);
+  const { me } = useWorkspace();
+  const myId = me?.user.id ?? null;
+
+  // Owner filter runs on the server (`?owner_id=`). Owners seen in an unfiltered load stay
+  // pickable, so a legal advisor (who cannot list members) can still filter by them.
+  const [ownerFilter, setOwnerFilter] = useState("");
+  const [knownOwners, setKnownOwners] = useState<Map<string, ComplianceOwner>>(() => new Map());
+  const load = useCallback(async () => {
+    const list = await listComplianceItems(ownerFilter ? { owner_id: ownerFilter } : {});
+    if (!ownerFilter) {
+      setKnownOwners((prev) => {
+        const next = new Map(prev);
+        for (const i of list) if (i.owner) next.set(i.owner.id, i.owner);
+        return next;
+      });
+    }
+    return list;
+  }, [ownerFilter]);
+  const resource = useLegalResource(load);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  useEffect(() => {
+    if (!canWrite) return;
+    let live = true;
+    listMembers()
+      .then((all) => {
+        if (live) setMembers(all.filter((m) => m.role === "founder" || m.role === "team_member"));
+      })
+      .catch(() => {
+        /* the filter still offers owners seen on filings */
+      });
+    return () => {
+      live = false;
+    };
+  }, [canWrite]);
+  const ownerOptions = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const m of members) if (m.user_id !== myId) out.set(m.user_id, memberLabel(m));
+    for (const o of knownOwners.values()) if (o.id !== myId && !out.has(o.id)) out.set(o.id, ownerLabel(o));
+    return [...out.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [members, knownOwners, myId]);
 
   const [view, setView] = useState<"list" | "calendar">("list");
   const [filter, setFilter] = useState<Filter>("all");
@@ -80,6 +127,7 @@ function Compliance() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [linksFor, setLinksFor] = useState<ComplianceItem | null>(null);
 
   useEffect(() => {
     if (!highlightId || resource.status !== "ready") return;
@@ -115,6 +163,7 @@ function Compliance() {
     setEditing(null);
     setMarkingDone(null);
     setProofFor(null);
+    setLinksFor(null);
     triggerToast("That filing no longer exists.", "error");
     await resource.reload();
   };
@@ -123,7 +172,7 @@ function Compliance() {
     setMarkingDone(null);
     // Marking a repeating filing done creates the next one; nothing in the reply says so, so refetch.
     try {
-      const next = await listComplianceItems();
+      const next = await load();
       resource.setData(next);
       const successor = next.find((n) => n.previous_item_id === item.id);
       triggerToast(successor ? `Marked done. Next ${successor.title} is due ${formatDate(successor.due_on)}.` : "Marked done.");
@@ -168,7 +217,19 @@ function Compliance() {
     }
   };
 
-  const actions = { canWrite, downloadingId, onDone: setMarkingDone, onProof: setProofFor, onEdit: setEditing, onDelete: setDeleting, onDownload: download };
+  // A link write returns the whole item: swap it into the list without a refetch.
+  const linkChanged = (next: ComplianceItem) => resource.setData(items.map((i) => (i.id === next.id ? next : i)));
+
+  const actions = {
+    canWrite,
+    downloadingId,
+    onDone: setMarkingDone,
+    onProof: setProofFor,
+    onEdit: setEditing,
+    onDelete: setDeleting,
+    onDownload: download,
+    onLinks: setLinksFor,
+  };
   const detail = detailId ? items.find((i) => i.id === detailId) ?? null : null;
 
   return (
@@ -248,12 +309,26 @@ function Compliance() {
                   </button>
                 )}
               </div>
+              <div className="space-y-1">
+                <label htmlFor="owner-filter" className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                  Owner
+                </label>
+                <select id="owner-filter" value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} className={`${inputCls} !w-auto`}>
+                  <option value="">Everyone</option>
+                  {canWrite && myId && <option value={myId}>Assigned to me</option>}
+                  {ownerOptions.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {view === "list" ? (
               <div className="bg-white rounded-modal border border-neutral-200/90 shadow-card overflow-hidden">
                 {visible.length === 0 ? (
-                  items.length === 0 ? (
+                  items.length === 0 && !ownerFilter ? (
                     <EmptyBlock title="No filings yet" body="Add the filings your company has to make, like VAT or annual returns, and we will remind you before they are due.">
                       {canWrite && (
                         <button type="button" onClick={() => setEditing("new")} className={primaryBtn}>
@@ -263,7 +338,7 @@ function Compliance() {
                       )}
                     </EmptyBlock>
                   ) : (
-                    <EmptyBlock title="No filings match these filters" body="Change the status or date range to see more." />
+                    <EmptyBlock title="No filings match these filters" body="Change the status, date range or owner to see more." />
                   )
                 ) : (
                   <>
@@ -285,6 +360,7 @@ function Compliance() {
                           </div>
                           <StatusChip label={COMPLIANCE_STATUS_LABEL[item.derived_status]} className={COMPLIANCE_STATUS_CLASS[item.derived_status]} />
                         </div>
+                        <OwnerLinksLine item={item} />
                         <p className="text-sm">
                           <span className={`font-medium ${item.derived_status === "overdue" ? "text-danger-600" : "text-neutral-700"}`}>Due {formatDate(item.due_on)}</span>
                           <span className="text-xs text-neutral-500">
@@ -297,11 +373,12 @@ function Compliance() {
                     ))}
                   </ul>
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[860px]">
+                    <table className="w-full text-left border-collapse min-w-[980px]">
                       <thead>
                         <tr className="bg-neutral-50/50 border-b border-neutral-100 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                           <th className="py-4 px-6">Filing</th>
                           <th className="py-4 px-6">Authority</th>
+                          <th className="py-4 px-6">Owner</th>
                           <th className="py-4 px-6">Due</th>
                           <th className="py-4 px-6">Status</th>
                           <th className="py-4 px-6 text-right">Actions</th>
@@ -317,8 +394,12 @@ function Compliance() {
                             <td className="py-4 px-6">
                               <div className="text-neutral-900 font-semibold">{item.title}</div>
                               {item.recurrence !== "none" && <div className="text-xs text-neutral-500">Repeats {RECURRENCE_LABEL[item.recurrence].toLowerCase()}</div>}
+                              {item.links.length > 0 && <div className="text-xs text-neutral-500">{linkCountLabel(item.links.length)}</div>}
                             </td>
                             <td className="py-4 px-6 text-neutral-600">{item.authority ?? "Not specified"}</td>
+                            <td className="py-4 px-6">
+                              <OwnerText owner={item.owner} />
+                            </td>
                             <td className="py-4 px-6">
                               <div className={`font-medium ${item.derived_status === "overdue" ? "text-danger-600" : "text-neutral-700"}`}>{formatDate(item.due_on)}</div>
                               <div className="text-xs text-neutral-500">
@@ -349,6 +430,14 @@ function Compliance() {
       {editing && <FilingDrawer item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={saved} onGone={gone} />}
       {markingDone && <MarkDoneDialog item={markingDone} onClose={() => setMarkingDone(null)} onDone={onMarkedDone} onGone={gone} />}
       {proofFor && <ProofDialog item={proofFor} onClose={() => setProofFor(null)} onUploaded={() => saved("Proof uploaded.")} onGone={gone} />}
+      {linksFor && (
+        <LinksDialog
+          item={linksFor}
+          onClose={() => setLinksFor(null)}
+          onChanged={linkChanged}
+          onGone={gone}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
           title="Delete this filing?"
@@ -360,7 +449,7 @@ function Compliance() {
           onCancel={() => setDeleting(null)}
         />
       )}
-      {detail && !editing && !markingDone && !proofFor && !deleting && (
+      {detail && !editing && !markingDone && !proofFor && !deleting && !linksFor && (
         <Drawer title={detail.title} onClose={() => setDetailId(null)}>
           <dl className="space-y-3 text-sm">
             <Row label="Status">
@@ -374,7 +463,11 @@ function Compliance() {
             <Row label="Repeats">{RECURRENCE_LABEL[detail.recurrence]}</Row>
             {detail.done_at && <Row label="Done on">{formatTimestamp(detail.done_at)}</Row>}
             <Row label="Proof">{detail.proof_url ? "Attached" : "None attached"}</Row>
+            <Row label="Owner">
+              <OwnerText owner={detail.owner} />
+            </Row>
           </dl>
+          <LinkedDocs item={detail} />
           <div className="pt-2">
             <ItemActions item={detail} {...actions} wrap />
           </div>
@@ -393,6 +486,49 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+function OwnerText({ owner }: { owner: ComplianceOwner | null }) {
+  return <span className={owner?.active ? "text-neutral-900 font-medium" : "text-neutral-500"}>{ownerLabel(owner)}</span>;
+}
+
+/** Phones: owner and the link count under the title. */
+function OwnerLinksLine({ item }: { item: ComplianceItem }) {
+  return (
+    <p className="text-xs text-neutral-600">
+      Owner: <OwnerText owner={item.owner} />
+      {item.links.length > 0 ? ` · ${linkCountLabel(item.links.length)}` : ""}
+    </p>
+  );
+}
+
+/** The detail drawer's links: names for a writer (documents open in Documents), a count only for the advisor. */
+function LinkedDocs({ item }: { item: ComplianceItem }) {
+  const { links } = item;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Linked documents</h3>
+      {links.length === 0 ? (
+        <p className="text-sm text-neutral-500">None linked.</p>
+      ) : linksHidden(links) ? (
+        <p className="text-sm text-neutral-700">{linkCountLabel(links.length)}</p>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {links.map((l) => (
+            <li key={l.id} className="break-words">
+              {l.kind === "document" && l.document_id && !l.trashed ? (
+                <Link href={`/documents/${encodeURIComponent(l.document_id)}`} className={`${linkBtn} !text-sm`}>
+                  {linkLabel(l)}
+                </Link>
+              ) : (
+                <span className={l.trashed ? "line-through text-neutral-400" : "text-neutral-900"}>{linkLabel(l)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ItemActions({
   item,
   canWrite,
@@ -402,6 +538,7 @@ function ItemActions({
   onEdit,
   onDelete,
   onDownload,
+  onLinks,
   wrap = false,
 }: {
   item: ComplianceItem;
@@ -412,6 +549,7 @@ function ItemActions({
   onEdit: (i: ComplianceItem) => void;
   onDelete: (i: ComplianceItem) => void;
   onDownload: (i: ComplianceItem) => void;
+  onLinks: (i: ComplianceItem) => void;
   wrap?: boolean;
 }) {
   const none = !canWrite && !item.proof_url;
@@ -432,6 +570,9 @@ function ItemActions({
           )}
           <button type="button" className={linkBtn} onClick={() => onProof(item)} aria-label={`${item.proof_url ? "Replace" : "Attach"} proof for ${item.title}`}>
             {item.proof_url ? "Replace proof" : "Attach proof"}
+          </button>
+          <button type="button" className={linkBtn} onClick={() => onLinks(item)} aria-label={`Linked documents for ${item.title}`}>
+            Documents{item.links.length > 0 ? ` (${item.links.length})` : ""}
           </button>
           <button type="button" className={linkBtn} onClick={() => onEdit(item)} aria-label={`Edit ${item.title}`}>
             Edit
