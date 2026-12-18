@@ -4,10 +4,10 @@
 > *"Read `cofoundaz/docs/HANDOFF-master.md` and continue as the lead. Start with §0a. No half-built pages; ask me only for
 > genuine product calls."*
 >
-> If the lead-30 handoff PR hasn't merged yet, read this file from its branch:
-> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead30-handoff:docs/HANDOFF-master.md`
+> If the lead-31 handoff PR hasn't merged yet, read this file from its branch:
+> `git -C cofoundaz fetch -q origin && git -C cofoundaz show origin/docs/lead31-handoff:docs/HANDOFF-master.md`
 
-Last updated: **2026-12-15 ~14:30 WAT (lead session 30, handing over to lead 31, which lead 30 starts itself)**. Lead 30 is Claude Code session `213bfa11-f0d1-46b9-acbe-23334827312f` (started by lead 29). Lead 29 is session `local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`. Lead 28 was session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
+Last updated: **2026-12-18 ~11:30 WAT (lead session 31, handing over to lead 32, which lead 31 starts itself)**. Lead 31 is Claude Code session `68cf8268-ec04-4ed0-bd29-a360aca77178` (app id `local_d5e5f052-3f9c-48c7-8755-3660fa0d7a5d`). Lead 30 is Claude Code session `213bfa11-f0d1-46b9-acbe-23334827312f` (started by lead 29). Lead 29 is session `local_d3b542c7-73a8-4c32-a8cc-1bb94cbfcd94`. Lead 28 was session `local_67dcb274-16a9-4981-b5e2-011210a2326f`. Lead 27 was session `local_c2151e44-d307-4e05-b3a3-fb5a3d1ccc33`. Lead 26 was session `local_f1b1ceb0-3f64-47ca-a662-980edd2b84e0`. Older leads are listed in the lead-27 block below. This file is a map; the detail lives in the gap lists
 (`docs/checklist/*-prd-gaps.md`, `*-rewalk.md`), SOPs (`docs/sop/` in both repos), FE guides
 (`cofoundaz-api/docs/fe-integration-guide-*.md`), design specs (`docs/superpowers/specs/`), the master checklists
 (`cofoundaz-api/docs/checklist/PROJECT_CHECKLIST.md`, `docs/checklist/buildout-status.md`), and memory.
@@ -18,7 +18,56 @@ Last updated: **2026-12-15 ~14:30 WAT (lead session 30, handing over to lead 31,
 
 ### 0a. Open PRs and in-flight sessions
 
-**Lead 30 handover to lead 31 (2026-12-15 ~14:30 WAT).** Lead 30 grew too large. It starts lead 31, then caps (relays only).
+**Lead 31 handover to lead 32 (2026-12-18 ~11:30 WAT).** Lead 31 grew too large; Adebayo asked for a fresh lead. Lead 31 is Claude Code session `68cf8268-ec04-4ed0-bd29-a360aca77178` (app id `local_d5e5f052-3f9c-48c7-8755-3660fa0d7a5d`, started by lead 30). It starts lead 32, then caps (relays only).
+
+**Heads (verified 2026-12-18):**
+- API develop `0009c873`, single alembic head **`0117_ledger_amount_bigint`** (0115 legal contracts, 0116 legal fold-ins, 0117 BIGINT money). Staging runs develop. **Production API unchanged** (API main `892a9325`, 0027).
+- FE develop `3698d0b`; FE main `ce640e1` (release #301). **develop is 13 commits ahead of main**: Journal Retros + Prompts (#304), Legal slice 3 FE (#306-#308, #313, #314), hub tab `?` hints (#311), test-timeout fixes (#309, #312), finance import design doc (#310). www has none of it until a release.
+- Local API stack (`cofoundaz-api` checkout, docker compose) is at `0009c873` / 0117, health 200. `.env.staging.enc` there shows modified: that is Adebayo's own re-encrypt (LEGAL_DRAFT_TEMPLATES_VISIBLE=true); leave it to him.
+
+**Merged in lead 31 (each verified: whole CI, attribution, branch name; Opus where security-relevant):**
+
+| PR | What | Commit |
+|---|---|---|
+| FE #300, API #277, API #278 | AI readiness UI nits; narrative-check customer claims; "months months" copy | `f37c48ac`, `c70e7cbd`, `7bccb355` |
+| FE #301 | Release → www (merge commit); CD green | `ce640e1` |
+| FE #302, #303 | Checklist snapshot 2026-12-16; **Legal slice 3 design**, D-LEG-19..33 accepted ("Accept all" 2026-12-16) | `cedd6695` (#303) |
+| FE #304, #305 | **Journal Retros + prompt library**; flaky danger-view test | `da9efe2e`, `d1663079` |
+| API #279 / #280 / #281 / #282 | Legal slice 3 API: L3-A templates (gate `LEGAL_DRAFT_TEMPLATES_VISIBLE`, default off), L3-B contract review (0115; Opus HIGH token-cap + MED email fixed), L3-C hand-offs (Opus MED accept-gate bypass fixed), L3-D fold-ins: entity, compliance owners + links (0116; 2 LOW races fixed) | `60d784b2`, `f5ebe482`, `aafed796`, `69cf0eb8` |
+| FE #306 / #307 / #308 / #313 / #314 | Legal slice 3 FE L3-1..4 + re-walk fixes (stale filter reload, 44px tap target) | `5be451a4`, `2c9d52cb`, `b4b34e1e`, `3698d0bb`, `a1c64dfa` |
+| FE #309, #312 | danger-view test: findBy 5 s, then per-test 20 s | `70cb9ce4`, `298035ef` |
+| FE #311 | Hub tab `?` hints on all 89 tabs (hover/focus, hides after) | `92eb4df2` |
+| FE #310 | **Finance spreadsheet import design**, D-FIN-IMP-1..12 accepted as recommended (memory `finance-import-decisions`) | `47c1206a` |
+| API #283 | IMP-0: ledger money columns → BIGINT (0117). **Per-row cap now ₦10bn** (1e12 kobo, set in #284's review so a 5,000-row import sums under 2^53); applies to every source | `0009c873` |
+
+**Full Legal re-walk (2026-12-17):** `docs/checklist/legal-rewalk-2026-12.md`, 230/230 at 1440, 227/230 at 375 (the 3 = tap target, fixed in #314). F, TM, LA, M, accountant. No leaks. **Legal is complete** except D-LEG-20: Adebayo must name the lawyer who reviews new drafts (drafts stay staging-only until then).
+
+**Open now:**
+
+| Item | State | Next |
+|---|---|---|
+| **API #284** IMP-A statement parsers (`feature/finance-import-a`, head `7ce05c6c`, worktree `wt/finance-imp-a` at the root) | 18/19 green. Opus review done: no HIGH; MED memory amplification + MED sheet-count fixed, both LOWs fixed, plus a 4,096-children cap; bandit asserts replaced. Attribution 0 | The one red is **"Semgrep OSS"** (GitHub code scanning ignores the inline `nosemgrep` on the stdlib XML import; the workflow's own semgrep passes). develop has **no required checks**, and it is not in the CI gate, so it doesn't block. Ask Adebayo "merge #284?"; optionally he dismisses the alert as a false positive in the Security tab. Re-check the head before merging |
+| Session **finance-spreadsheet-import** `local_39a3d834-6b70-44ef-a7db-f8d9e03f4d8e` (reports to lead 31; message it by id) | Idle, holding **IMP-B** until #284 merges | After #284 merges: tell it to build IMP-B (upload/preview/confirm/undo endpoints, batches, dedupe, file retention per D-FIN-IMP). IMP-B needs **its own Opus review**: auth + workspace scoping, IDOR on batch ids, undo/confirm races + row locks, dedupe, file purge; formula escaping on any export; parse in a threadpool, not the event loop. Then the FE import screen (Finance → Integrations), every-control walk |
+
+**Next for lead 32 (in order):**
+1. #284: ask to merge; clean up `wt/finance-imp-a` + branch after. Then IMP-B (above).
+2. **FE release develop → main** (13 commits; merge commit, watch CD, smoke www). Offer it to Adebayo; nothing on www has Journal Retros or Legal slice 3 yet.
+3. **Production API launch** with Adebayo (`cofoundaz-api/docs/deployment/PROD_API_LAUNCH.md`): his timing, his hands on the VPS.
+4. Small bugs found in lead 31: a stray "Please check the highlighted fields." banner on Validation → Smoke tests in a fresh workspace; Journal: a dismissed retro offer can't be restarted, and "View on roadmap" opens `/roadmap` not the item.
+5. Carried from lead 30's list, **not re-checked by lead 31**: worker-job SAVEPOINT audit (#269 class), Super Admin danger zone FE, real-model re-runs (AI Co-Founder, Investor Readiness), and lead 30's item-6 follow-ups. Check each against develop before starting.
+
+**Adebayo's to-dos:** name the D-LEG-20 lawyer; prod API launch timing; mark GitGuardian false positives (#243, #245); optionally dismiss the #284 Semgrep OSS alert.
+
+**Gotchas learned in lead 31:**
+- **GitHub Actions billing** failed once (2026-12-17): jobs "not started… recent account payments have failed". It's an account problem, not code: tell Adebayo, then `gh run rerun`.
+- **Stacked squash-merge:** `git rebase --onto origin/develop <old parent head>` in the child, confirm `git diff <old child head> HEAD` is empty, then `push --force-with-lease=<branch>:<old sha>`.
+- zsh: `c` is an alias (don't define `c(){}`); don't word-split a `$var` in a `for` loop (use `${=x}` or a function); macOS has no `timeout`.
+- A hung `git push` over SSH: kill it and retry with `GIT_SSH_COMMAND="ssh -o ConnectTimeout=20 -o ServerAliveInterval=10 -o ServerAliveCountMax=3"`.
+- The app's session cap sometimes refuses `user_asked` starts; propose a card instead and tell Adebayo.
+
+---
+
+**Lead 30 handover to lead 31 (2026-12-15 ~14:30 WAT)** — kept for history; superseded by the block above. Lead 30 grew too large. It starts lead 31, then caps (relays only).
 
 **Heads (all verified 2026-12-15):**
 - API develop `f06abb8d`, single alembic head **`0113_legal_advisor_requests`** (re-chained: 0112 → 0114 → 0113). Develop CI green; staging deploy green, health 200. **Production API unchanged** (API main `892a9325`, the 2026-09-21 release at 0027).
