@@ -70,10 +70,17 @@ No API change, no migration, no new dependency.
 
 ## Follow-ups
 - Ledger source filter "Spreadsheet" and an "Imported" chip with the file name on hover (design section 12).
-- Sheet switch on a multi-sheet XLSX needs the columns chosen first (the API reads a sheet only through a valid
-  mapping). A workbook that opens on a cover or notes sheet cannot be switched at all; the select now tells the
-  founder to move the transactions sheet to the front and upload again. Real fix is API-side: a sheet-only call
-  that re-reads and re-suggests, or skip sheets with no detectable header by default (walk Finding 1).
+- ~~Sheet switch needs the columns chosen first~~ **Done 2026-12-18**, see "Sheet switch" below.
 - The API guide says too many rows is refused on mapping; it is refused at upload (walk Finding 3).
 - `IMPORT_BUSY`, `IMPORT_UNDO_EXPIRED`, `IMPORT_FILE_BLOCKED` and Paystack payout labels are not live-capturable (see
   the API guide's verification table); the FE shows their API message as-is and they are covered by unit tests only.
+
+## Sheet switch (2026-12-18, walk Finding 1)
+
+| | |
+|---|---|
+| What | The Columns step's **Sheet** select calls `PUT /imports/{id}/sheet` with `{sheet}` only (`setImportSheet` in `lib/api/finance-import.ts`), so a cover or notes sheet can be left like any other; the old "move the sheet to the front and upload again" message (`SHEET_SWITCH_BLOCKED`) is gone |
+| Why | The API used to read another sheet only through a full mapping (API #289 added the sheet-only call and opens the first sheet with a header row on upload) |
+| How | `changeSheet(sheet)` replaces the view; the Columns form is keyed on `sheet:header_row`, so it re-fills from the new `suggested_mapping` (or asks for a header row click when it is `null`). The API clears mapping, label and ticks, so `stale` is reset and no old `preview_token` survives a switch. Help text: "Switching sheet starts the columns again for that sheet." |
+| Tests | `page.test.tsx`: switch to Notes sends only the name and shows its rows; switch back re-fills Date from the suggestion; the unknown-sheet 422 message shows. Fixtures are the API #289 live captures `impb_upload_notes_first_sheet_201`, `impb_sheet_put_notes`, `impb_sheet_put_statement`, `impb_error_sheet_unknown_422` |
+| Not verified live | A browser walk of the switch on develop/stage (needs the API at `9ab0af44` or later on the stack the FE points at) |

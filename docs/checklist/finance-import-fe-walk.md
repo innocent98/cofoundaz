@@ -128,7 +128,9 @@ written with the API's own `app/services/finance/xlsx.py` writer.
    transactions sheet to the front or delete the other sheets in Excel, save, upload again); a unit test covers
    it. **API follow-up (not in this PR):** let a sheet change re-read that sheet and re-suggest the mapping
    (e.g. `PUT /mapping` with only `sheet`, or `GET …/preview?sheet=`), or skip sheets with no detectable header
-   when choosing the default.
+   when choosing the default. **Closed 2026-12-18:** API #289 (merged `9ab0af44`) opens the first sheet with a
+   header row on upload and adds `PUT /imports/{id}/sheet`; the FE sheet select now calls it with only the sheet
+   name (branch `feature/finance-import-sheet-picker`), so any sheet, a notes sheet included, can be shown and left.
 2. **⚠ → fixed: "1 rows were removed"** on the Done page after undo, and the same plural in the undo toast and
    history summary. Now `rowCount()` ("1 row" / "4,000 rows"), with a unit test.
 3. **⚠ guide mismatch:** too many rows is refused at **upload** (422 `IMPORT_TOO_MANY_ROWS`), not on mapping as the
