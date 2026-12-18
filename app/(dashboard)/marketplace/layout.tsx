@@ -12,7 +12,7 @@ export default function MarketplaceLayout({ children }: { children: React.ReactN
   const navItems = [
     { name: "Experts", path: "/marketplace" },
     { name: "Services", path: "/marketplace/services" },
-    { name: "Tools & Deals", path: "/marketplace/tools" },
+    { name: "Tools", path: "/tools" },
     { name: "Bookings", path: "/marketplace/bookings" },
     { name: "Reviews", path: "/marketplace/reviews" },
     { name: "Purchases", path: "/marketplace/purchases" },

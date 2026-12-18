@@ -17,6 +17,8 @@ import userSuspendedJson from '@/test/fixtures/admin/admin_users/user_profile_su
 import userStaffJson from '@/test/fixtures/admin/admin_users/user_profile_staff_as_admin.json';
 import userUnknownJson from '@/test/fixtures/admin/admin_users/user_profile_unknown.json';
 import wrongCodeJson from '@/test/fixtures/admin/admin_users/suspend_wrong_code.json';
+import * as toolsApi from '@/lib/api/tools';
+import toolsAdminListJson from '@/test/fixtures/tools/admin_list.json';
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -145,6 +147,27 @@ describe('AdminPortalPage', { timeout: 25000 }, () => {
     expect(screen.getByRole('tab', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Workspaces' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Users' })).not.toBeInTheDocument();
+  });
+
+  it('Tools tab (D-TOOL-2): shown with the moderation scope and to a Super Admin, never to an Admin without it', async () => {
+    vi.mocked(adminApi.getAdminKpis).mockResolvedValue(KPIS);
+    const list = vi.spyOn(toolsApi, 'listAdminTools').mockResolvedValue(toolsAdminListJson.data as unknown as toolsApi.AdminToolsList);
+
+    vi.mocked(adminApi.getAdminMe).mockResolvedValue(CONTENT_ADMIN_ME);
+    const first = render(<AdminPortalPage />);
+    expect(await screen.findByText('Admin Portal')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tools' })).not.toBeInTheDocument();
+    first.unmount();
+
+    for (const me of [SUPPORT_ADMIN_ME, SUPER_ADMIN_ME]) {
+      vi.mocked(adminApi.getAdminMe).mockResolvedValue(me);
+      const view = render(<AdminPortalPage />);
+      fireEvent.click(await screen.findByRole('tab', { name: 'Tools' }));
+      expect(await screen.findByRole('row', { name: /Paystack/ })).toBeInTheDocument();
+      view.unmount();
+    }
+    expect(list).toHaveBeenCalledTimes(2);
+    list.mockRestore();
   });
 
   it('L6: shows access message when list fetch returns 403 FORBIDDEN', async () => {
@@ -424,7 +447,8 @@ describe('AdminPortalPage', { timeout: 25000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
     expect(await screen.findByText('User Profile')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Suspend user' }));
+    // The profile body loads after the drawer title: wait for the button (flaked on CI under load).
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspend user' }));
     fireEvent.change(screen.getByLabelText(/Reason/i), {
       target: { value: 'Suspicious credential breach reported.' },
     });
