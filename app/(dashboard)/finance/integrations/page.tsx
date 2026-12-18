@@ -18,6 +18,10 @@ import { describeSync } from "@/lib/finance/syncSummary";
 import { ConfirmDialog, FormError, PageHeader, ResourceGate, darkBtn, secondaryBtn } from "../_components/ui";
 import { useToast } from "../ToastContext";
 import { SecretKeyDialog } from "./SecretKeyDialog";
+import { SpreadsheetImportSection } from "./SpreadsheetImportSection";
+
+// Spreadsheet import is open to every Finance role (D-FIN-IMP-7); the API enforces it too (403).
+const IMPORT_ROLES = new Set(["founder", "team_member", "accountant"]);
 
 const META: Record<IntegrationProviderId, { initials: string; description: string; webhookIn?: string }> = {
   paystack: {
@@ -368,6 +372,7 @@ function Cards({ data, reload }: { data: Integrations; reload: () => Promise<voi
           ))}
         </div>
       </section>
+      {role !== null && IMPORT_ROLES.has(role) && <SpreadsheetImportSection />}
       <p className="text-xs text-neutral-500">QuickBooks and Xero are not planned yet.</p>
     </>
   );
@@ -377,7 +382,7 @@ export default function IntegrationsPage() {
   const integrations = useIntegrations();
   return (
     <div className="space-y-6 animate-fadeIn">
-      <PageHeader title="Integrations" subtitle="Connect a payment account and your bank so money in and out lands in your books." />
+      <PageHeader title="Integrations" subtitle="Connect a payment account and your bank, or import a statement, so money in and out lands in your books." />
       <ResourceGate resource={integrations} loadingLabel="Loading integrations">
         {(data) => <Cards data={data} reload={integrations.reload} />}
       </ResourceGate>

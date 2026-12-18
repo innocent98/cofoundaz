@@ -72,7 +72,9 @@ export type TransactionSource =
   | 'bank'
   | 'accounting'
   | 'paystack'
-  | 'flutterwave';
+  | 'flutterwave'
+  /** Spreadsheet import (D-FIN-IMP-9): read-only except the category; removed only by undoing its import. */
+  | 'spreadsheet';
 
 export interface Transaction {
   id: string;
