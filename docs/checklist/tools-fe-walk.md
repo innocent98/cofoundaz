@@ -89,6 +89,8 @@ Admin 1440 run passed both checks.
   live by the API's journey (guide section 3), not re-checked from the FE here.
 - **Logo image:** the local API stores a relative path (`var/storage/…`), so the uploaded logo renders as initials
   (the FE falls back on a load error). Stage and production use Cloudinary URLs; not seen live.
+  Since 2026-12-18 the seeded tools (except Paystack) use static logos in `public/tools/logos/`, set by API
+  migration `0122_tools_seed_logos`; see the FE SOP's "Seeded tool logos" section.
 - **Signed out:** `/tools` with no session → `/login?session=expired&next=%2Ftools` (seen while setting up the
   script: a full page reload on `:3961` lost the session, ⚠ a local dev-server cookie quirk on that port, not
   part of this change, so the walk navigated in-app).

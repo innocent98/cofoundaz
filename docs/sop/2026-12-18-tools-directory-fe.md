@@ -65,3 +65,23 @@ shows its load error). Revert the PR to roll back; nothing in the FE stores stat
 - Logo `src` for local storage is a relative path the FE cannot load (API guide marks the Cloudinary form as the
   real one); initials show instead. Fine on stage and production.
 - 429 on clicks is swallowed by design; staff counts may undercount a user clicking more than 60 times a minute.
+
+## Seeded tool logos (2026-12-18)
+
+Adebayo asked for the tools' real logos. The four that could be fetched are shipped as static files in
+`public/tools/logos/<slug>.png`, and API migration `0122_tools_seed_logos` points each seeded tool's `logo_url` at
+`/tools/logos/<slug>.png` (same origin as the page, so it works on www, stage and local alike, with no storage
+service involved). The FE needed no code change: `ToolLogo` already renders `logo_url` and falls back to initials
+on a load error.
+
+| File | Source (downloaded 2026-12-18 with Adebayo's OK) | Size |
+|---|---|---|
+| `github.png` | `github.githubassets.com/apple-touch-icon-180x180.png` | 180×180 |
+| `flutterwave.png` | `flutterwave.com/apple-touch-icon.png` | 76×76 |
+| `beyric-note-taker.png` | `notes.beyrictech.com/icons/apple-touch-icon.png` | 180×180 |
+| `luran-ai.png` | `luranai.com/favicon.ico`, converted to PNG | 48×48 (soft on high-DPI screens) |
+
+Paystack's site refuses automated requests, so Paystack still shows initials until a logo is uploaded in
+Admin › Tools or added here. `components/tools/tool-logo-assets.test.ts` checks each file exists, is a PNG and is
+under 1 MB. A logo staff upload later in Admin replaces the static one.
+
