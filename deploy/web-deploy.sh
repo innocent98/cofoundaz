@@ -69,9 +69,26 @@ echo "==> [${STACK_ENV}] [2/5] Pulling the image"
 if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
   printf '%s' "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
 fi
+# Retried: the VPS's link to ghcr.io drops now and then ("connection reset by
+# peer" mid-layer), which failed a stage deploy on 2026-12-18. A pull is
+# idempotent and keeps the layers it already has, so a retry resumes.
+# `cmd && return` keeps `set -e` from exiting on a failed attempt; the last
+# failure still fails the deploy before anything is swapped.
+pull_with_retry() {
+  local tries=4 attempt
+  for attempt in $(seq 1 "${tries}"); do
+    docker pull "${IMAGE_REF}" && return 0
+    if [ "${attempt}" -eq "${tries}" ]; then
+      echo "::error::[${STACK_ENV}] docker pull failed ${tries} times; the running web container was not touched"
+      return 1
+    fi
+    echo "    pull attempt ${attempt} failed; retrying in $((attempt * 10))s"
+    sleep $((attempt * 10))
+  done
+}
 case "${IMAGE_REF}" in
-  *@sha256:*) docker pull "${IMAGE_REF}" ;;
-  *) docker image inspect "${IMAGE_REF}" >/dev/null 2>&1 || docker pull "${IMAGE_REF}" ;;
+  *@sha256:*) pull_with_retry ;;
+  *) docker image inspect "${IMAGE_REF}" >/dev/null 2>&1 || pull_with_retry ;;
 esac
 
 echo "==> [${STACK_ENV}] [3/5] Checking the image was built for ${STACK_ENV}"
