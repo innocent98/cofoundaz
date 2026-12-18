@@ -45,6 +45,17 @@ confirm in one transaction, undo a whole batch. SOP `docs/sop/2026-12-18-finance
       `PUT /imports/{id}/sheet`; FE sheet select calls it with no columns needed (`feature/finance-import-sheet-picker`)
 - [x] Guide fix: too many rows can be refused at upload as well as on mapping (walk Finding 3; API guide, #289)
 
+## Tools: free directory of startup tools (decisions accepted 2026-12-18)
+
+Founders browse tools a startup needs (accounting, payments, code, meetings...) with a link to each; Featured tools
+made by our team (Luran AI, Beyric Note Taker) first; Paystack and Flutterwave get Connect. Staff manage the list in
+Admin › Tools. Design `docs/superpowers/specs/2026-12-18-tools-directory-design.md`.
+
+- [x] D-TOOL-1..7 accepted 2026-12-18 (D-TOOL-4 corrected: "Featured" + maker line, never "Built by Cofoundaz")
+- [ ] API A: `0119_tools`, `GET /tools`, click counts, Admin CRUD + reorder + logo, seed rows, live journey, FE guide
+- [ ] FE A: `/tools` page + sidebar item, remove the Marketplace tools mock, Admin › Tools, every-control walk
+- [ ] Adebayo: confirm price labels for Luran AI and Beyric Note Taker; send any more tools to seed
+
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 
 From the first real-user feedback (2026-12-02: the AI "just goes to the next thing"; nothing helps an unclear founder get
