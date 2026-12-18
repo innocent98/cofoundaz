@@ -25,6 +25,7 @@ import {
   Coins,
   Scale,
   GraduationCap,
+  Wrench,
   Folder,
   Calendar,
   Users,
@@ -102,6 +103,8 @@ const navSections: NavSection[] = [
     title: 'RESOURCES',
     items: [
       { label: 'Learning Academy', href: '/academy', icon: GraduationCap },
+      // Tools directory (D-TOOL-1): every role, not part of the hidden Marketplace.
+      { label: 'Tools', href: '/tools', icon: Wrench },
       { label: 'Documents', href: '/documents', icon: Folder },
     ],
   },

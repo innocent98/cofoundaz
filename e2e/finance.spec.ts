@@ -265,6 +265,9 @@ async function setup(page: Page, state: State = freshState()) {
       return route.fulfill(json({ ...tx('t2'), ...(body as object) }))
     }
     if (path === '/integrations') return route.fulfill(json(state.integrations))
+    // Spreadsheet import section on the same page: no imports yet, no remembered layouts.
+    if (path === '/imports' && method === 'GET') return route.fulfill(json({ imports: [], next_cursor: null }))
+    if (path === '/import-profiles' && method === 'GET') return route.fulfill(json({ profiles: [] }))
     if (path === '/integrations/paystack/connect') {
       const b = body as { secret_key: string }
       if (b.secret_key.startsWith('pk_')) return route.fulfill(err(422, 'VALIDATION_ERROR', 'Please check the highlighted fields.', 'secret_key'))

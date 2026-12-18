@@ -21,29 +21,52 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 - Not gaps, by decision: Team Tasks / Directory / grants matrix (D-TEAM-1, light page); Journal Retros and prompt-library screens (D-JNL-4, API built, no design); Notifications push (deferred 2026-11-13) and Announcements (D-NOT-4, removed); Calendar Outlook sync (deferred 2026-11-13); all items in the 2026-11-13 deferral (hidden modules, Analytics waves 2-3, Sales and AI extras, platform items, tech debt)
 - Blocked on accounts, not code: Mono production approval, Google Calendar verification, Paystack live billing keys, outreach DKIM + mailbox, smoke-test subdomains, inbound-email provider for feedback
 
-## Planned: Finance spreadsheet import (bank statement / transaction sheet), design pass 2026-12-17
+## Finance spreadsheet import (bank statement / transaction sheet): API + FE merged (2026-12-18)
 
 Adebayo 2026-12-17: can founders upload their transaction sheet in Excel and have it processed like the other
-sources? "Start the design". Design `docs/superpowers/specs/2026-12-17-finance-spreadsheet-import-design.md`.
-Status: **design written, D-FIN-IMP-1..12 open for Adebayo.** Upload `.xlsx`/`.csv` on Finance > Integrations,
-map columns (remembered per layout), preview with duplicate and bank-feed matches, confirm in one transaction,
-undo a whole batch.
+sources? Design `docs/superpowers/specs/2026-12-17-finance-spreadsheet-import-design.md`. Upload `.xlsx`/`.csv`
+on Finance > Integrations, map columns (remembered per layout), preview with duplicate and bank-feed matches,
+confirm in one transaction, undo a whole batch. SOP `docs/sop/2026-12-18-finance-spreadsheet-import-fe.md`.
 
-- [ ] D-FIN-IMP-1..12 answered (naira only, remembered layouts, 30-day undo, CSV + XLSX only, 5,000 rows / 5 MB,
-      bank-feed-style categories, F + TM + AC, matches left out by default, `spreadsheet` source, BIGINT first,
-      account label, file kept only while undo is possible)
-- [ ] API IMP-0 (only if D-FIN-IMP-10 = widen): `transactions.amount_minor` to BIGINT and schema caps raised
-- [ ] API IMP-A: parsers (CSV, bounded stdlib XLSX reader with no DTDs and streamed zip limits, dates incl. Excel
-      serial, amounts incl. brackets and CR/DR, skip rules), header detection, mapping suggestion; fixture tests
-- [ ] API IMP-B: `finance_import_batches` + `finance_import_profiles`, `transactions.import_batch_id`,
-      `uq_transactions_startup_sheet_ref`, `TransactionSource.spreadsheet`; upload / mapping / preview / rows /
-      confirm / list / get / discard; dedupe (exact key, possible duplicate, count-aware match with bank feed,
-      invoices, expenses, manual); categories + payout tagging; audit; runway refresh. Migration
-      `0116_finance_imports` (or next free after IMP-0 / Legal L3-D)
-- [ ] API IMP-C: batch undo within the window, housekeeping (draft expiry, file purge), profiles list/delete
-- [ ] FE IMP-1: Integrations "Spreadsheet import" section + Import history; flow page Upload, Columns, Review, Done
-- [ ] FE IMP-2: undo dialog, ledger "Imported" chip + source filter, remembered layouts
-- [ ] Every-control re-walk on merged develop: F, TM, AC + a non-Finance role (403) at 1440 + 375
+- [x] D-FIN-IMP-1..12 accepted 2026-12-17 (FE #310)
+- [x] API IMP-0: `transactions.amount_minor` widened to BIGINT, schema caps raised (API #284)
+- [x] API IMP-A: CSV + bounded stdlib XLSX parsers, header detection, mapping suggestion (API #284)
+- [x] API IMP-B: batches, profiles, upload / mapping / preview / rows / confirm / list / get / discard, dedupe,
+      undo within 30 days, profiles list/delete (API #285-#287; IMP-C folded in); nginx 6 MB body limit (API #288)
+- [x] FE IMP-1: Integrations "Spreadsheet import" section + Import history; flow page Upload, Columns, Review,
+      Done (FE #318, merged `1e2afd1d`, 2026-12-18)
+- [x] FE IMP-2 (most): undo dialog with counts, remembered layouts with Forget, ledger "Spreadsheet" source label
+      with editable category (FE #318)
+- [ ] FE IMP-2 rest: ledger "Imported" chip and a source filter on Cash flow
+- [x] Every-control walk on the branch against local API 0118: F, TM, AC, mentor (no access), signed out at
+      1440 + 375, `docs/checklist/finance-import-fe-walk.md` (49/50 pass, the one failure fixed on the branch)
+- [ ] Re-walk on merged develop / stage (Adebayo signs in)
+- [x] Sheet choice (walk Finding 1): API #289 (`9ab0af44`) skips a header-less first sheet on upload and adds
+      `PUT /imports/{id}/sheet`; FE sheet select calls it with no columns needed (`feature/finance-import-sheet-picker`)
+- [x] Guide fix: too many rows can be refused at upload as well as on mapping (walk Finding 3; API guide, #289)
+
+## Tools: free directory of startup tools (decisions accepted 2026-12-18)
+
+Founders browse tools a startup needs (accounting, payments, code, meetings...) with a link to each; Featured tools
+made by our team (Luran AI, Beyric Note Taker) first; Paystack and Flutterwave get Connect. Staff manage the list in
+Admin › Tools. Design `docs/superpowers/specs/2026-12-18-tools-directory-design.md`.
+
+- [x] D-TOOL-1..7 accepted 2026-12-18 (D-TOOL-4 corrected: "Featured" + maker line, never "Built by Cofoundaz")
+- [x] API A: `0119_tools`, `GET /tools`, click counts, Admin CRUD + reorder + logo, seed rows, live journey, FE guide
+      (API PR 290, `db96fcd3`)
+- [ ] FE A (`feature/tools-fe`, PR open, not merged; SOP `docs/sop/2026-12-18-tools-directory-fe.md`)
+  - [x] `/tools`: search, category chips from the API, Featured row, cards (logo/initials, price, category, maker
+        line, Visit new tab + visit click, Connect + connect click, commission note), empty/loading/error states
+  - [x] Sidebar Tools in RESOURCES after Learning Academy, every role; hidden-modules test still holds
+  - [x] Marketplace mock `/marketplace/tools` and mock `tools` removed; Marketplace tab links to `/tools`
+  - [x] Admin portal Tools tab (moderation / Super Admin): table with 7d/30d/all clicks, add/edit drawer, hide/show,
+        up/down reorder, logo upload (PNG/JPEG/WebP ≤1 MB), reason on every write, API error copy
+  - [x] Tests from the API captures (`test/fixtures/tools/`): client, page, admin view, sidebar, portal tab gating
+  - [x] Every-control walk against local API 0119 (`docs/checklist/tools-fe-walk.md`, 2026-12-18): founder, team
+        member, mentor, accountant, legal advisor, Admin with/without moderation, Super Admin at 1440 + 375. Finding 1
+        (Connect shown to roles without Finance) fixed on the branch. Investor not walked live (no account; see walk)
+  - [ ] Re-walk on merged develop / stage (Adebayo signs in)
+- [ ] Adebayo: confirm price labels for Luran AI and Beyric Note Taker; send any more tools to seed
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 

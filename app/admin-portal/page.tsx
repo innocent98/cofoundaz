@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   LifeBuoy,
   ShieldAlert,
+  Wrench,
 } from 'lucide-react';
 import {
   getAdminMe,
@@ -43,9 +44,10 @@ import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { StaffActionDialog } from '@/components/admin/staff-action-dialog';
 import { AdminSupportView } from '@/components/admin/admin-support-view';
 import { AdminReportsView } from '@/components/admin/admin-reports-view';
+import { AdminToolsView } from '@/components/admin/admin-tools-view';
 import { getAdminSupportAttention, type AdminAttentionResponse } from '@/lib/api/admin-tickets';
 
-type AdminTab = 'Dashboard' | 'Workspaces' | 'Users' | 'Support' | 'Reports';
+type AdminTab = 'Dashboard' | 'Workspaces' | 'Users' | 'Support' | 'Reports' | 'Tools';
 type BillingFilter = 'all' | 'active' | 'past_due' | 'trialing' | 'free' | 'canceled';
 type ActivityFilter = 'all' | 'active' | 'dormant';
 type WorkspaceStageFilter = 'all' | 'idea' | 'validation' | 'build' | 'launch' | 'growth' | 'scale';
@@ -801,6 +803,24 @@ export default function AdminPortalPage(): React.JSX.Element | null {
               <span>Reports</span>
             </button>
           )}
+
+          {/* Tools Tab (Needs moderation scope or super_admin; D-TOOL-2) */}
+          {hasModerationScope && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'Tools'}
+              onClick={() => setActiveTab('Tools')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-input transition-colors text-left ${
+                activeTab === 'Tools'
+                  ? 'bg-brand-600 text-white shadow-card'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
+              }`}
+            >
+              <Wrench className="w-4 h-4" />
+              <span>Tools</span>
+            </button>
+          )}
         </nav>
 
         {/* Content Pane */}
@@ -1551,6 +1571,21 @@ export default function AdminPortalPage(): React.JSX.Element | null {
                 </div>
               ) : (
                 <AdminReportsView adminMe={me} onPotentialRevoke={handlePotentialRevoke} />
+              )}
+            </section>
+          )}
+
+          {/* ================================================================ */}
+          {/* TAB 6: TOOLS DIRECTORY (moderation)                              */}
+          {/* ================================================================ */}
+          {activeTab === 'Tools' && (
+            <section className="space-y-4">
+              {!hasModerationScope ? (
+                <div className="p-8 bg-surface border border-line rounded-card text-center">
+                  <p className="text-sm font-medium text-ink">You don&apos;t have access to this section.</p>
+                </div>
+              ) : (
+                <AdminToolsView adminMe={me} onPotentialRevoke={handlePotentialRevoke} />
               )}
             </section>
           )}

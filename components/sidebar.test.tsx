@@ -43,6 +43,21 @@ describe('Sidebar (PRD 2.1)', () => {
     }
   });
 
+  it('Tools sits in RESOURCES right after Learning Academy and every role sees it (D-TOOL-1, 2026-12-18)', () => {
+    for (const r of ['founder', 'team_member', 'mentor', 'investor', 'legal_advisor', 'accountant', 'business_consultant', null]) {
+      role = r;
+      const { unmount } = render(<Sidebar />);
+      const link = within(nav()).getByRole('link', { name: 'Tools' });
+      expect(link.getAttribute('href'), String(r)).toBe('/tools');
+      unmount();
+    }
+    role = 'founder';
+    render(<Sidebar />);
+    const labels = within(nav()).getAllByRole('link').map((a) => a.textContent?.trim());
+    const academy = labels.findIndex((l) => l?.startsWith('Learning Academy'));
+    expect(labels[academy + 1]).toBe('Tools');
+  });
+
   it('founder sees every group, including the founder-only Journal with its lock', () => {
     render(<Sidebar />);
     for (const label of ['Dashboard', "Today's Mission", 'Health Score', 'Roadmap', 'Finance Hub', 'Team', 'Journal']) {
@@ -79,10 +94,10 @@ describe('Sidebar (PRD 2.1)', () => {
     for (const label of ["Today's Mission", 'Finance Hub', 'Team', 'Journal']) expect(hasLink(label)).toBe(false);
   });
 
-  it('accountant sees only Finance Hub, Analytics & Reports (finance only), Documents and Calendar (invited meetings only) plus Dashboard; everything else is hidden, not disabled', () => {
+  it('accountant sees only Finance Hub, Analytics & Reports (finance only), Documents, Tools and Calendar (invited meetings only) plus Dashboard; everything else is hidden, not disabled', () => {
     role = 'accountant';
     render(<Sidebar />);
-    for (const label of ['Dashboard', 'Finance Hub', 'Analytics & Reports', 'Documents', 'Calendar']) expect(hasLink(label)).toBe(true);
+    for (const label of ['Dashboard', 'Finance Hub', 'Analytics & Reports', 'Documents', 'Tools', 'Calendar']) expect(hasLink(label)).toBe(true);
     for (const label of ["Today's Mission", 'AI Co-Founder', 'Marketing Hub', 'Journal', 'Team', 'Roadmap', 'Legal & Compliance']) {
       expect(hasLink(label)).toBe(false);
     }
