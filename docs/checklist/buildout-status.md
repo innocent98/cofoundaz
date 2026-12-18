@@ -21,7 +21,7 @@ Page-by-page PRD completion. FE = innocent98/cofoundaz, BE = innocent98/Cofounda
 - Not gaps, by decision: Team Tasks / Directory / grants matrix (D-TEAM-1, light page); Journal Retros and prompt-library screens (D-JNL-4, API built, no design); Notifications push (deferred 2026-11-13) and Announcements (D-NOT-4, removed); Calendar Outlook sync (deferred 2026-11-13); all items in the 2026-11-13 deferral (hidden modules, Analytics waves 2-3, Sales and AI extras, platform items, tech debt)
 - Blocked on accounts, not code: Mono production approval, Google Calendar verification, Paystack live billing keys, outreach DKIM + mailbox, smoke-test subdomains, inbound-email provider for feedback
 
-## Finance spreadsheet import (bank statement / transaction sheet): API merged, FE PR open (2026-12-18)
+## Finance spreadsheet import (bank statement / transaction sheet): API + FE merged (2026-12-18)
 
 Adebayo 2026-12-17: can founders upload their transaction sheet in Excel and have it processed like the other
 sources? Design `docs/superpowers/specs/2026-12-17-finance-spreadsheet-import-design.md`. Upload `.xlsx`/`.csv`
@@ -34,16 +34,16 @@ confirm in one transaction, undo a whole batch. SOP `docs/sop/2026-12-18-finance
 - [x] API IMP-B: batches, profiles, upload / mapping / preview / rows / confirm / list / get / discard, dedupe,
       undo within 30 days, profiles list/delete (API #285-#287; IMP-C folded in); nginx 6 MB body limit (API #288)
 - [x] FE IMP-1: Integrations "Spreadsheet import" section + Import history; flow page Upload, Columns, Review,
-      Done (FE #318, open, 2026-12-18)
+      Done (FE #318, merged `1e2afd1d`, 2026-12-18)
 - [x] FE IMP-2 (most): undo dialog with counts, remembered layouts with Forget, ledger "Spreadsheet" source label
       with editable category (FE #318)
 - [ ] FE IMP-2 rest: ledger "Imported" chip and a source filter on Cash flow
 - [x] Every-control walk on the branch against local API 0118: F, TM, AC, mentor (no access), signed out at
       1440 + 375, `docs/checklist/finance-import-fe-walk.md` (49/50 pass, the one failure fixed on the branch)
 - [ ] Re-walk on merged develop / stage (Adebayo signs in)
-- [ ] API follow-up: switching to another XLSX sheet needs a full mapping, so a workbook that opens on a notes
-      sheet can't be switched in the app (walk Finding 1; FE now says how to get past it)
-- [ ] Guide fix: too many rows is refused at upload, not mapping (walk Finding 3)
+- [x] Sheet choice (walk Finding 1): API #289 (`9ab0af44`) skips a header-less first sheet on upload and adds
+      `PUT /imports/{id}/sheet`; FE sheet select calls it with no columns needed (`feature/finance-import-sheet-picker`)
+- [x] Guide fix: too many rows can be refused at upload as well as on mapping (walk Finding 3; API guide, #289)
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ApiError } from '@/lib/api/client';
 import ImportFlowPage from './page';
-import { SHEET_SWITCH_BLOCKED } from '@/lib/finance/importMapping';
 import upload201 from '@/test/fixtures/finance/finance_import/impb_upload_201.json';
 import mappingPut from '@/test/fixtures/finance/finance_import/impb_mapping_put.json';
 import rowsPatch from '@/test/fixtures/finance/finance_import/impb_rows_patch.json';
@@ -14,6 +13,10 @@ import errStale from '@/test/fixtures/finance/finance_import/impb_error_confirm_
 import errAgain from '@/test/fixtures/finance/finance_import/impb_error_preview_after_confirm_409.json';
 import errMapping from '@/test/fixtures/finance/finance_import/impb_error_mapping_invalid_422.json';
 import errOther from '@/test/fixtures/finance/finance_import/impb_error_other_workspace_404.json';
+import notesFirst from '@/test/fixtures/finance/finance_import/impb_upload_notes_first_sheet_201.json';
+import sheetNotes from '@/test/fixtures/finance/finance_import/impb_sheet_put_notes.json';
+import sheetStatement from '@/test/fixtures/finance/finance_import/impb_sheet_put_statement.json';
+import errSheet from '@/test/fixtures/finance/finance_import/impb_error_sheet_unknown_422.json';
 
 const TOKEN_A = 'a'.repeat(64);
 const TOKEN_B = 'b'.repeat(64);
@@ -29,6 +32,7 @@ const m = vi.hoisted(() => ({
   getImportPreview: vi.fn(),
   getImport: vi.fn(),
   setImportMapping: vi.fn(),
+  setImportSheet: vi.fn(),
   setImportRows: vi.fn(),
   confirmImport: vi.fn(),
   undoImport: vi.fn(),
@@ -88,20 +92,35 @@ describe('import flow page', () => {
     expect((await screen.findAllByText('Each column can only be used once.')).length).toBe(2); // page banner + the field
   });
 
-  it('switching away from a sheet with no usable columns says how to get past it and sends nothing', async () => {
-    const sheets = [
-      { name: 'Notes', index: 0, hidden: false },
-      { name: 'Transactions', index: 1, hidden: false },
-    ];
-    m.getImportPreview.mockResolvedValueOnce({
-      ...upload201.data,
-      batch: { ...upload201.data.batch, file_kind: 'xlsx', sheets, sheet: 'Notes' },
-      suggested_mapping: { ...upload201.data.suggested_mapping, sheet: 'Notes', date_column: null, description_column: null, amount_column: null, in_column: null, out_column: null },
-    });
+  it('switching sheet sends PUT /sheet with only the name, even with no columns chosen', async () => {
+    m.getImportPreview.mockResolvedValueOnce(notesFirst.data);
+    m.setImportSheet.mockResolvedValueOnce(sheetNotes.data);
     render(<ImportFlowPage />);
-    fireEvent.change(await screen.findByLabelText('Sheet'), { target: { value: 'Transactions' } });
-    expect(await screen.findByText(SHEET_SWITCH_BLOCKED)).toBeTruthy();
+    const select = (await screen.findByLabelText('Sheet')) as HTMLSelectElement;
+    expect(select.value).toBe('Statement');
+    fireEvent.change(select, { target: { value: 'Notes' } });
+    await waitFor(() => expect(m.setImportSheet).toHaveBeenCalledWith('b1', 'Notes'));
     expect(m.setImportMapping).not.toHaveBeenCalled();
+    // The Notes sheet has no header row: the founder is asked to click one in its first rows.
+    expect(await screen.findByText('Exported from online banking')).toBeTruthy();
+    expect(((await screen.findByLabelText('Sheet')) as HTMLSelectElement).value).toBe('Notes');
+  });
+
+  it('switching back re-fills the columns from the new suggestion', async () => {
+    m.getImportPreview.mockResolvedValueOnce(sheetNotes.data);
+    m.setImportSheet.mockResolvedValueOnce({ ...sheetNotes.data, ...sheetStatement.data, batch: { ...sheetNotes.data.batch, ...sheetStatement.data.batch } });
+    render(<ImportFlowPage />);
+    fireEvent.change(await screen.findByLabelText('Sheet'), { target: { value: 'Statement' } });
+    await waitFor(() => expect(m.setImportSheet).toHaveBeenCalledWith('b1', 'Statement'));
+    await waitFor(() => expect(((screen.getByLabelText('Date')) as HTMLSelectElement).value).toBe('0'));
+  });
+
+  it('shows the API message when the sheet is refused', async () => {
+    m.getImportPreview.mockResolvedValueOnce(notesFirst.data);
+    m.setImportSheet.mockRejectedValueOnce(new ApiError(422, '', errSheet));
+    render(<ImportFlowPage />);
+    fireEvent.change(await screen.findByLabelText('Sheet'), { target: { value: 'Notes' } });
+    expect((await screen.findAllByText('That sheet is not in this workbook.')).length).toBeGreaterThan(0);
   });
 
   it('ticking a row sends PATCH and the next confirm uses the NEW token', async () => {

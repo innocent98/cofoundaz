@@ -13,6 +13,7 @@ import {
   listImportProfiles,
   listImports,
   setImportMapping,
+  setImportSheet,
   setImportRows,
   toImportError,
   type ImportBatch,
@@ -22,7 +23,6 @@ import {
 } from "@/lib/api/finance-import";
 import { formatDate, formatMoney } from "@/lib/finance/format";
 import {
-  SHEET_SWITCH_BLOCKED,
   STATUS_LABEL,
   accountSuggestions,
   addLabel,
@@ -178,7 +178,7 @@ function ColumnsStep({
   setRemember: (v: boolean) => void;
   suggestions: string[];
   onPreview: (form: MappingForm) => Promise<FormErrors | null>;
-  onSheet: (form: MappingForm, sheet: string) => Promise<FormErrors | null>;
+  onSheet: (sheet: string) => Promise<FormErrors | null>;
   /** Set when a preview exists: return to Review without re-reading the file (ticks kept). */
   onBack: (() => void) | null;
   busy: boolean;
@@ -223,15 +223,8 @@ function ColumnsStep({
             value={form.sheet ?? ""}
             disabled={busy}
             onChange={(e) => {
-              const sheet = e.target.value;
-              const { errors: errs } = mappingBody({ ...form, sheet });
-              if (Object.keys(errs).length > 0) {
-                // The API reads another sheet only with a full mapping, so a sheet with no usable
-                // columns (a cover or notes sheet) cannot be left from here: say how to get past it.
-                setErrors({ ...errs, sheet: SHEET_SWITCH_BLOCKED });
-                return;
-              }
-              void onSheet(form, sheet).then((serverErrs) => serverErrs && setErrors(serverErrs));
+              // PUT /sheet needs no columns: a cover or notes sheet can be left like any other.
+              void onSheet(e.target.value).then((serverErrs) => serverErrs && setErrors(serverErrs));
             }}
           >
             {visibleSheets.map((s) => (
@@ -240,7 +233,7 @@ function ColumnsStep({
               </option>
             ))}
           </select>
-          <p className="text-xs text-neutral-500">Switching re-reads the file with the columns chosen below.</p>
+          <p className="text-xs text-neutral-500">Switching sheet starts the columns again for that sheet.</p>
           {errors.sheet && <p className="text-xs font-medium text-danger-600">{errors.sheet}</p>}
         </div>
       )}
@@ -879,14 +872,14 @@ export default function ImportFlowPage() {
     return result;
   };
 
-  const changeSheet = async (form: MappingForm, sheet: string): Promise<FormErrors | null> => {
+  const changeSheet = async (sheet: string): Promise<FormErrors | null> => {
     let result: FormErrors | null = null;
     await guarded(async () => {
-      const { body } = mappingBody({ ...form, sheet });
-      if (!body) return;
       try {
-        const v = await setImportMapping(id, body);
+        // The new view has no mapping and no token: the keyed Columns form re-fills from it.
+        const v = await setImportSheet(id, sheet);
         setLoad({ kind: "draft", view: v });
+        setStale(false);
       } catch (err) {
         result = await handleWriteError(err, "Couldn't read that sheet. Try again.");
       }

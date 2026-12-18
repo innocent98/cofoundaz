@@ -227,6 +227,16 @@ export async function setImportMapping(id: string, mapping: ImportMapping): Prom
   );
 }
 
+/**
+ * Shows another sheet of an XLSX without a mapping (added by API PR 289). Clears the mapping, account label and
+ * ticks: the response's `mapping` and `preview_token` are null until the columns are set again.
+ */
+export async function setImportSheet(id: string, sheet: string): Promise<ImportView> {
+  return unwrap(
+    await apiClient<Envelope<ImportView>>(`${one(id)}/sheet`, { method: 'PUT', body: JSON.stringify({ sheet }) }),
+  );
+}
+
 /** Returns a NEW preview_token: the old one is stale from now on. */
 export async function setImportRows(id: string, change: { include?: number[]; exclude?: number[] }): Promise<RowsPatchResult> {
   return unwrap(
