@@ -138,6 +138,29 @@ describe('import flow page', () => {
     expect(m.undoImport).toHaveBeenCalledTimes(1);
   });
 
+  it('a tick on a batch confirmed elsewhere switches the page to Done', async () => {
+    m.getImportPreview.mockResolvedValueOnce(reviewView());
+    m.setImportRows.mockRejectedValueOnce(new ApiError(409, '', errAgain));
+    m.getImport.mockResolvedValue(importGet.data);
+    render(<ImportFlowPage />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Add row 10/ }));
+    expect(await screen.findByRole('link', { name: 'View in Cash flow' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add 4 transactions' })).toBeNull();
+  });
+
+  it('discard sends one DELETE even if clicked again while navigating', async () => {
+    m.getImportPreview.mockResolvedValueOnce(upload201.data);
+    m.discardImport.mockResolvedValue(undefined);
+    render(<ImportFlowPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard draft' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard this draft?' });
+    const btn = dialog.querySelector('button.bg-danger-600') as HTMLButtonElement;
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/finance/integrations'));
+    expect(m.discardImport).toHaveBeenCalledTimes(1);
+  });
+
   it('an expired or discarded draft says so', async () => {
     m.getImportPreview.mockRejectedValueOnce(new ApiError(404, '', errOther));
     render(<ImportFlowPage />);

@@ -120,14 +120,14 @@ describe('toImportError', () => {
   it('a 413 from nginx as HTML becomes a plain "File is too large", never raw HTML', () => {
     const html = '<html><head><title>413 Request Entity Too Large</title></head><body>nginx</body></html>';
     const fe = api.toImportError(new ApiError(413, 'Request Entity Too Large', html));
-    expect(fe.message).toMatch(/^File is too large/);
-    expect(fe.message).not.toMatch(/html/i);
+    expect(fe.message).toBe(api.EDGE_TOO_LARGE_MESSAGE);
+    expect(fe.message).not.toMatch(/html|5 MB/i);
     expect(fe.code).toBe('IMPORT_FILE_TOO_LARGE');
   });
 
   it('a 413 with the edge JSON body is the same message', () => {
     const body = { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.', field_errors: [] } };
-    expect(api.toImportError(new ApiError(413, '', body)).message).toBe(api.TOO_LARGE_MESSAGE);
+    expect(api.toImportError(new ApiError(413, '', body)).message).toBe(api.EDGE_TOO_LARGE_MESSAGE);
   });
 
   it('a gateway page with no JSON shows the fallback, not the page', () => {

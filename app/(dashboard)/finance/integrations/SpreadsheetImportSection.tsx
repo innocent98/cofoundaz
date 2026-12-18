@@ -4,8 +4,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileSpreadsheet, Upload } from "lucide-react";
+import { ApiError } from "@/lib/api/client";
 import {
   IMPORT_ACCEPT,
+  UPLOAD_NETWORK_MESSAGE,
   deleteImportProfile,
   discardImport,
   listImportProfiles,
@@ -167,7 +169,9 @@ export function SpreadsheetImportSection() {
       const view = await uploadImport(file);
       router.push(`/finance/integrations/import/${view.batch.id}`);
     } catch (err) {
-      setUploadError(toImportError(err, "Couldn't upload that file. Try again.").message);
+      setUploadError(
+        err instanceof ApiError ? toImportError(err, "Couldn't upload that file. Try again.").message : UPLOAD_NETWORK_MESSAGE,
+      );
       uploading.current = false;
       setBusyUpload(false);
     }

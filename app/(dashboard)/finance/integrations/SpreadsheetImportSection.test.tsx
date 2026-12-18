@@ -90,6 +90,13 @@ describe('SpreadsheetImportSection', () => {
     expect(screen.queryByText(/nginx/)).toBeNull();
   });
 
+  it('an upload that never gets a response (edge refusal without CORS) suggests splitting the file', async () => {
+    m.uploadImport.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<SpreadsheetImportSection />);
+    pick(new File(['x'], 'big.csv'));
+    expect(await screen.findByText(/The upload didn't go through/)).toBeTruthy();
+  });
+
   it('discarding a draft confirms first, then reloads', async () => {
     m.discardImport.mockResolvedValueOnce(undefined);
     render(<SpreadsheetImportSection />);

@@ -168,6 +168,7 @@ function ColumnsStep({
   suggestions,
   onPreview,
   onSheet,
+  onBack,
   busy,
 }: {
   view: ImportView;
@@ -175,7 +176,9 @@ function ColumnsStep({
   setRemember: (v: boolean) => void;
   suggestions: string[];
   onPreview: (form: MappingForm) => Promise<FormErrors | null>;
-  onSheet: (form: MappingForm, sheet: string) => Promise<void>;
+  onSheet: (form: MappingForm, sheet: string) => Promise<FormErrors | null>;
+  /** Set when a preview exists: return to Review without re-reading the file (ticks kept). */
+  onBack: (() => void) | null;
   busy: boolean;
 }) {
   const [form, setForm] = useState<MappingForm>(() => formFromView(view));
@@ -217,7 +220,15 @@ function ColumnsStep({
             className={inputCls}
             value={form.sheet ?? ""}
             disabled={busy}
-            onChange={(e) => void onSheet(form, e.target.value)}
+            onChange={(e) => {
+              const sheet = e.target.value;
+              const { errors: errs } = mappingBody({ ...form, sheet });
+              if (Object.keys(errs).length > 0) {
+                setErrors({ ...errs, sheet: "Choose the date, description and amount columns first, then switch the sheet." });
+                return;
+              }
+              void onSheet(form, sheet).then((serverErrs) => serverErrs && setErrors(serverErrs));
+            }}
           >
             {visibleSheets.map((s) => (
               <option key={s.name} value={s.name}>
@@ -225,6 +236,8 @@ function ColumnsStep({
               </option>
             ))}
           </select>
+          <p className="text-xs text-neutral-500">Switching re-reads the file with the columns chosen below.</p>
+          {errors.sheet && <p className="text-xs font-medium text-danger-600">{errors.sheet}</p>}
         </div>
       )}
 
@@ -373,7 +386,15 @@ function ColumnsStep({
         <button type="button" className={darkBtn} disabled={busy} onClick={() => void submit()}>
           {busy ? "Reading the file" : "Preview rows"}
         </button>
+        {onBack && (
+          <button type="button" className={secondaryBtn} disabled={busy} onClick={onBack}>
+            Back to review
+          </button>
+        )}
       </div>
+      {onBack && (
+        <p className="text-xs text-neutral-500">Previewing again starts the ticks over from the defaults. Back to review keeps them.</p>
+      )}
     </div>
   );
 }
@@ -430,7 +451,7 @@ function ReviewStep({
   busy,
   onChangeColumns,
   onConfirm,
-  onView,
+  onFailure,
   onToggled,
 }: {
   view: ImportView;
@@ -440,7 +461,8 @@ function ReviewStep({
   busy: boolean;
   onChangeColumns: () => void;
   onConfirm: () => void;
-  onView: (v: ImportView) => void;
+  /** The page's handler: confirmed elsewhere -> Done, expired -> gone, 403 -> denial, else the page error. */
+  onFailure: (err: unknown, fallback: string) => Promise<unknown>;
   onToggled: (totals: ImportView["totals"], token: string, row: number, on: boolean) => void;
 }) {
   const totals = view.totals;
@@ -450,7 +472,6 @@ function ReviewStep({
   const [loadingRows, setLoadingRows] = useState(false);
   const [toggling, setToggling] = useState(false);
   const toggleRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
 
   // A fresh view (re-preview after a stale token) restarts the table.
   useEffect(() => {
@@ -464,13 +485,12 @@ function ReviewStep({
   const pick = async (status: RowStatus | null) => {
     setFilter(status);
     setLoadingRows(true);
-    setError(null);
     try {
       const v = await getImportPreview(id, status);
       setRows(v.rows);
       setNext(v.next_cursor);
     } catch (err) {
-      setError(toImportError(err, "Couldn't load those rows. Try again.").message);
+      await onFailure(err, "Couldn't load those rows. Try again.");
     } finally {
       setLoadingRows(false);
     }
@@ -484,7 +504,7 @@ function ReviewStep({
       setRows((prev) => [...prev, ...v.rows]);
       setNext(v.next_cursor);
     } catch (err) {
-      setError(toImportError(err, "Couldn't load more rows. Try again.").message);
+      await onFailure(err, "Couldn't load more rows. Try again.");
     } finally {
       setLoadingRows(false);
     }
@@ -495,22 +515,13 @@ function ReviewStep({
     if (toggleRef.current || busy) return;
     toggleRef.current = true;
     setToggling(true);
-    setError(null);
     try {
       const res = await setImportRows(id, on ? { include: [r.row] } : { exclude: [r.row] });
       setRows((prev) => prev.map((x) => (x.row === r.row ? { ...x, include: on } : x)));
       onToggled(res.totals, res.preview_token, r.row, on);
     } catch (err) {
-      const fe = toImportError(err, "Couldn't change that row. Try again.");
-      setError(fe.message);
-      if (fe.status === 409 || fe.status === 404) {
-        // Confirmed or expired elsewhere: reload the page state.
-        try {
-          onView(await getImportPreview(id));
-        } catch {
-          /* the page-level loader shows the right state on next action */
-        }
-      }
+      // Confirmed or expired elsewhere, or the role lost access: the page switches to the right state.
+      await onFailure(err, "Couldn't change that row. Try again.");
     } finally {
       toggleRef.current = false;
       setToggling(false);
@@ -601,8 +612,6 @@ function ReviewStep({
         ))}
       </div>
 
-      <FormError message={error} />
-
       <div className="overflow-x-auto bg-white border border-neutral-200 rounded-card">
         <table className="w-full text-sm">
           <caption className="sr-only">Rows in the file and what will happen to each</caption>
@@ -630,7 +639,7 @@ function ReviewStep({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <RowLine key={r.row} r={r} disabled={toggling || busy} onToggle={(x, on) => void toggle(x, on)} />
+              <RowLine key={r.row} r={r} disabled={toggling || busy || loadingRows} onToggle={(x, on) => void toggle(x, on)} />
             ))}
             {rows.length === 0 && (
               <tr>
@@ -764,9 +773,14 @@ export default function ImportFlowPage() {
   const allowed = roleLoading ? null : role === null ? true : FINANCE_ROLES.has(role);
 
   /** A non-draft (or gone) batch: show it as Done, or as gone. */
+  // Bumped per load so a slower earlier response (another id) never overwrites a newer one.
+  const loadRun = useRef(0);
+
   const showFinal = useCallback(async () => {
+    const run = loadRun.current;
     try {
       const b = await getImport(id);
+      if (run !== loadRun.current) return;
       setLoad({ kind: "final", batch: b });
       setStep("done");
     } catch (err) {
@@ -776,11 +790,14 @@ export default function ImportFlowPage() {
   }, [id]);
 
   const fetchView = useCallback(async () => {
+    const run = ++loadRun.current;
     try {
       const v = await getImportPreview(id);
+      if (run !== loadRun.current) return;
       setLoad({ kind: "draft", view: v });
       setStep(v.mapping ? "review" : "columns");
     } catch (err) {
+      if (run !== loadRun.current) return;
       const fe = toImportError(err, "Couldn't load this import. Try again.");
       if (fe.forbidden) setLoad({ kind: "forbidden" });
       else if (fe.code === "IMPORT_ALREADY_CONFIRMED") await showFinal();
@@ -791,7 +808,10 @@ export default function ImportFlowPage() {
 
   useEffect(() => {
     if (allowed !== true || !id) return;
-    queueMicrotask(() => void fetchView());
+    queueMicrotask(() => {
+      setLoad({ kind: "loading" });
+      void fetchView();
+    });
     // Account suggestions from earlier imports and remembered layouts (D-FIN-IMP-11). Best effort.
     Promise.all([listImports(null, 50), listImportProfiles()])
       .then(([page, profiles]) =>
@@ -855,20 +875,19 @@ export default function ImportFlowPage() {
     return result;
   };
 
-  const changeSheet = async (form: MappingForm, sheet: string) => {
+  const changeSheet = async (form: MappingForm, sheet: string): Promise<FormErrors | null> => {
+    let result: FormErrors | null = null;
     await guarded(async () => {
       const { body } = mappingBody({ ...form, sheet });
-      if (!body) {
-        setError("Choose the date, description and amount columns first, then switch the sheet.");
-        return;
-      }
+      if (!body) return;
       try {
         const v = await setImportMapping(id, body);
         setLoad({ kind: "draft", view: v });
       } catch (err) {
-        await handleWriteError(err, "Couldn't read that sheet. Try again.");
+        result = await handleWriteError(err, "Couldn't read that sheet. Try again.");
       }
     });
+    return result;
   };
 
   const confirm = async () => {
@@ -900,16 +919,22 @@ export default function ImportFlowPage() {
   };
 
   const discard = async () => {
-    await guarded(async () => {
-      try {
-        await discardImport(id);
-        triggerToast("Draft discarded. Nothing was added to your books.");
-        router.push("/finance/integrations");
-      } catch (err) {
-        setDiscardOpen(false);
-        await handleWriteError(err, "Couldn't discard the draft. Try again.");
-      }
-    });
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await discardImport(id);
+      // Keep the guard set until the route changes: a second click must not send another DELETE.
+      setDiscardOpen(false);
+      triggerToast("Draft discarded. Nothing was added to your books.");
+      router.push("/finance/integrations");
+    } catch (err) {
+      setDiscardOpen(false);
+      busyRef.current = false;
+      setBusy(false);
+      await handleWriteError(err, "Couldn't discard the draft. Try again.");
+    }
   };
 
   const header = (
@@ -953,6 +978,7 @@ export default function ImportFlowPage() {
         suggestions={suggestions}
         onPreview={preview}
         onSheet={changeSheet}
+        onBack={load.view.mapping && load.view.totals ? () => setStep("review") : null}
         busy={busy}
       />
     );
@@ -966,7 +992,7 @@ export default function ImportFlowPage() {
         busy={busy}
         onChangeColumns={() => setStep("columns")}
         onConfirm={() => void confirm()}
-        onView={(v) => setLoad({ kind: "draft", view: v })}
+        onFailure={(err, fallback) => handleWriteError(err, fallback)}
         onToggled={(totals, token) =>
           setLoad((l) => (l.kind === "draft" ? { kind: "draft", view: { ...l.view, totals, preview_token: token } } : l))
         }

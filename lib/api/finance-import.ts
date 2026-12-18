@@ -263,8 +263,20 @@ export async function deleteImportProfile(id: string): Promise<void> {
 
 // ---------------------------------------------------------------- errors
 
+/** Our own 5 MB check, in the API's words (IMPORT_FILE_TOO_LARGE). */
 export const TOO_LARGE_MESSAGE =
   'File is too large. The file must be 5 MB or smaller. Split it into smaller files (for example one per quarter) and upload each.';
+
+/**
+ * A 413 from the edge (nginx), not the app: the edge limit may be lower than 5 MB on an environment, so this does not
+ * promise a size.
+ */
+export const EDGE_TOO_LARGE_MESSAGE =
+  'File is too large to upload. Split it into smaller files (for example one per quarter) and upload each.';
+
+/** fetch threw (no response): on an upload this is often an edge refusal without CORS headers. */
+export const UPLOAD_NETWORK_MESSAGE =
+  "The upload didn't go through. If the file is large, split it into smaller files (for example one per quarter); otherwise check your connection and try again.";
 
 export interface ImportError extends FinanceError {
   /** IMPORT_TOO_MANY_ROWS: at the top level of `error`, not in field_errors. */
@@ -278,7 +290,7 @@ export interface ImportError extends FinanceError {
  */
 export function toImportError(err: unknown, fallback = 'Something went wrong. Try again.'): ImportError {
   if (err instanceof ApiError && err.status === 413) {
-    return { status: 413, code: 'IMPORT_FILE_TOO_LARGE', message: TOO_LARGE_MESSAGE, fieldErrors: {}, forbidden: false };
+    return { status: 413, code: 'IMPORT_FILE_TOO_LARGE', message: EDGE_TOO_LARGE_MESSAGE, fieldErrors: {}, forbidden: false };
   }
   const fe: ImportError = toFinanceError(err, fallback);
   // A proxy or gateway page (HTML/text) has no `error` envelope, so toFinanceError already shows `fallback`.
