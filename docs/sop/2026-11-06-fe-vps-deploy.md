@@ -191,6 +191,22 @@ A failed deploy already rolls itself back. The edge on its own: remove the `site
 | `npm run build && next start` (Playwright's path) | ✅ serves, with Next's standalone warning |
 | **Not verified** | GHCR push/pull, scp/ssh to the real VPS, the nginx `--resolve` path on a real cert, the GitHub Environment wiring. They need the setup above; the first real run is the proof |
 
+## Image pull retry (2026-12-18)
+
+`deploy/web-deploy.sh` step `[2/5]` now pulls through `pull_with_retry`: up to **4** `docker pull` attempts, waiting
+10, 20 and 30 s (at most 60 s extra, inside the 10 min `command_timeout`). After the 4th failure it prints
+`::error::[<env>] docker pull failed 4 times; the running web container was not touched` and exits 1, before any
+swap, so nothing changes on the server.
+
+**Why:** FE CD (staging) run 50366468916 (`5f430827`) failed on 2026-12-18 with `failed to copy: read tcp
+[2a02:c207:…]->[2606:50c0:8002::154]:443: read: connection reset by peer` while pulling from ghcr.io, and passed
+on a re-run. The API deploy hit the same error the same night (API PR "retry the image pull"). A pull is idempotent
+and keeps the layers already fetched, so retrying is safe.
+
+**Verified locally:** `bash -n` and `shellcheck -S warning` clean. The function ran under `set -euo pipefail` with a
+fake `docker` for both a digest ref and a tag ref: success on attempts 1 and 4, and exit 1 with the error after 4
+failures. The next stage deploy is the live proof. **Roll back:** revert the PR.
+
 ## Follow-ups
 - Bump `ci.yml` to Node 24 to match the image (after `ci/pipeline-speed-fe` lands; that branch owns `ci.yml`).
 - Design B (same-origin `/api/v1` through nginx): one promotable image, no CORS, first-party cookies (helps D-AUTH-6).
