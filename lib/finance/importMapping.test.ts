@@ -3,6 +3,7 @@ import type { ImportBatch, ImportView } from '@/lib/api/finance-import';
 import {
   accountSuggestions,
   addLabel,
+  rowCount,
   canUndo,
   columnLetter,
   fileProblem,
@@ -130,6 +131,8 @@ describe('history and undo helpers', () => {
   it('small helpers', () => {
     expect(addLabel(1)).toBe('Add 1 transaction');
     expect(addLabel(380)).toBe('Add 380 transactions');
+    expect(rowCount(1)).toBe('1 row');
+    expect(rowCount(4000)).toBe('4,000 rows');
     expect(accountSuggestions(['GTBank', 'gtbank', null, ' ', 'Access'])).toEqual(['GTBank', 'Access']);
     expect([0, 25, 26, 27].map(columnLetter)).toEqual(['A', 'Z', 'AA', 'AB']);
   });

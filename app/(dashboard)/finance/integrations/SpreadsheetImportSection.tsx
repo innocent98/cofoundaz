@@ -18,7 +18,7 @@ import {
   type ImportProfile,
 } from "@/lib/api/finance-import";
 import { formatDate, formatMoney } from "@/lib/finance/format";
-import { IMPORT_STATUS_LABEL, canUndo, fileProblem, formatWhen, isDraftLive } from "@/lib/finance/importMapping";
+import { IMPORT_STATUS_LABEL, canUndo, fileProblem, formatWhen, isDraftLive, rowCount } from "@/lib/finance/importMapping";
 import { ConfirmDialog, FormError, darkBtn, dangerLinkBtn, linkBtn, secondaryBtn } from "../_components/ui";
 import { useToast } from "../ToastContext";
 import { UndoImportDialog } from "./UndoImportDialog";
@@ -58,7 +58,7 @@ function HistoryRow({
         </div>
         <p className="text-xs text-neutral-500">
           {b.status === "imported" || b.status === "undone"
-            ? `${(b.summary?.added ?? 0).toLocaleString("en-NG")} rows added${range ? `, ${range}` : ""}`
+            ? `${rowCount(b.summary?.added ?? 0)} added${range ? `, ${range}` : ""}`
             : null}
           {b.status === "imported" && b.summary && (
             <> · in {formatMoney(b.summary.money_in_minor)}, out {formatMoney(b.summary.money_out_minor)}</>
@@ -304,7 +304,7 @@ export function SpreadsheetImportSection() {
           onClose={() => setUndoId(null)}
           onUndone={(b) => {
             setUndoId(null);
-            triggerToast(`Import undone. ${b.summary?.removed_on_undo ?? b.summary?.added ?? 0} rows removed from your books.`);
+            triggerToast(`Import undone. ${rowCount(b.summary?.removed_on_undo ?? b.summary?.added ?? 0)} removed from your books.`);
             void load();
           }}
         />

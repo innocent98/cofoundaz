@@ -161,6 +161,11 @@ export const IMPORT_STATUS_LABEL: Record<ImportBatch['status'], string> = {
 };
 
 /** "Add 4 transactions" / "Add 1 transaction". */
+/** "1 row" / "3 rows", with Nigerian digit grouping. */
+export function rowCount(n: number): string {
+  return `${n.toLocaleString('en-NG')} row${n === 1 ? '' : 's'}`;
+}
+
 export function addLabel(n: number): string {
   return `Add ${n.toLocaleString('en-NG')} transaction${n === 1 ? '' : 's'}`;
 }
@@ -222,3 +227,9 @@ export function columnLetter(i: number): string {
   }
   return s;
 }
+
+/** Shown when the founder switches sheet before the columns are chosen (the API reads a sheet only with a full mapping). */
+export const SHEET_SWITCH_BLOCKED =
+  "To read another sheet, first choose the date, description and amount columns. If this sheet has no " +
+  "transactions, open the file in Excel, move the transactions sheet to the front (or delete the other " +
+  "sheets), save it, and upload it again.";

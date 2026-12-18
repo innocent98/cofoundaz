@@ -22,6 +22,7 @@ import {
 } from "@/lib/api/finance-import";
 import { formatDate, formatMoney } from "@/lib/finance/format";
 import {
+  SHEET_SWITCH_BLOCKED,
   STATUS_LABEL,
   accountSuggestions,
   addLabel,
@@ -30,6 +31,7 @@ import {
   formFromView,
   formatWhen,
   mappingBody,
+  rowCount,
   type FormErrors,
   type MappingForm,
 } from "@/lib/finance/importMapping";
@@ -224,7 +226,9 @@ function ColumnsStep({
               const sheet = e.target.value;
               const { errors: errs } = mappingBody({ ...form, sheet });
               if (Object.keys(errs).length > 0) {
-                setErrors({ ...errs, sheet: "Choose the date, description and amount columns first, then switch the sheet." });
+                // The API reads another sheet only with a full mapping, so a sheet with no usable
+                // columns (a cover or notes sheet) cannot be left from here: say how to get past it.
+                setErrors({ ...errs, sheet: SHEET_SWITCH_BLOCKED });
                 return;
               }
               void onSheet(form, sheet).then((serverErrs) => serverErrs && setErrors(serverErrs));
@@ -695,7 +699,7 @@ function DoneStep({ batch, onUndone }: { batch: ImportBatch; onUndone: (b: Impor
       {batch.status === "undone" ? (
         <Notice>
           Undone by {batch.undone_by?.name ?? "a member"} on {formatWhen(batch.undone_at)}.{" "}
-          {s?.removed_on_undo ?? s?.added ?? 0} rows were removed from your books. Upload the file again to re-import it.
+          {rowCount(s?.removed_on_undo ?? s?.added ?? 0)} {(s?.removed_on_undo ?? s?.added ?? 0) === 1 ? "was" : "were"} removed from your books. Upload the file again to re-import it.
         </Notice>
       ) : (
         <Notice>

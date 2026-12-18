@@ -50,7 +50,13 @@ No API change, no migration, no new dependency.
   regression tests (toggle on a confirmed batch, discard double click, no-response upload, edge 413 wording). One LOW
   kept on purpose: a filtered page's fresh totals are not merged into the tiles; if the ledger moved, confirm answers
   `IMPORT_PREVIEW_STALE` and the page re-previews.
-- Every-control walk: `docs/checklist/finance-import-fe-walk.md`.
+- Every-control walk 2026-12-18 against the local API at 0118 (`docs/checklist/finance-import-fe-walk.md`): founder,
+  team member, accountant (new, via the invite flow), a mentor (no access) and signed out, at 1440 and 375. 49 of 50
+  rows passed first time. Proven live: the 5 MB rule without nginx (6 MB refused in the browser and by the API), a
+  2.96 MB / 4,000-row file importing, stale token (one re-preview, no second confirm), double-click confirm and undo
+  (one request each), cross-role undo (accountant undoes a team member's batch), remembered layout + already
+  imported, and the mentor getting the denial with no import request. Two fixes came out of it: the sheet-switch
+  message (a notes-first workbook was a dead end) and "1 rows" plurals (`rowCount`), both with unit tests.
 
 ## Operate / roll back
 - Staging needs the nginx import location (API #286/#288) applied on the server before 1-5 MB files work; until then
@@ -61,6 +67,9 @@ No API change, no migration, no new dependency.
 ## Follow-ups
 - Ledger source filter "Spreadsheet" and an "Imported" chip with the file name on hover (design section 12).
 - Sheet switch on a multi-sheet XLSX needs the columns chosen first (the API reads a sheet only through a valid
-  mapping); the select says so. A sheet-only API call would remove the step (ask the API side).
+  mapping). A workbook that opens on a cover or notes sheet cannot be switched at all; the select now tells the
+  founder to move the transactions sheet to the front and upload again. Real fix is API-side: a sheet-only call
+  that re-reads and re-suggests, or skip sheets with no detectable header by default (walk Finding 1).
+- The API guide says too many rows is refused on mapping; it is refused at upload (walk Finding 3).
 - `IMPORT_BUSY`, `IMPORT_UNDO_EXPIRED`, `IMPORT_FILE_BLOCKED` and Paystack payout labels are not live-capturable (see
   the API guide's verification table); the FE shows their API message as-is and they are covered by unit tests only.

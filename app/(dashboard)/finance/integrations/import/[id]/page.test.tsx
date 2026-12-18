@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ApiError } from '@/lib/api/client';
 import ImportFlowPage from './page';
+import { SHEET_SWITCH_BLOCKED } from '@/lib/finance/importMapping';
 import upload201 from '@/test/fixtures/finance/finance_import/impb_upload_201.json';
 import mappingPut from '@/test/fixtures/finance/finance_import/impb_mapping_put.json';
 import rowsPatch from '@/test/fixtures/finance/finance_import/impb_rows_patch.json';
@@ -85,6 +86,22 @@ describe('import flow page', () => {
     render(<ImportFlowPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Preview rows' }));
     expect((await screen.findAllByText('Each column can only be used once.')).length).toBe(2); // page banner + the field
+  });
+
+  it('switching away from a sheet with no usable columns says how to get past it and sends nothing', async () => {
+    const sheets = [
+      { name: 'Notes', index: 0, hidden: false },
+      { name: 'Transactions', index: 1, hidden: false },
+    ];
+    m.getImportPreview.mockResolvedValueOnce({
+      ...upload201.data,
+      batch: { ...upload201.data.batch, file_kind: 'xlsx', sheets, sheet: 'Notes' },
+      suggested_mapping: { ...upload201.data.suggested_mapping, sheet: 'Notes', date_column: null, description_column: null, amount_column: null, in_column: null, out_column: null },
+    });
+    render(<ImportFlowPage />);
+    fireEvent.change(await screen.findByLabelText('Sheet'), { target: { value: 'Transactions' } });
+    expect(await screen.findByText(SHEET_SWITCH_BLOCKED)).toBeTruthy();
+    expect(m.setImportMapping).not.toHaveBeenCalled();
   });
 
   it('ticking a row sends PATCH and the next confirm uses the NEW token', async () => {
