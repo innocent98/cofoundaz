@@ -66,7 +66,13 @@ Admin › Tools. Design `docs/superpowers/specs/2026-12-18-tools-directory-desig
         member, mentor, accountant, legal advisor, Admin with/without moderation, Super Admin at 1440 + 375. Finding 1
         (Connect shown to roles without Finance) fixed on the branch. Investor not walked live (no account; see walk)
   - [ ] Re-walk on merged develop / stage (Adebayo signs in)
-- [ ] Adebayo: confirm price labels for Luran AI and Beyric Note Taker; send any more tools to seed
+  - [x] 2026-12-18 (Adebayo): "Beyric Note Taker" renamed "Note Taker" (API #291), "by Beyric" maker line dropped
+        from Luran AI and Note Taker (API #292)
+  - [x] 2026-12-18 (Adebayo): real logos for GitHub, Flutterwave, Note Taker, Luran AI as static files in
+        `public/tools/logos/`, pointed at by API migration `0122_tools_seed_logos`
+  - [ ] Paystack logo (its site blocks automated downloads): Adebayo uploads in Admin › Tools or sends the file
+  - [ ] Sharper Luran AI logo (only a 48 px favicon was available)
+- [ ] Adebayo: confirm price labels for Luran AI and Note Taker; send any more tools to seed
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
 
