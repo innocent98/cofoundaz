@@ -202,7 +202,9 @@ export async function uploadImport(file: File): Promise<ImportView> {
 export async function listImports(cursor: string | null = null, limit = 20): Promise<{ imports: ImportBatch[]; next_cursor: string | null }> {
   const sp = new URLSearchParams({ limit: String(limit) });
   if (cursor) sp.set('cursor', cursor);
-  return unwrap(await apiClient<Envelope<{ imports: ImportBatch[]; next_cursor: string | null }>>(`${base}?${sp.toString()}`));
+  const d = unwrap(await apiClient<Envelope<{ imports?: ImportBatch[]; next_cursor?: string | null }>>(`${base}?${sp.toString()}`));
+  // A body without the list (a proxy page, a stub) must not take the whole Integrations page down.
+  return { imports: Array.isArray(d?.imports) ? d.imports : [], next_cursor: d?.next_cursor ?? null };
 }
 
 export async function getImport(id: string): Promise<ImportBatch> {
@@ -254,7 +256,8 @@ export async function discardImport(id: string): Promise<void> {
 }
 
 export async function listImportProfiles(): Promise<ImportProfile[]> {
-  return unwrap(await apiClient<Envelope<{ profiles: ImportProfile[] }>>('/finance/import-profiles')).profiles;
+  const d = unwrap(await apiClient<Envelope<{ profiles?: ImportProfile[] }>>('/finance/import-profiles'));
+  return Array.isArray(d?.profiles) ? d.profiles : [];
 }
 
 export async function deleteImportProfile(id: string): Promise<void> {

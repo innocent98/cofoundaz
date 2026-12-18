@@ -69,6 +69,13 @@ describe('finance import SDK', () => {
     expect(b.undo?.allowed).toBe(true);
   });
 
+  it('a list body without its array reads as empty instead of throwing', async () => {
+    apiClient.mockResolvedValueOnce({ data: {}, meta: null });
+    expect(await api.listImports()).toEqual({ imports: [], next_cursor: null });
+    apiClient.mockResolvedValueOnce({ data: {}, meta: null });
+    expect(await api.listImportProfiles()).toEqual([]);
+  });
+
   it('lists history and layouts, undo, discard and forget use the right routes', async () => {
     apiClient.mockResolvedValueOnce(list200);
     const page = await api.listImports('c1', 5);

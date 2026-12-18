@@ -50,6 +50,10 @@ No API change, no migration, no new dependency.
   regression tests (toggle on a confirmed batch, discard double click, no-response upload, edge 413 wording). One LOW
   kept on purpose: a filtered page's fresh totals are not merged into the tiles; if the ledger moved, confirm answers
   `IMPORT_PREVIEW_STALE` and the page re-previews.
+- CI e2e on the first push went red in `e2e/finance.spec.ts` (Finance integrations + axe): the spec's catch-all mock
+  answers `/finance/imports` with `{}`, the section read `.imports` of nothing and the whole Integrations page fell
+  to the Next error page. Fixed both ways: `listImports` / `listImportProfiles` read a missing list as empty (unit
+  test), and the spec now mocks `GET /imports` and `GET /import-profiles` with real-shaped empty bodies.
 - Every-control walk 2026-12-18 against the local API at 0118 (`docs/checklist/finance-import-fe-walk.md`): founder,
   team member, accountant (new, via the invite flow), a mentor (no access) and signed out, at 1440 and 375. 49 of 50
   rows passed first time. Proven live: the 5 MB rule without nginx (6 MB refused in the browser and by the API), a
