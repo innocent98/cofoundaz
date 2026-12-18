@@ -24,16 +24,6 @@ export interface ServiceListing {
   deliveryDays: number;
 }
 
-export interface PartnerTool {
-  id: string;
-  name: string;
-  logo: string;
-  oneLiner: string;
-  category: string;
-  discountTag: string;
-  url: string;
-}
-
 export interface Booking {
   id: string;
   serviceTitle: string;
@@ -99,27 +89,6 @@ export function useMarketplaceApi() {
     }
   ]);
 
-  const [tools] = useState<PartnerTool[]>([
-    {
-      id: "t-1",
-      name: "Stripe",
-      logo: "ST",
-      oneLiner: "Global payment processing for internet businesses.",
-      category: "Payments",
-      discountTag: "₦20M fee-free processing",
-      url: "#"
-    },
-    {
-      id: "t-2",
-      name: "AWS Activate",
-      logo: "AW",
-      oneLiner: "Cloud infrastructure for startups.",
-      category: "Hosting",
-      discountTag: "Up to $10k in credits",
-      url: "#"
-    }
-  ]);
-
   const [bookings, setBookings] = useState<Booking[]>([
     { id: "b-1", serviceTitle: "Terms of Service Drafting", providerName: "Alex Okafor", date: "Sep 15, 2026", status: "upcoming", amountMinor: 15000000 },
     { id: "b-2", serviceTitle: "Landing Page Redesign", providerName: "Sarah Jenkins", date: "Sep 01, 2026", status: "delivered", amountMinor: 40000000 }
@@ -132,7 +101,6 @@ export function useMarketplaceApi() {
   return {
     providers,
     services,
-    tools,
     bookings,
     updateBookingStatus
   };
