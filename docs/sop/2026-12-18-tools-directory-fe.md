@@ -30,6 +30,9 @@ The old `/marketplace/tools` page was hard-coded, invented perks ("Up to $10k in
   Field errors land under their field: `field_errors[].field` from 422s, and `TOOL_NAME_TAKEN` / `TOOL_SLUG_TAKEN`
   (409) under Name / Slug.
 - **Connect is a select** with None and `/finance/integrations` only (the API allow-list).
+- **Connect follows the viewer's access:** it shows only when `canOpenPath(connect_route, role)`, so a mentor,
+  investor or legal advisor (no Finance) sees Visit only. Found in the walk (Finding 1): Connect had led them to
+  "You don't have access to this page."
 - Rejected: a separate `/admin/tools` route (the portal is one page with tabs; the spec's path is the tab);
   drag-and-drop reorder (up/down is enough at under 200 tools and is keyboard friendly).
 
@@ -51,7 +54,8 @@ The old `/marketplace/tools` page was hard-coded, invented perks ("Up to $10k in
   `app/(dashboard)/tools/tools-page.test.tsx` (9), `components/admin/admin-tools-view.test.tsx` (11),
   `components/sidebar.test.tsx` (14, the hidden-modules test included), `app/admin-portal/admin-portal.test.tsx`.
 - CI runs the full unit suite, build and E2E.
-- Every-control walk: `docs/checklist/tools-fe-walk.md`.
+- Every-control walk against local API 0119 at 1440 and 375: `docs/checklist/tools-fe-walk.md` (founder, team
+  member, mentor, accountant, legal advisor, Admin with and without `moderation`, Super Admin; investor not live).
 
 ## Operate / roll back
 Needs the API at `0119_tools` or later (otherwise `/tools` shows the API's error with Try again, and the Admin tab

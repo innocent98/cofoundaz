@@ -12,6 +12,8 @@ import listEmpty from '@/test/fixtures/tools/list_search_empty.json';
 import signedOut401 from '@/test/fixtures/tools/list_signed_out_401.json';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/tools' }));
+let role: string | null = 'founder';
+vi.mock('@/components/workspace-context', () => ({ useWorkspace: () => ({ role }) }));
 vi.mock('@/components/shell-top-bar', () => ({
   ShellTopBar: ({ title }: { title: string }) => <div data-testid="shell-top-bar">{title}</div>,
 }));
@@ -26,6 +28,7 @@ const card = (name: string) => screen.getByRole('article', { name });
 describe('Tools page (bodies from the API live captures)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    role = 'founder';
   });
 
   it('shows the title, subtitle, chips from the API and the Featured row first', async () => {
@@ -89,6 +92,21 @@ describe('Tools page (bodies from the API live captures)', () => {
     fireEvent.click(connect);
     const paystack = FOUNDER.tools.find((t) => t.name === 'Paystack')!;
     expect(click).toHaveBeenCalledWith(paystack.id, 'connect');
+  });
+
+  it.each([
+    ['team_member', true],
+    ['accountant', true],
+    ['mentor', false],
+    ['investor', false],
+    ['legal_advisor', false],
+  ])('Connect follows Finance access: %s sees it = %s (walk finding 1)', async (r, shown) => {
+    role = r;
+    vi.spyOn(toolsApi, 'listTools').mockResolvedValue(FOUNDER);
+    render(<ToolsPage />);
+    const paystack = await screen.findByRole('article', { name: 'Paystack' });
+    expect(within(paystack).queryByRole('link', { name: 'Connect Paystack' }) !== null).toBe(shown);
+    expect(within(paystack).getByRole('link', { name: /Visit Paystack/ })).toBeInTheDocument();
   });
 
   it('shows the commission note when earns_commission is true', async () => {

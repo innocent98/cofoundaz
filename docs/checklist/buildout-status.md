@@ -62,7 +62,10 @@ Admin › Tools. Design `docs/superpowers/specs/2026-12-18-tools-directory-desig
   - [x] Admin portal Tools tab (moderation / Super Admin): table with 7d/30d/all clicks, add/edit drawer, hide/show,
         up/down reorder, logo upload (PNG/JPEG/WebP ≤1 MB), reason on every write, API error copy
   - [x] Tests from the API captures (`test/fixtures/tools/`): client, page, admin view, sidebar, portal tab gating
-  - [ ] Every-control walk against local API 0119 (`docs/checklist/tools-fe-walk.md`)
+  - [x] Every-control walk against local API 0119 (`docs/checklist/tools-fe-walk.md`, 2026-12-18): founder, team
+        member, mentor, accountant, legal advisor, Admin with/without moderation, Super Admin at 1440 + 375. Finding 1
+        (Connect shown to roles without Finance) fixed on the branch. Investor not walked live (no account; see walk)
+  - [ ] Re-walk on merged develop / stage (Adebayo signs in)
 - [ ] Adebayo: confirm price labels for Luran AI and Beyric Note Taker; send any more tools to seed
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02

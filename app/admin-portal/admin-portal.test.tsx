@@ -447,7 +447,8 @@ describe('AdminPortalPage', { timeout: 25000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
     expect(await screen.findByText('User Profile')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Suspend user' }));
+    // The profile body loads after the drawer title: wait for the button (flaked on CI under load).
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspend user' }));
     fireEvent.change(screen.getByLabelText(/Reason/i), {
       target: { value: 'Suspicious credential breach reported.' },
     });

@@ -6,6 +6,8 @@ import { AlertCircle, ArrowRight, ExternalLink, Search, Star, Wrench } from 'luc
 import { ShellTopBar } from '@/components/shell-top-bar';
 import { ToolLogo } from '@/components/tools/tool-logo';
 import { formatApiErrorMessage } from '@/lib/api/client';
+import { useWorkspace } from '@/components/workspace-context';
+import { canOpenPath } from '@/lib/nav-access';
 import {
   listTools,
   recordToolClick,
@@ -20,6 +22,7 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function ToolsPage(): React.JSX.Element {
+  const { role } = useWorkspace();
   const [tools, setTools] = useState<Tool[]>([]);
   const [categories, setCategories] = useState<ToolCategory[]>([]);
   const [category, setCategory] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export default function ToolsPage(): React.JSX.Element {
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {featured.map((t) => (
                     <li key={t.id}>
-                      <ToolCard tool={t} />
+                      <ToolCard tool={t} canConnect={Boolean(t.connect_route && canOpenPath(t.connect_route, role))} />
                     </li>
                   ))}
                 </ul>
@@ -157,7 +160,7 @@ export default function ToolsPage(): React.JSX.Element {
                 <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {others.map((t) => (
                     <li key={t.id}>
-                      <ToolCard tool={t} />
+                      <ToolCard tool={t} canConnect={Boolean(t.connect_route && canOpenPath(t.connect_route, role))} />
                     </li>
                   ))}
                 </ul>
@@ -187,7 +190,8 @@ function CategoryChip({ label, active, onClick }: { label: string; active: boole
   );
 }
 
-function ToolCard({ tool }: { tool: Tool }) {
+/** Connect shows only when the viewer's role can open its route (a mentor can't open Finance). */
+function ToolCard({ tool, canConnect }: { tool: Tool; canConnect: boolean }) {
   return (
     <article
       aria-label={tool.name}
@@ -231,7 +235,7 @@ function ToolCard({ tool }: { tool: Tool }) {
           Visit
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
-        {tool.connect_route && (
+        {canConnect && tool.connect_route && (
           <Link
             href={tool.connect_route}
             onClick={() => recordToolClick(tool.id, 'connect')}
