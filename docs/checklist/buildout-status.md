@@ -52,8 +52,17 @@ made by our team (Luran AI, Beyric Note Taker) first; Paystack and Flutterwave g
 Admin › Tools. Design `docs/superpowers/specs/2026-12-18-tools-directory-design.md`.
 
 - [x] D-TOOL-1..7 accepted 2026-12-18 (D-TOOL-4 corrected: "Featured" + maker line, never "Built by Cofoundaz")
-- [ ] API A: `0119_tools`, `GET /tools`, click counts, Admin CRUD + reorder + logo, seed rows, live journey, FE guide
-- [ ] FE A: `/tools` page + sidebar item, remove the Marketplace tools mock, Admin › Tools, every-control walk
+- [x] API A: `0119_tools`, `GET /tools`, click counts, Admin CRUD + reorder + logo, seed rows, live journey, FE guide
+      (API PR 290, `db96fcd3`)
+- [ ] FE A (`feature/tools-fe`, PR open, not merged; SOP `docs/sop/2026-12-18-tools-directory-fe.md`)
+  - [x] `/tools`: search, category chips from the API, Featured row, cards (logo/initials, price, category, maker
+        line, Visit new tab + visit click, Connect + connect click, commission note), empty/loading/error states
+  - [x] Sidebar Tools in RESOURCES after Learning Academy, every role; hidden-modules test still holds
+  - [x] Marketplace mock `/marketplace/tools` and mock `tools` removed; Marketplace tab links to `/tools`
+  - [x] Admin portal Tools tab (moderation / Super Admin): table with 7d/30d/all clicks, add/edit drawer, hide/show,
+        up/down reorder, logo upload (PNG/JPEG/WebP ≤1 MB), reason on every write, API error copy
+  - [x] Tests from the API captures (`test/fixtures/tools/`): client, page, admin view, sidebar, portal tab gating
+  - [ ] Every-control walk against local API 0119 (`docs/checklist/tools-fe-walk.md`)
 - [ ] Adebayo: confirm price labels for Luran AI and Beyric Note Taker; send any more tools to seed
 
 ## Planned: Idea Clarity (Idea Coach + Idea Brief), design pass 2026-12-02
