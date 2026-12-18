@@ -87,10 +87,11 @@ const SOURCE_LABEL: Record<TransactionSource, string> = {
   accounting: "Accounting",
   paystack: "Paystack",
   flutterwave: "Flutterwave",
+  spreadsheet: "Spreadsheet",
 };
 
 /** Imported rows (payments and bank) keep their category editable; invoice and expense rows belong to their record. */
-const CATEGORY_EDITABLE: TransactionSource[] = ["manual", "paystack", "flutterwave", "bank"];
+const CATEGORY_EDITABLE: TransactionSource[] = ["manual", "paystack", "flutterwave", "bank", "spreadsheet"];
 
 function runwayTile(cf: CashFlow): { value: string; sub: string } {
   if (cf.runway_months !== null) return { value: `${cf.runway_months} months`, sub: "Cash on hand divided by burn" };
@@ -285,6 +286,13 @@ function RowActions({
     return (
       <Link href="/finance/expenses" className="text-xs text-neutral-500 hover:underline max-md:inline-flex max-md:items-center max-md:min-h-11">
         From an expense. Edit it there.
+      </Link>
+    );
+  }
+  if (tx.source === "spreadsheet") {
+    return (
+      <Link href="/finance/integrations" className="text-xs text-neutral-600 hover:underline max-md:inline-flex max-md:items-center max-md:min-h-11">
+        Imported from a spreadsheet. Only the category can change; undo the import to remove it.
       </Link>
     );
   }
